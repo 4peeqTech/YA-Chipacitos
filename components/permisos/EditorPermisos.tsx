@@ -139,7 +139,7 @@ export default function EditorPermisos({ areas, valor, onCambiar, referencia, so
   const secciones = seccionesPantallas(areas)
   const abiertas = secciones.filter(s => !s.plegada)
   const plegadas = secciones.filter(s => s.plegada)
-  const acciones = accionesVisibles(areas)
+  const acciones = accionesVisibles(areas, valor)
   const tildables = secciones.flatMap(s => s.pantallas).filter(tildable)
   const marcadas = tildables.filter(p => valor.has(p.clave)).length
   const [abierta, setAbierta] = useState<string | null>(abiertas[0]?.clave ?? null)

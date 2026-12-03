@@ -212,6 +212,16 @@ select option {
 }
 @keyframes barra-nav { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 
+/* Mientras se ve la barra (BarraNavegacion): lo que está en pantalla queda atenuado y
+   sin tocar hasta que llega lo nuevo. Con 150 ms de espera, para que una carga rápida
+   no parpadee. No atenúa el loader de la sección (loading.tsx) si ya está a la vista. */
+main { transition: opacity 120ms ease-out; }
+html[data-cargando] main:not(:has([data-cargando-pagina])) {
+  opacity: .45;
+  pointer-events: none;
+  transition: opacity 200ms ease-out 150ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .logo-rebote, .puntos > i { animation: cargando-suave 1.6s ease-in-out infinite; }
   .logo-sombra { animation: none; }

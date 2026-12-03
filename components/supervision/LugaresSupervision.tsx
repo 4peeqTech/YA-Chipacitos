@@ -13,7 +13,7 @@ import { Tarjeta } from './ui'
 
 interface Props {
   sucursales: LugarSupervision[]
-  esAdmin: boolean
+  puedeEditar: boolean
   onGuardado: (l: LugarSupervision) => void
   toast: ReturnType<typeof useToasts>
 }
@@ -47,7 +47,7 @@ function desde(l: LugarSupervision): Borrador {
 const igual = (a: Borrador, b: Borrador) => a.horno === b.horno && a.jugo === b.jugo && a.encargado.trim() === b.encargado.trim()
 const textoDe = <T extends string>(opciones: { valor: T; texto: string }[], v: T) => opciones.find(o => o.valor === v)?.texto ?? ''
 
-export default function LugaresSupervision({ sucursales, esAdmin, onGuardado, toast }: Props) {
+export default function LugaresSupervision({ sucursales, puedeEditar, onGuardado, toast }: Props) {
   const [supabase] = useState(() => createClient())
   const [borradores, setBorradores] = useState<Record<string, Borrador>>({})
   const [guardando, setGuardando] = useState<string | null>(null)
@@ -82,9 +82,9 @@ export default function LugaresSupervision({ sucursales, esAdmin, onGuardado, to
 
   return (
     <Tarjeta titulo="Sucursales"
-      descripcion={esAdmin
+      descripcion={puedeEditar
         ? 'El horno y el jugo deciden qué ítems ve el supervisor. Los cambios valen para las visitas que empiecen desde ahora.'
-        : 'Los datos de cada sucursal los carga un administrador. Deciden qué ítems ves en la visita.'}>
+        : 'Los datos de cada sucursal los carga quien puede editar las listas de Supervisión. Deciden qué ítems ves en la visita.'}>
       <ul className="divide-y divide-border">
         {sucursales.map(l => {
           const original = desde(l)
@@ -96,7 +96,7 @@ export default function LugaresSupervision({ sucursales, esAdmin, onGuardado, to
                 <p className="truncate text-sm font-bold text-text">{l.nombre}</p>
                 {l.zona && <p className="truncate text-xs text-muted">{l.zona}</p>}
               </div>
-              {esAdmin ? (
+              {puedeEditar ? (
                 <>
                   <div className="grid grid-cols-2 gap-3 md:contents">
                     <label className="space-y-1">
@@ -148,9 +148,9 @@ function Dato({ titulo, valor }: { titulo: string; valor: string }) {
 }
 
 /** Valores que ajusta el admin. Hoy: el tiempo máximo en exhibidora del ítem mx2. */
-export function ParametrosSupervision({ parametros, esAdmin, onGuardado, toast }: {
+export function ParametrosSupervision({ parametros, puedeEditar, onGuardado, toast }: {
   parametros: ParametroSupervision[]
-  esAdmin: boolean
+  puedeEditar: boolean
   onGuardado: (p: ParametroSupervision) => void
   toast: ReturnType<typeof useToasts>
 }) {
@@ -167,7 +167,7 @@ export function ParametrosSupervision({ parametros, esAdmin, onGuardado, toast }
     const { data, error } = await supabase.from('supervision_parametros')
       .update({ valor: { horas: n } }).eq('clave', 'mx2_tiempo_max').select('clave, valor, descripcion')
     setGuardando(false)
-    if (error || !data?.length) { toast.error('No se pudo guardar. Solo lo cambia un administrador.'); return }
+    if (error || !data?.length) { toast.error('No se pudo guardar. Lo cambia quien puede editar las listas de Supervisión.'); return }
     onGuardado(data[0] as ParametroSupervision)
     toast.success('Tiempo máximo guardado')
   }
@@ -177,14 +177,14 @@ export function ParametrosSupervision({ parametros, esAdmin, onGuardado, toast }
       <div className="flex flex-wrap items-end gap-3">
         <label className="space-y-1">
           <span className="text-2xs font-semibold uppercase tracking-wider text-muted">Tiempo máximo en exhibidora (horas)</span>
-          {esAdmin ? (
+          {puedeEditar ? (
             <input type="number" inputMode="decimal" min="0" step="0.5" className={`${CAMPO} w-40 tabular-nums`} value={horas}
               onChange={e => setHoras(e.target.value)} />
           ) : (
             <p className="text-sm text-text">{actual == null ? 'Sin dato' : `${actual} h`}</p>
           )}
         </label>
-        {esAdmin && (
+        {puedeEditar && (
           <button type="button" onClick={guardar} disabled={guardando || horas === String(actual ?? '')}
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-bold text-black hover:opacity-90 disabled:cursor-not-allowed disabled:bg-surface2 disabled:text-faint">
             {guardando ? <IconLoader2 size={16} className="animate-spin" aria-hidden /> : <IconDeviceFloppy size={16} aria-hidden />}

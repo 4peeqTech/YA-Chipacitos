@@ -9,8 +9,9 @@ export const usuariosRoles: SeccionManual = {
   roles: ['admin'],
   modulos: ['usuarios', 'roles'],
   resumen: 'Qué trae cada rol, qué tiene distinto cada persona, sus sucursales y quién cambió qué.',
-  actualizado: '2026-11-19',
+  actualizado: '2026-12-03',
   novedades: [
+    { fecha: '2026-12-03', texto: 'Cada rol muestra su **historial** de cambios. Nueva acción **Editar las listas de Supervisión**. Una **cuenta de local** se puede pasar a otra sucursal, y al dar de alta una se elige su sucursal de una lista.' },
     { fecha: '2026-11-19', texto: 'Nuevas pantallas de **Roles** y de la **ficha de usuario**: cada rol define áreas, pantallas y acciones, y en la ficha se ajusta lo puntual de cada persona.' },
   ],
   apartados: [
@@ -53,6 +54,8 @@ export const usuariosRoles: SeccionManual = {
             'Las pantallas marcadas **solo Admin** (Proveedores, Facturas, Conexión Fudo, Avisos, Pedidos de locales, Que se repiten, Clasificar Fudo y las de Fábrica en Administración) se ven pero no se pueden tildar.',
             '**Facturas y notas de crédito** va junto con **Ver la plata de Compras**: al tildar la primera se tilda la segunda.',
             '**Corregir cargas viejas de Fábrica** aparece cuando el rol tiene el área Fábrica.',
+            '**Editar las listas de Supervisión** (lugares, ítems y parámetros del checklist) aparece cuando está tildada la pantalla **Supervisión**, y se destilda con ella.',
+            'Abajo del editor está el **historial del rol**: cuándo, quién y qué áreas, pantallas y acciones sumó o sacó, y a cuántas personas les cambió el acceso.',
             'Si le sumás **Locales** a un rol, la vista previa avisa quién no tiene sucursal: elegíla en su ficha.',
             'Lo que una persona tiene ajustado en su ficha se respeta aunque cambie el rol.',
             '**Nuevo rol** crea uno vacío; **Cambiar nombre** y el tacho solo están en los roles que no son del sistema (y el tacho, cuando nadie lo tiene).',
@@ -84,7 +87,8 @@ export const usuariosRoles: SeccionManual = {
       titulo: 'Sucursales',
       bloques: [
         { tipo: 'parrafo', texto: 'Si el rol entra a **Locales**, la ficha muestra las sucursales para elegir (o **Todas**). **Hay que elegir al menos una**: sin ninguna no se puede guardar.' },
-        { tipo: 'parrafo', texto: 'Las **cuentas de local** (rol Local) tienen solo su sucursal y no se cambia desde la ficha. Ahí también está el **Cliente en Posberry** de esa cuenta.' },
+        { tipo: 'parrafo', texto: 'Las **cuentas de local** (rol Local) van con una sola sucursal, y cada sucursal tiene una sola cuenta. Para pasar una cuenta a otra sucursal, elegí en su ficha una de las que no tienen cuenta y tocá **Guardar**: la sucursal anterior queda sin cuenta. Ahí también está el **Cliente en Posberry** de esa cuenta.' },
+        { tipo: 'alerta', texto: 'Los pedidos que ya hizo la cuenta siguen siendo de ella, no de la sucursal anterior. El **nombre del local** (el que sale en Pedidos y en Posberry) no cambia solo: si corresponde, cambialo con el lápiz.' },
       ],
     },
     {
@@ -119,11 +123,12 @@ export const usuariosRoles: SeccionManual = {
           tipo: 'pasos',
           pasos: [
             { texto: 'Tocá **Nuevo usuario** y completá email, contraseña, nombre y rol.' },
-            { texto: 'Si es una **cuenta de local**, poné el nombre del local: se vincula sola a su sucursal.' },
+            { texto: 'Si es una **cuenta de local**, elegí su **sucursal** (solo aparecen las que no tienen cuenta). El nombre del local se completa solo; corregilo si hace falta.' },
             { texto: 'Si el rol entra a Locales y no es una cuenta de local, elegí sus sucursales.' },
             { texto: 'Entra con lo que trae su rol. Lo puntual se ajusta después en su ficha.' },
           ],
         },
+        { tipo: 'tip', texto: 'Al agregar un local en **Integraciones › Conexión Fudo**, el aviso trae **Asignarle un usuario**, que abre este alta con la sucursal elegida. En esa lista, cada local muestra **Asignar usuario** o **Ver cuenta**.' },
       ],
     },
   ],

@@ -88,8 +88,8 @@ export async function desconectarFudo(local: string): Promise<Resultado<null>> {
 
 const NuevoLocal = z.object({ nombre: Texto.max(80), caja: Texto.max(80) })
 
-/** Devuelve el nombre con el que quedó (en mayúsculas). */
-export async function agregarLocal(entrada: z.input<typeof NuevoLocal>): Promise<Resultado<string>> {
+/** Devuelve el nombre con el que quedó (en mayúsculas) y su id (para asignarle un usuario). */
+export async function agregarLocal(entrada: z.input<typeof NuevoLocal>): Promise<Resultado<{ nombre: string; id: string | null }>> {
   const p = NuevoLocal.safeParse(entrada)
   if (!p.success) return fallo(null, 'Poné el nombre y la caja del local.')
   try {
@@ -97,7 +97,9 @@ export async function agregarLocal(entrada: z.input<typeof NuevoLocal>): Promise
     const { data, error } = await supabase.rpc('locales_agregar', { p_sucursal: p.data.nombre, p_caja: p.data.caja })
     refresh()
     if (error) return fallo(error, 'No se pudo agregar el local.')
-    return ok(data ?? p.data.nombre)
+    const nombre = data ?? p.data.nombre
+    const { data: nuevo } = await supabase.from('locales_config').select('id').eq('sucursal', nombre).maybeSingle()
+    return ok({ nombre, id: nuevo?.id ?? null })
   } catch (e) {
     return fallo(e, 'No se pudo agregar el local.')
   }

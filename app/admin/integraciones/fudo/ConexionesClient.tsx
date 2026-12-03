@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { IconAlertTriangle, IconLock, IconPlug, IconPlugConnected, IconPlus } from '@tabler/icons-react'
+import Link from 'next/link'
+import { IconAlertTriangle, IconLock, IconPlug, IconPlugConnected, IconPlus, IconUser, IconUserPlus } from '@tabler/icons-react'
 import PageHeader from '@/components/ui/PageHeader'
 import AyudaLink from '@/components/ui/AyudaLink'
 import Modal from '@/components/ui/Modal'
@@ -14,6 +15,11 @@ import type { Database } from '@/lib/database.types'
 import { agregarLocal, desconectarFudo, guardarConexionFudo } from './acciones'
 
 type Local = Database['public']['Functions']['fudo_conexiones_estado']['Returns'][number]
+/** Por nombre de sucursal: su id y su cuenta de local (si tiene). */
+type Cuentas = Record<string, { id: string; cuenta: string | null }>
+
+/** Alta de la cuenta de local de esta sucursal, en Usuarios (T9). */
+const hrefAsignar = (id: string) => `/admin/usuarios?nuevo=local&sucursal=${encodeURIComponent(id)}`
 
 const botonPrimario = 'presionable min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-black hover:opacity-90 disabled:opacity-50'
 const botonSecundario = 'presionable min-h-11 inline-flex items-center justify-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2 disabled:opacity-50'
@@ -110,8 +116,9 @@ function ModalLocal({ onAgregado, onCerrar }: { onAgregado: (nombre: string, con
     startTransition(async () => {
       const r = await agregarLocal({ nombre, caja })
       if (!r.ok) { setError(r.error); return }
-      toast.success(`Listo: ${r.data} ya está en la lista de locales.`)
-      onAgregado(r.data, conFudo)
+      toast.success(`Listo: ${r.data.nombre} ya está en la lista de locales.`,
+        r.data.id ? { label: 'Asignarle un usuario', href: hrefAsignar(r.data.id) } : undefined)
+      onAgregado(r.data.nombre, conFudo)
     })
   }
 
@@ -146,7 +153,7 @@ function ModalLocal({ onAgregado, onCerrar }: { onAgregado: (nombre: string, con
 
 type Abierto = { tipo: 'claves'; local: string; cambiar: boolean } | { tipo: 'local' } | null
 
-export default function ConexionesClient({ locales, error }: { locales: Local[]; error: boolean }) {
+export default function ConexionesClient({ locales, cuentas, error }: { locales: Local[]; cuentas: Cuentas; error: boolean }) {
   const toast = useToast()
   const confirmar = useConfirmar()
   const [abierto, setAbierto] = useState<Abierto>(null)
@@ -219,6 +226,10 @@ export default function ConexionesClient({ locales, error }: { locales: Local[];
                 </div>
                 <span className={`whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold ${CLASE_TONO[estado.tono]}`}>{estado.texto}</span>
                 <div className="flex flex-wrap items-center gap-1">
+                  {/* Cuenta de local: solo las sucursales de Locales (con Fudo o con caja; Fábrica y Churros Tubo no). */}
+                  {cuentas[l.sucursal] && (l.tiene_fudo || l.caja) && (cuentas[l.sucursal].cuenta
+                    ? <Link href={`/admin/usuarios?persona=${cuentas[l.sucursal].cuenta}`} className={botonTexto}><IconUser size={16} aria-hidden /> Ver cuenta</Link>
+                    : <Link href={hrefAsignar(cuentas[l.sucursal].id)} className={botonTexto}><IconUserPlus size={16} aria-hidden /> Asignar usuario</Link>)}
                   {l.tiene_fudo ? (
                     <>
                       <button type="button" onClick={() => setAbierto({ tipo: 'claves', local: l.sucursal, cambiar: true })} className={botonSecundario}>

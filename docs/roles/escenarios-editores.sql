@@ -279,6 +279,73 @@ begin
   perform pg_temp.como(v_gerente);
   perform pg_temp.caso('gestor lee locales_config', (select count(*) from locales_config) > 0);
   perform pg_temp.yo();
+  -- T9 punto 2: Editar las listas de Supervisión (lugares, bloques, ítems, parámetros).
+  insert into rol_permisos (rol_key, permiso) values ('gerencia_directiva', 'pantalla:supervision') on conflict do nothing;
+  delete from rol_permisos where rol_key = 'gerencia_directiva' and permiso = 'supervision.editar_listas';
+  delete from persona_permisos where persona_id = v_directivo and permiso in ('pantalla:supervision', 'supervision.editar_listas');
+  perform pg_temp.como(v_directivo);
+  perform pg_temp.caso('listas de Supervisión: con la pantalla lee los parámetros', (select count(*) from supervision_parametros) > 0);
+  update supervision_parametros set descripcion = descripcion;
+  get diagnostics v_n = row_count;
+  perform pg_temp.caso('listas de Supervisión: sin la acción no edita parámetros', v_n = 0, v_n::text);
+  update supervision_lugares set nombre = nombre where tipo <> 'mayorista';
+  get diagnostics v_n = row_count;
+  perform pg_temp.caso('listas de Supervisión: sin la acción no edita lugares', v_n = 0, v_n::text);
+  perform pg_temp.yo();
+  insert into persona_permisos (persona_id, permiso, efecto) values (v_directivo, 'supervision.editar_listas', 'agregar')
+  on conflict (persona_id, permiso) do update set efecto = 'agregar';
+  perform pg_temp.como(v_directivo);
+  update supervision_parametros set descripcion = descripcion;
+  get diagnostics v_n = row_count;
+  perform pg_temp.caso('listas de Supervisión: con la acción edita parámetros', v_n > 0, v_n::text);
+  update supervision_lugares set nombre = nombre where tipo <> 'mayorista';
+  get diagnostics v_n = row_count;
+  perform pg_temp.caso('listas de Supervisión: con la acción edita lugares', v_n > 0, v_n::text);
+  update supervision_items set texto = texto;
+  get diagnostics v_n = row_count;
+  perform pg_temp.caso('listas de Supervisión: con la acción edita ítems', v_n > 0, v_n::text);
+  perform pg_temp.yo();
+  insert into persona_permisos (persona_id, permiso, efecto) values (v_directivo, 'pantalla:supervision', 'quitar')
+  on conflict (persona_id, permiso) do update set efecto = 'quitar';
+  perform pg_temp.como(v_directivo);
+  update supervision_parametros set descripcion = descripcion;
+  get diagnostics v_n = row_count;
+  perform pg_temp.caso('listas de Supervisión: la acción sin la pantalla no alcanza', v_n = 0, v_n::text);
+  perform pg_temp.como(v_admin);
+  update supervision_parametros set descripcion = descripcion;
+  get diagnostics v_n = row_count;
+  perform pg_temp.caso('listas de Supervisión: Admin edita por ser Admin', v_n > 0, v_n::text);
+  perform pg_temp.yo();
+  -- T9 punto 3: mover una cuenta de local a otra sucursal (sin cuenta).
+  v_local := (select cuenta_local_id from locales_config where cuenta_local_id is not null and activo order by orden limit 1);
+  v_suc := (select id from locales_config where cuenta_local_id = v_local);
+  v_libre := (select id from locales_config where activo and cuenta_local_id is null and tiene_fudo order by orden limit 1);
+  v_otra := (select id from locales_config where activo and cuenta_local_id is not null and cuenta_local_id <> v_local order by orden limit 1);
+  perform pg_temp.como(v_admin);
+  begin
+    perform persona_guardar_acceso(v_local, 'local', '[]'::jsonb, array[v_otra]);
+    perform pg_temp.caso('mover cuenta: no a una sucursal con cuenta', false);
+  exception when others then perform pg_temp.caso('mover cuenta: no a una sucursal con cuenta', sqlerrm like '%ya tiene su cuenta%', sqlerrm); end;
+  begin
+    perform persona_guardar_acceso(v_local, 'local', '[]'::jsonb, array[v_libre, v_suc]);
+    perform pg_temp.caso('mover cuenta: una sola sucursal', false);
+  exception when others then perform pg_temp.caso('mover cuenta: una sola sucursal', sqlerrm like '%una sola sucursal%', sqlerrm); end;
+  perform persona_guardar_acceso(v_local, 'local', '[]'::jsonb, array[v_suc]);
+  perform pg_temp.caso('mover cuenta: con la misma sucursal no cambia nada',
+    (select cuenta_local_id from locales_config where id = v_suc) = v_local);
+  select count(*) into v_n from permisos_historial where persona_id = v_local;
+  perform persona_guardar_acceso(v_local, 'local', '[]'::jsonb, array[v_libre]);
+  perform pg_temp.yo();
+  perform pg_temp.caso('mover cuenta: la nueva sucursal queda con la cuenta',
+    (select cuenta_local_id from locales_config where id = v_libre) = v_local);
+  perform pg_temp.caso('mover cuenta: la vieja queda sin cuenta',
+    (select cuenta_local_id from locales_config where id = v_suc) is null);
+  perform pg_temp.caso('mover cuenta: sus sucursales son solo la nueva',
+    array(select local_config_id from persona_sucursales where persona_id = v_local) = array[v_libre]);
+  perform pg_temp.caso('mover cuenta: queda en el historial',
+    (select count(*) from permisos_historial where persona_id = v_local) = v_n + 1
+      and exists (select 1 from permisos_historial where persona_id = v_local and cambio ? 'cuenta_local'
+                  and cambio->'cuenta_local'->>1 = (select sucursal from locales_config where id = v_libre)));
 end $$;
 
 reset role;

@@ -10,10 +10,11 @@
 //   datos de la pantalla. El servidor la valida contra las sucursales de la persona.
 
 import { useRouter } from 'next/navigation'
-import { useId, useTransition, type ComponentType } from 'react'
+import { useEffect, useId, useTransition, type ComponentType } from 'react'
 import { IconBuildingStore, IconLayoutGrid } from '@tabler/icons-react'
 import type { OpcionArea } from '@/lib/permisos/acceso'
 import type { Area } from '@/lib/permisos/catalogo'
+import { avisarNavegacion, avisarRecarga } from '@/lib/carga'
 
 interface Props {
   areas: OpcionArea[]
@@ -29,13 +30,21 @@ export default function BarraContexto({ areas, areaActual, sucursales = [], sucu
   const [cambiando, startTransition] = useTransition()
   // En Administración hay dos barras (la del celular y la del menú lateral): ids propios.
   const id = useId()
+  // Mientras llegan los datos de la otra sucursal: la barra de arriba y el contenido atenuado.
+  useEffect(() => {
+    if (!cambiando) return
+    avisarRecarga(true)
+    return () => avisarRecarga(false)
+  }, [cambiando])
   const conAreas = areas.length > 1
   const conSucursales = sucursales.length > 1
   if (!conAreas && !conSucursales) return null
 
   function irAArea(clave: string) {
     const destino = areas.find(a => a.clave === clave)
-    if (destino) router.push(destino.href)
+    if (!destino) return
+    avisarNavegacion()
+    router.push(destino.href)
   }
 
   function elegirSucursal(sucursalId: string) {

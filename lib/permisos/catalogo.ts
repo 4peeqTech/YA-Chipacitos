@@ -35,6 +35,8 @@ export interface PermisoCatalogo {
   seccion?: string
   /** Pantalla que la base solo deja usar a Admin: se ve en los editores, no se da. */
   soloAdmin?: boolean
+  /** Acción que va con una pantalla: en los editores se ve y vale solo con esa pantalla tildada. */
+  pantalla?: string
 }
 
 /** Clave de la pantalla de un módulo de MODULOS. */
@@ -57,6 +59,7 @@ export const ACCIONES = {
   corregirCargasFabrica: 'fabrica.corregir_cargas_viejas',
   gestionarUsuarios: 'usuarios.gestionar',
   verTodasLasTareas: 'tareas.ver_todas',
+  editarListasSupervision: 'supervision.editar_listas',
 } as const
 
 const LISTA_ACCIONES: PermisoCatalogo[] = [
@@ -71,6 +74,10 @@ const LISTA_ACCIONES: PermisoCatalogo[] = [
   {
     clave: ACCIONES.corregirCargasFabrica, tipo: 'accion', area: 'fabrica', nombre: 'Corregir cargas viejas de Fábrica',
     ayuda: 'Editar y borrar producción, congelados y devoluciones de días anteriores (sin esto, solo hoy y ayer).',
+  },
+  {
+    clave: ACCIONES.editarListasSupervision, tipo: 'accion', area: 'administracion', nombre: 'Editar las listas de Supervisión',
+    ayuda: 'Lugares (sucursales, fábrica y depósito), ítems y parámetros del checklist.', pantalla: 'pantalla:supervision',
   },
   {
     clave: ACCIONES.gestionarUsuarios, tipo: 'accion', area: null, nombre: 'Gestionar usuarios y roles',

@@ -37,6 +37,14 @@ igual('normalizar saca solo Admin y áreas que no tiene',
   normalizar([p('gastos'), p('proveedores'), ACCIONES.corregirCargasFabrica, p('tareas'), 'pantalla:no_existe'], ['administracion']),
   [p('gastos'), p('tareas')])
 
+// Editar las listas de Supervisión va con la pantalla Supervisión (T9)
+const sup = ACCIONES.editarListasSupervision
+igual('listas de Supervisión: no se ve sin la pantalla', accionesVisibles(['administracion'], new Set()).some(a => a.clave === sup), false)
+igual('listas de Supervisión: se ve con la pantalla', accionesVisibles(['administracion'], new Set([p('supervision')])).some(a => a.clave === sup), true)
+igual('destildar Supervisión destilda la acción', claves(alternar(new Set([p('supervision'), sup]), p('supervision'))), [])
+igual('normalizar saca la acción sin la pantalla', normalizar([sup, p('gastos')], ['administracion']), [p('gastos')])
+igual('normalizar deja la acción con la pantalla', normalizar([sup, p('supervision')], ['administracion']), [p('supervision'), sup].sort())
+
 // Ficha (opción B): tildes efectivos → ajustes mínimos → mismo acceso
 const rol = [p('gastos'), p('resumen'), p('tareas')]
 const tildes = [p('gastos'), p('tareas'), p('posberry'), ACCIONES.verTodasLasTareas]

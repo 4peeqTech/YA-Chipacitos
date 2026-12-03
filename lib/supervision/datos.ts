@@ -1,4 +1,5 @@
-import { accesoDesdeRpc } from '@/lib/permisos/acceso'
+import { accesoDesdeRpc, puede } from '@/lib/permisos/acceso'
+import { ACCIONES } from '@/lib/permisos/catalogo'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type {
   BloqueSupervision, EquipoSupervision, ItemSupervision, LugarSupervision, MovimientoEquipo, ParametroSupervision,
@@ -57,5 +58,9 @@ export async function cargarEquipos(supabase: SupabaseClient) {
 export async function cargarUsuario(supabase: SupabaseClient) {
   const { data } = await supabase.rpc('mi_acceso')
   const acceso = accesoDesdeRpc(data)
-  return { nombre: acceso?.nombre ?? '', esAdmin: acceso?.esAdmin ?? false }
+  return {
+    nombre: acceso?.nombre ?? '',
+    esAdmin: acceso?.esAdmin ?? false,
+    puedeEditarListas: !!acceso && puede(acceso, ACCIONES.editarListasSupervision),
+  }
 }
