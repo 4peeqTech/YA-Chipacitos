@@ -146,6 +146,7 @@ export default function UsuariosClient({ datos, yo, soyAdmin, puedeGestionar }: 
     setValor(new Set(u ? accesoDe(u).permisos : []))
     setSucEdit(u ? sucursalesDe(u.id) : [])
     setPosberry(u?.nombre_posberry ?? '')
+    setPasarNueva(true)
     setError('')
   }
 
@@ -157,6 +158,16 @@ export default function UsuariosClient({ datos, yo, soyAdmin, puedeGestionar }: 
   // Pasar a alguien al rol Local pide elegir una sin cuenta.
   const esCuentaLocal = !!elegido && rolEdit === 'local' && cuentaDe.has(elegido.id)
   const vincularLocal = !!elegido && rolEdit === 'local' && !cuentaDe.has(elegido.id)
+  // Mover la cuenta (T9): de qué sucursal a cuál, y quiénes tenían la vieja (sin
+  // Admin ni Local, con un rol que entra a Locales). Con el tilde, reciben también la nueva.
+  const cuentaVieja = elegido ? cuentaDe.get(elegido.id) ?? null : null
+  const cuentaNueva = esCuentaLocal && cuentaVieja && sucEdit.length === 1 && sucEdit[0] !== cuentaVieja.id
+    ? locales.find(l => l.id === sucEdit[0]) ?? null : null
+  const conLaVieja = cuentaNueva && cuentaVieja
+    ? usuarios.filter(u => u.id !== elegido!.id && u.rol !== 'admin' && u.rol !== 'local'
+      && !!rolPor.get(u.rol)?.areas.includes('locales') && sucursalesDe(u.id).includes(cuentaVieja.id))
+    : []
+  const [pasarNueva, setPasarNueva] = useState(true)
   // Admin entra a todas las sucursales: no se eligen.
   const conLocales = areasEdit.includes('locales') && rolEdit !== 'admin'
   const hayCambios = !!original && (
@@ -208,35 +219,42 @@ export default function UsuariosClient({ datos, yo, soyAdmin, puedeGestionar }: 
     if (conLocales && !esCuentaLocal && sucEdit.length === 0) { setError('Elegí al menos una sucursal: su rol entra a Locales.'); return }
     setGuardando(true); setError(''); setAviso('')
     const nuevosAjustes = rolEdit === 'admin' ? [] : ajustesMinimos([...referencia], normalizar(valor, areasEdit))
+    const pasados = pasarNueva ? conLaVieja.map(u => u.id) : []
     const { error: e } = await supabase.rpc('persona_guardar_acceso', {
       p_persona: elegido.id,
       p_rol: rolEdit,
       p_ajustes: nuevosAjustes,
       p_sucursales: conLocales ? sucEdit : [],
+      p_pasar_a: pasados,
     })
     if (e) { setGuardando(false); setError(e.message); return }
 
     // Releer lo que quedó (la base descarta ajustes iguales al rol y fija la sucursal de las cuentas de local).
-    const [{ data: aj }, { data: su }, { data: hi }, { data: lo }] = await Promise.all([
+    // Con "pasarles también la nueva", también las sucursales y el historial de esas personas.
+    const tocados = [elegido.id, ...pasados]
+    const [{ data: aj }, { data: suTodas }, { data: hi }, { data: lo }] = await Promise.all([
       supabase.from('persona_permisos').select('persona_id, permiso, efecto').eq('persona_id', elegido.id),
-      supabase.from('persona_sucursales').select('persona_id, local_config_id').eq('persona_id', elegido.id),
+      supabase.from('persona_sucursales').select('persona_id, local_config_id').in('persona_id', tocados),
       supabase.from('permisos_historial').select('id, persona_id, rol_key, cambio, hecho_por, created_at')
-        .eq('persona_id', elegido.id).order('created_at', { ascending: false }).limit(50),
+        .in('persona_id', tocados).order('created_at', { ascending: false }).limit(50 * tocados.length),
       // Las cuentas de local pueden haber cambiado de sucursal (vincular o mover).
       supabase.from('locales_config').select('id, sucursal, activo, orden, cuenta_local_id, tiene_fudo, caja_default').order('orden'),
     ])
     if (lo) setLocales(lo)
+    const su = (suTodas ?? []).filter(s => s.persona_id === elegido.id)
     const ajustesNuevos = (aj ?? []).map(a => ({ ...a, efecto: a.efecto as Efecto }))
     setAjustes(prev => [...prev.filter(a => a.persona_id !== elegido.id), ...ajustesNuevos])
-    setSucursales(prev => [...prev.filter(s => s.persona_id !== elegido.id), ...(su ?? [])])
+    setSucursales(prev => [...prev.filter(s => !tocados.includes(s.persona_id)), ...(suTodas ?? [])])
     setHistorial(prev => [
       ...(hi ?? []).map(h => ({ ...h, cambio: (h.cambio ?? {}) as Record<string, unknown> })),
-      ...prev.filter(h => h.persona_id !== elegido.id),
+      ...prev.filter(h => !h.persona_id || !tocados.includes(h.persona_id)),
     ])
     setUsuarios(prev => prev.map(u => u.id === elegido.id ? { ...u, rol: rolEdit } : u))
-    setSucEdit((su ?? []).map(s => s.local_config_id).sort())
+    setSucEdit(su.map(s => s.local_config_id).sort())
     setGuardando(false)
-    setAviso('Guardado. Lo ve la próxima vez que abra la app.')
+    setAviso(pasados.length
+      ? `Guardado. ${pasados.length === 1 ? 'La otra persona también tiene' : `Las otras ${pasados.length} personas también tienen`} la sucursal nueva.`
+      : 'Guardado. Lo ve la próxima vez que abra la app.')
   }
 
   // Datos, contraseña, Posberry y baja (como antes, por /api/usuarios)
@@ -406,7 +424,9 @@ export default function UsuariosClient({ datos, yo, soyAdmin, puedeGestionar }: 
     if (lista(c.gana).length) partes.push(`Gana ${lista(c.gana).map(nombrePermiso).join(', ')}.`)
     if (lista(c.pierde).length) partes.push(`Pierde ${lista(c.pierde).map(nombrePermiso).join(', ')}.`)
     const cuenta = lista(c.cuenta_local)
+    const porCuenta = lista(c.por_cuenta_local)
     if (cuenta.length === 2) partes.push(`La cuenta de local pasa de ${cuenta[0]} a ${cuenta[1]}.`)
+    else if (porCuenta.length === 2) partes.push(`Sucursales: suma ${porCuenta[1]}, porque la cuenta de local pasó de ${porCuenta[0]} a ${porCuenta[1]}.`)
     else {
       if (lista(c.sucursales_agrega).length) partes.push(`Sucursales: suma ${lista(c.sucursales_agrega).join(', ')}.`)
       if (lista(c.sucursales_quita).length) partes.push(`Sucursales: saca ${lista(c.sucursales_quita).join(', ')}.`)
@@ -526,14 +546,29 @@ export default function UsuariosClient({ datos, yo, soyAdmin, puedeGestionar }: 
                 ? 'Una cuenta de local va con una sola sucursal: elegí la suya (las que ya tienen cuenta no aparecen).'
                 : 'Hay que elegir al menos una. Una cuenta de local tiene solo la suya. Fábrica y Churros Tubo no son sucursales de Locales.'}
           </p>
-          {esCuentaLocal && cuentaDe.get(elegido.id) && sucEdit.length === 1 && sucEdit[0] !== cuentaDe.get(elegido.id)!.id && (
+          {cuentaNueva && cuentaVieja && (
             <div role="status" className="flex gap-2 items-start bg-info-bg text-info rounded-card px-3 py-2.5 text-sm">
               <IconInfoCircle size={18} className="shrink-0 mt-0.5" aria-hidden />
-              <p>
-                Al guardar, la cuenta pasa de <strong>{cuentaDe.get(elegido.id)!.sucursal}</strong> a{' '}
-                <strong>{locales.find(l => l.id === sucEdit[0])?.sucursal}</strong>, que queda sin la anterior. Los pedidos que ya hizo
-                siguen siendo de esta cuenta. El nombre del local{elegido.local_nombre ? ` («${elegido.local_nombre}»)` : ''} no cambia solo: si corresponde, cambialo en Editar datos.
-              </p>
+              <div className="min-w-0 space-y-2">
+                <p>
+                  Al guardar, la cuenta pasa de <strong>{cuentaVieja.sucursal}</strong> a <strong>{cuentaNueva.sucursal}</strong>,
+                  y {cuentaVieja.sucursal} queda sin cuenta. Los pedidos que ya hizo siguen siendo de esta cuenta. El nombre del
+                  local{elegido.local_nombre ? ` («${elegido.local_nombre}»)` : ''} no cambia solo: si corresponde, cambialo en Editar datos.
+                </p>
+                {conLaVieja.length > 0 && (
+                  <>
+                    <p>
+                      {conLaVieja.length === 1 ? 'Tiene' : 'Tienen'} {cuentaVieja.sucursal}: {conLaVieja.map(u => u.nombre).join(', ').replace(/, ([^,]*)$/, ' y $1')}.
+                      Sin la sucursal nueva, {conLaVieja.length === 1 ? 'deja' : 'dejan'} de ver este local en Locales.
+                    </p>
+                    <label className="flex items-start gap-2 min-h-11 sm:min-h-0 cursor-pointer">
+                      <input type="checkbox" checked={pasarNueva} onChange={e => setPasarNueva(e.target.checked)} disabled={!editable}
+                        className="mt-0.5 h-5 w-5 shrink-0" />
+                      <span className="font-semibold">{conLaVieja.length === 1 ? 'Pasarle' : 'Pasarles'} también {cuentaNueva.sucursal} ({conLaVieja.length === 1 ? 'conserva' : 'conservan'} {cuentaVieja.sucursal})</span>
+                    </label>
+                  </>
+                )}
+              </div>
             </div>
           )}
           {esCuentaLocal && (
