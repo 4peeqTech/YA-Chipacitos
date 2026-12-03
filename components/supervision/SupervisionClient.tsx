@@ -134,19 +134,20 @@ export default function SupervisionClient({ lugares: lugaresIniciales, puedeEdit
           </h1>
           <p className="mt-0.5 hidden text-sm text-muted sm:block">Checklist de la recorrida por las sucursales, la fábrica y el depósito.</p>
         </div>
-        <div className="flex w-full items-center gap-2 sm:w-auto">
-          <div role="tablist" aria-label="Vista" className="grid flex-1 grid-cols-5 gap-1 rounded-xl border border-border bg-surface p-1 sm:flex-none">
+        <div className="flex w-full items-center gap-2 xl:w-auto">
+          {/* Nombres largos recién desde xl: en tablet (y a 1024 con el menú lateral) no entraban y la página scrolleaba de costado. */}
+          <div role="tablist" aria-label="Vista" className="grid flex-1 grid-cols-5 gap-1 rounded-xl border border-border bg-surface p-1 xl:flex-none">
             {VISTAS.map(v => {
               const Icono = v.icono
               const activa = vista === v.key
               return (
                 <button key={v.key} type="button" role="tab" aria-selected={activa} aria-label={v.label} onClick={() => cambiarVista(v.key)}
-                  className={`inline-flex min-w-0 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-lg px-1 py-1.5 text-2xs font-medium transition-colors sm:flex-row sm:gap-1.5 sm:px-4 sm:py-2 sm:text-sm ${
+                  className={`inline-flex min-w-0 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-lg px-1 py-1.5 text-2xs font-medium transition-colors md:flex-row md:gap-1.5 md:py-2 md:text-xs xl:px-4 xl:text-sm ${
                     activa ? 'bg-accent text-black' : 'text-muted hover:bg-surface2 hover:text-text'
                   }`}>
                   <Icono size={16} aria-hidden className="shrink-0" />
-                  <span className="sm:hidden">{v.corto}</span>
-                  <span className="hidden sm:inline">{v.label}</span>
+                  <span className="xl:hidden">{v.corto}</span>
+                  <span className="hidden xl:inline">{v.label}</span>
                 </button>
               )
             })}
