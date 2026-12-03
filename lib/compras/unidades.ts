@@ -67,6 +67,15 @@ export function pideKgReales(u: UnidadesInsumo): boolean {
   return u.unidadBase === 'kg' && tieneConversion(u)
 }
 
+/**
+ * Los kg reales son obligatorios solo si el proveedor cobra por kg (pedido de
+ * Marcos, 02-12): fécula, sal o margarina se cobran por bolsa o caja y no se
+ * pesan. En los demás el campo es opcional y, vacío, vale el nominal.
+ */
+export function exigeKgReales(u: UnidadesInsumo, cobraPor: CobraPor): boolean {
+  return pideKgReales(u) && cobraPor === 'base'
+}
+
 /** Hay conversión que mostrar: el contenido no es 1, o la unidad de compra no es la base ("Caja" vs. "kg"). */
 export function tieneConversion(u: UnidadesInsumo): boolean {
   if (!(u.contenido > 0)) return false

@@ -11,7 +11,7 @@ import LinkEntidad from '@/components/ui/LinkEntidad'
 import { codigoPedido, codigoRemito } from '@/lib/compras/codigos'
 import { conUnidad } from '../modelo'
 import {
-  avisoNominal, cortoBase, equivalenteBase, esCobraPor, esUnidadBase, numeroCorto, pideKgReales, tieneConversion,
+  avisoNominal, cortoBase, equivalenteBase, esCobraPor, esUnidadBase, exigeKgReales, numeroCorto, pideKgReales, tieneConversion,
   type CobraPor, type UnidadesInsumo,
 } from '@/lib/compras/unidades'
 import { eliminarRemito, guardarRemito } from './acciones'
@@ -35,7 +35,8 @@ interface UnidadesLinea {
 /**
  * "Kg reales" donde se cobra por peso o el insumo se mide en kg (pideKgReales):
  * debajo, el nominal y el aviso si se aleja más del 10 % (no bloquea).
- * En un remito nuevo de un insumo de kg es obligatorio (`faltante`).
+ * En un remito nuevo es obligatorio (`faltante`) solo si el proveedor cobra por
+ * kg (exigeKgReales); si no, es opcional y vacío vale el nominal.
  */
 function KgReales({ unidades, cantidad, valor, descripcion, faltante, onChange }: {
   unidades: UnidadesLinea
@@ -74,7 +75,7 @@ function AyudaKg({ unidades, cantidad, valor }: { unidades: UnidadesLinea; canti
         {nominal != null ? `Nominal ${numeroCorto(nominal)} ${base} · ` : ''}
         {unidades.cobraPor === 'base'
           ? `cobra por ${base}: con los ${base} reales, la factura sale prellenada.`
-          : `los ${base} reales quedan registrados para control; el stock sigue en ${unidades.u.unidad ?? 'unidades'}.`}
+          : `opcional: si no se pesa, queda el nominal. El stock sigue en ${unidades.u.unidad ?? 'unidades'}.`}
       </p>
       {aviso && (
         <p className="flex items-center gap-1.5 font-medium text-warning">
@@ -240,12 +241,13 @@ export default function RemitoForm({
   const sinStock = lineasSinStock(envio)
   const problema = validar(estado)
 
-  // Remito nuevo: los insumos de kg (pideKgReales) no se guardan sin los kg reales.
+  // Remito nuevo: lo que el proveedor cobra por kg (exigeKgReales) no se guarda sin
+  // los kg reales. Lo que cobra por bolsa, caja o pote no se pesa: vacío vale el nominal.
   // Al editar uno viejo no se exigen, para poder corregir otra cosa sin pesar de nuevo.
   const faltanKg = useMemo(() => {
     if (remito) return new Set<string>()
     const faltan = new Set<string>()
-    const exige = (x: UnidadesLinea | null) => !!x && pideKgReales(x.u)
+    const exige = (x: UnidadesLinea | null) => !!x && exigeKgReales(x.u, x.cobraPor)
     for (const l of lineasDelPedido) {
       const id = l.pedido_item_id ?? ''
       const c = estado.porLinea[id]

@@ -1,7 +1,7 @@
 // Chequeo de las unidades de medida (A2b). Correr con: npx tsx lib/compras/_check_unidades.ts
 import {
   textoEquivalencia, convertirPrecio, cantidadCobrada, avisoNominal, avisoRemito, unidadPlural,
-  cantidadMensaje, desvioPct, tieneConversion, ejemploUnidades, etiquetaCobraPor, pideKgReales, type UnidadesInsumo,
+  cantidadMensaje, desvioPct, tieneConversion, ejemploUnidades, etiquetaCobraPor, pideKgReales, exigeKgReales, type UnidadesInsumo,
 } from './unidades'
 import { subtotalLinea } from './totalesFactura'
 
@@ -27,6 +27,12 @@ const casos: { nombre: string; real: unknown; esperado: unknown }[] = [
   { nombre: 'kg reales: insumo por unidades no los pide', real: pideKgReales(bolsa), esperado: false },
   { nombre: 'kg reales: litros no los pide', real: pideKgReales({ unidad: 'Bidón', unidadBase: 'litros', contenido: 5 }), esperado: false },
   { nombre: 'kg reales: sin contenido cargado no los pide', real: pideKgReales({ unidad: 'Bolsa', unidadBase: 'kg', contenido: 0 }), esperado: false },
+
+  // Remito (02-12): obligatorios solo si el proveedor cobra por kg; si cobra por bolsa/caja, opcionales.
+  { nombre: 'exige kg: Queso en Caja que se cobra por kg', real: exigeKgReales(queso, 'base'), esperado: true },
+  { nombre: 'exige kg: Fécula en Bolsa de 25 kg que se cobra por Bolsa', real: exigeKgReales({ unidad: 'Bolsa', unidadBase: 'kg', contenido: 25 }, 'unidad'), esperado: false },
+  { nombre: 'exige kg: comprado en kg no (la cantidad ya es kg)', real: exigeKgReales(enKg, 'base'), esperado: false },
+  { nombre: 'exige kg: litros no', real: exigeKgReales({ unidad: 'Bidón', unidadBase: 'litros', contenido: 5 }, 'base'), esperado: false },
 
   { nombre: 'precio $/Caja → $/kg', real: convertirPrecio(2000, 'unidad', 'base', 16.5), esperado: 121.2121 },
   { nombre: 'precio ida y vuelta', real: Math.abs(vuelta - 2000) <= 0.01, esperado: true },
