@@ -23,7 +23,7 @@ export default async function SupervisionPage({ searchParams }: { searchParams: 
   return (
     <SupervisionClient
       lugares={catalogo.lugares}
-      esAdmin={usuario.esAdmin}
+      puedeEditarListas={usuario.puedeEditarListas}
       bloques={catalogo.bloques}
       visitasIniciales={visitas}
       requerimientosIniciales={reqs.requerimientos}

@@ -88,7 +88,7 @@ export const supervision: SeccionManual = {
             '**Jugo de naranja preparado:** solo aparece en las sucursales que trabajan con jugo.',
           ],
         },
-        { tipo: 'tip', texto: 'Si una sucursal no tiene cargado el dato, aparecen los dos ítems del horno (o el del jugo). Marcá N/A el que no corresponde y avisale a un administrador para que lo complete.' },
+        { tipo: 'tip', texto: 'Si una sucursal no tiene cargado el dato, aparecen los dos ítems del horno (o el del jugo). Marcá N/A el que no corresponde y avisale a quien edita las listas de Supervisión (un administrador, o quien tenga esa acción) para que lo complete.' },
         { tipo: 'parrafo', texto: 'Una visita ya empezada no cambia si después se modifican los datos de la sucursal: la próxima visita toma los nuevos.' },
       ],
     },
@@ -120,7 +120,7 @@ export const supervision: SeccionManual = {
       ancla: 'lugares',
       titulo: 'Datos de cada sucursal (Lugares)',
       bloques: [
-        { tipo: 'parrafo', texto: 'En la pestaña **Lugares** está el tipo de horno, si trabaja con jugo preparado y el encargado de cada sucursal. Los carga un administrador; el supervisor los ve.' },
+        { tipo: 'parrafo', texto: 'En la pestaña **Lugares** está el tipo de horno, si trabaja con jugo preparado y el encargado de cada sucursal. Los carga un administrador o quien tenga la acción **Editar las listas de Supervisión**; el resto los ve.' },
         {
           tipo: 'pasos',
           pasos: [
@@ -185,7 +185,7 @@ export const supervision: SeccionManual = {
       ancla: 'parametros',
       titulo: 'Parámetros',
       bloques: [
-        { tipo: 'parrafo', texto: 'En **Lugares → Parámetros** está el **tiempo máximo en exhibidora** del producto cocido, para los clientes que cocinan. Es un valor provisorio (3 horas) que se ajusta con las primeras visitas. Lo cambia un administrador.' },
+        { tipo: 'parrafo', texto: 'En **Lugares → Parámetros** está el **tiempo máximo en exhibidora** del producto cocido, para los clientes que cocinan. Es un valor provisorio (3 horas) que se ajusta con las primeras visitas. Lo cambia un administrador o quien tenga la acción **Editar las listas de Supervisión**.' },
       ],
     },
     {
@@ -209,7 +209,7 @@ export const supervision: SeccionManual = {
         {
           tipo: 'queHagoSi',
           casos: [
-            { situacion: 'Veo los dos ítems de carga del horno', camino: 'La sucursal no tiene cargado el tipo de horno. Marcá N/A el que no corresponde y pedile a un administrador que lo cargue en **Lugares**.' },
+            { situacion: 'Veo los dos ítems de carga del horno', camino: 'La sucursal no tiene cargado el tipo de horno. Marcá N/A el que no corresponde y pedile a quien edita las listas de Supervisión que lo cargue en **Lugares**.' },
             { situacion: 'Se cortó la conexión en medio de la visita', camino: 'Seguí completando: queda guardado en el celular. Al volver la señal se sube solo, o tocá **Continuar** en el aviso de la pantalla de inicio.' },
             { situacion: 'Quiero borrar un requerimiento de una visita cerrada', camino: 'Pasalo a **Descartado** en la pestaña **Requerimientos** y anotá el motivo en la respuesta. Así queda el historial.' },
             { situacion: 'Quiero borrar una visita', camino: 'Solo un administrador puede borrarla, desde el detalle de la visita.' },

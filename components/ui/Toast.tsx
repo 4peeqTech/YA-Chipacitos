@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CheckCircle2, TriangleAlert, X } from 'lucide-react'
+import { errorEnVerComo } from '@/lib/permisos/verComo'
 
 export type ToastType = 'success' | 'error'
 export interface ToastItem { id: number; type: ToastType; message: string }
@@ -24,7 +25,7 @@ export function useToasts() {
     toasts,
     dismiss,
     success: (message: string) => push('success', message),
-    error: (message: string) => push('error', message),
+    error: (message: string) => { if (!errorEnVerComo()) push('error', message) },
   }
 }
 

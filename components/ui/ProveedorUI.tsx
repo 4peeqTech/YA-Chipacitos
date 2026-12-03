@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useRef, useState, type ReactNod
 import Link from 'next/link'
 import { CheckCircle2, TriangleAlert, X } from 'lucide-react'
 import Modal from './Modal'
+import { errorEnVerComo } from '@/lib/permisos/verComo'
 
 type ToastType = 'success' | 'error'
 /** Enlace opcional dentro del toast (ej. "Ver en Mis pedidos"). */
@@ -63,7 +64,7 @@ export default function ProveedorUI({ children }: { children: ReactNode }) {
   const ctx: ProveedorUICtx = {
     toast: {
       success: (mensaje: string, accion?: ToastAccion) => push('success', mensaje, accion),
-      error: (mensaje: string) => push('error', mensaje),
+      error: (mensaje: string) => { if (!errorEnVerComo()) push('error', mensaje) },
     },
     confirmar: setConfirmOpciones,
   }

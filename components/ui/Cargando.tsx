@@ -6,7 +6,7 @@ import Image from 'next/image'
 /** Carga de una sección: el logo rebota con su sombra. Aparece a los 200 ms. */
 export function CargandoPagina({ texto = 'Cargando…' }: { texto?: string }) {
   return (
-    <div role="status" aria-live="polite" className="cargando-aparece flex min-h-[50dvh] flex-1 flex-col items-center justify-center gap-3">
+    <div role="status" aria-live="polite" data-cargando-pagina className="cargando-aparece flex min-h-[50dvh] flex-1 flex-col items-center justify-center gap-3">
       {/* La barra de arriba acompaña toda la carga (la dirección ya cambió al tocar). */}
       <span aria-hidden className="barra-nav" />
       <Image src="/chipacitos-logo.png" alt="" width={64} height={64} priority className="logo-rebote rounded-2xl shadow-lg" />

@@ -13,7 +13,12 @@ export default async function ConexionFudoPage() {
   if (!user) redirect('/login')
 
   // La función pide es_admin(): otro rol recibe una lista vacía.
-  const { data, error } = await supabase.rpc('fudo_conexiones_estado')
+  const [{ data, error }, { data: cuentas }] = await Promise.all([
+    supabase.rpc('fudo_conexiones_estado'),
+    // Para "Asignar usuario" / "Ver cuenta" (T9): la cuenta de local de cada sucursal.
+    supabase.from('locales_config').select('id, sucursal, cuenta_local_id'),
+  ])
   if (error) console.error(error)
-  return <ConexionesClient locales={data ?? []} error={error != null} />
+  const cuentaPor = Object.fromEntries((cuentas ?? []).map(c => [c.sucursal, { id: c.id, cuenta: c.cuenta_local_id }]))
+  return <ConexionesClient locales={data ?? []} cuentas={cuentaPor} error={error != null} />
 }

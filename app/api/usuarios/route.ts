@@ -12,6 +12,8 @@ const CreateUserSchema = z.object({
   nombre:       z.string().min(2, 'Nombre muy corto'),
   rol:          z.string().min(1, 'Rol requerido'),
   local_nombre: z.string().optional(),
+  /** Cuenta de local: la sucursal (sin cuenta) a la que va. */
+  sucursal_id:  z.string().uuid().optional(),
 })
 
 // Cada variante exige solo su propio campo discriminante; el resto de
@@ -68,11 +70,19 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 })
   }
-  const { email, password, nombre, rol, local_nombre } = parsed.data
+  const { email, password, nombre, rol, local_nombre, sucursal_id } = parsed.data
 
   // Nadie da lo que no tiene: el rol entero tiene que estar dentro de lo suyo.
   const { data: puedeAsignar } = await supabase.rpc('rol_puedo_asignar', { p_rol: rol })
   if (!puedeAsignar) return NextResponse.json({ error: 'No podés dar ese rol: trae áreas o permisos que no tenés' }, { status: 403 })
+
+  // Cuenta de local con sucursal elegida: que exista, esté activa y no tenga cuenta
+  // (lo valida también persona_guardar_acceso, pero así no se crea el usuario en vano).
+  if (rol === 'local' && sucursal_id) {
+    const { data: suc } = await supabase.from('locales_config').select('sucursal, activo, cuenta_local_id').eq('id', sucursal_id).maybeSingle()
+    if (!suc || !suc.activo) return NextResponse.json({ error: 'La sucursal no existe o no está activa' }, { status: 400 })
+    if (suc.cuenta_local_id) return NextResponse.json({ error: `"${suc.sucursal}" ya tiene su cuenta de local` }, { status: 400 })
+  }
 
   const adminClient = getAdminClient()
   const { data: newUser, error: authError } = await adminClient.auth.admin.createUser({
@@ -97,9 +107,21 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: profileError.message }, { status: 400 })
   }
 
-  // Una cuenta de local queda vinculada a su sucursal (por nombre; si no existe, se crea).
   let sucursales: string[] = []
-  if (rol === 'local') {
+  if (rol === 'local' && sucursal_id) {
+    // Con la sesión de quien da el alta: la base valida lo mismo que en la ficha
+    // (una cuenta por sucursal, nadie da una sucursal que no tiene) y deja historial.
+    const { error: vinculoError } = await supabase.rpc('persona_guardar_acceso', {
+      p_persona: newUser.user.id, p_rol: 'local', p_ajustes: [], p_sucursales: [sucursal_id],
+    })
+    if (vinculoError) {
+      await adminClient.from('profiles').delete().eq('id', newUser.user.id)
+      await adminClient.auth.admin.deleteUser(newUser.user.id)
+      return NextResponse.json({ error: vinculoError.message }, { status: 400 })
+    }
+    sucursales = [sucursal_id]
+  } else if (rol === 'local') {
+    // Sin sucursal elegida (como antes): se vincula por nombre; si no existe, se crea.
     const { error: vinculoError } = await adminClient.rpc('_permisos_vincular_cuenta_local', { p_persona: newUser.user.id })
     if (vinculoError) console.error(vinculoError)
     const { data } = await adminClient.from('persona_sucursales').select('local_config_id').eq('persona_id', newUser.user.id)

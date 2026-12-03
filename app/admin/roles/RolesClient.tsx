@@ -16,6 +16,7 @@ import { useConfirm } from '@/components/ui/ConfirmDialog'
 import EditorPermisos, { AreasChips } from '@/components/permisos/EditorPermisos'
 import { AREAS, CATALOGO, type Area } from '@/lib/permisos/catalogo'
 import { mismosElementos, nombrePermiso, normalizar, problemaAlGuardar } from '@/lib/permisos/editor'
+import { fechaHora, textoCambioDeRol } from '@/lib/permisos/historial'
 
 const PALETA = ['#a78bfa', '#38bdf8', '#f0a849', '#e8c547', '#e84210', '#56d68a']
 
@@ -28,6 +29,16 @@ export interface RolEditable {
   permisos: string[]
   /** Nombres de las personas activas con este rol. */
   personas: string[]
+}
+
+/** Una fila del historial del rol (permisos_historial sin persona). */
+export interface CambioDeRol {
+  id: string
+  rol_key: string
+  cambio: Record<string, unknown>
+  /** Nombre de quien lo hizo. */
+  por: string
+  created_at: string
 }
 
 interface VistaPrevia {
@@ -62,10 +73,15 @@ function quienesLoTienen(r: RolEditable) {
 const btnSecundario = 'min-h-11 sm:min-h-10 px-4 rounded-xl border border-border text-sm font-medium text-muted hover:text-text presionable disabled:opacity-40'
 const btnPrimario = 'min-h-11 sm:min-h-10 px-5 rounded-xl bg-accent text-black text-sm font-[\'Syne\'] font-bold presionable disabled:opacity-40'
 
-export default function RolesClient({ rolesIniciales, puedeGestionar }: { rolesIniciales: RolEditable[]; puedeGestionar: boolean }) {
+export default function RolesClient({ rolesIniciales, historialInicial, puedeGestionar }: {
+  rolesIniciales: RolEditable[]
+  historialInicial: CambioDeRol[]
+  puedeGestionar: boolean
+}) {
   const supabase = useMemo(() => createClient(), [])
   const { confirmar, dialog } = useConfirm()
   const [roles, setRoles] = useState(rolesIniciales)
+  const [historial, setHistorial] = useState(historialInicial)
   // El rol abierto va en la URL (?rol=): "atrás" vuelve a la lista y el link se puede pasar.
   // En el celular la lista y el editor no entran juntos: con ?rol= se ve el editor.
   const enUrl = useSearchParams().get('rol')
@@ -162,7 +178,7 @@ export default function RolesClient({ rolesIniciales, puedeGestionar }: { rolesI
 
   async function guardar() {
     if (!rol) return
-    setGuardando(true); setError('')
+    setGuardando(true); setError(''); setAviso('')
     const permisos = normalizar(valor, areas)
     const { data, error: e } = await supabase.rpc('roles_guardar', { p_rol: rol.key, p_areas: areas, p_permisos: permisos })
     setGuardando(false)
@@ -173,6 +189,13 @@ export default function RolesClient({ rolesIniciales, puedeGestionar }: { rolesI
     setAreas(ordenadas)
     setValor(new Set(permisos))
     const afectadas = (data as { afectadas?: number } | null)?.afectadas ?? 0
+    // La fila que acaba de escribir roles_guardar, arriba del historial.
+    const { data: ultima } = await supabase.from('permisos_historial').select('id, rol_key, cambio, created_at')
+      .is('persona_id', null).eq('rol_key', rol.key).order('created_at', { ascending: false }).limit(1).maybeSingle()
+    if (ultima) {
+      setHistorial(prev => [{ id: ultima.id, rol_key: rol.key, cambio: (ultima.cambio ?? {}) as Record<string, unknown>, por: 'vos', created_at: ultima.created_at },
+        ...prev.filter(h => h.id !== ultima.id)])
+    }
     setAviso(afectadas ? `Guardado. Cambia el acceso de ${afectadas} persona${afectadas === 1 ? '' : 's'}.` : 'Guardado.')
   }
 
@@ -228,6 +251,8 @@ export default function RolesClient({ rolesIniciales, puedeGestionar }: { rolesI
     setEliminando(false)
     irA(null, 'replace')
   }
+
+  const historialDelRol = rol ? historial.filter(h => h.rol_key === rol.key) : []
 
   const lista = (
     <div className="bg-surface border border-border rounded-card overflow-hidden divide-y divide-border">
@@ -293,15 +318,33 @@ export default function RolesClient({ rolesIniciales, puedeGestionar }: { rolesI
 
       <EditorPermisos areas={areas} valor={esAdmin ? TODO : valor} onCambiar={setValor} soloLectura={!editable} />
 
+      {!esAdmin && (
+        <section className="space-y-2">
+          <h3 className="text-sm font-semibold text-text">Historial</h3>
+          {historialDelRol.length === 0 ? (
+            <p className="text-xs text-muted">Sin cambios guardados en este rol.</p>
+          ) : (
+            <div className="bg-surface border border-border rounded-card divide-y divide-border">
+              {historialDelRol.slice(0, 20).map(h => (
+                <div key={h.id} className="px-3 py-2.5 sm:grid sm:grid-cols-[150px_1fr] gap-3 text-sm">
+                  <p className="text-xs text-muted">{fechaHora(h.created_at)}</p>
+                  <p className="text-text">{textoCambioDeRol(h.cambio)} <span className="text-muted">Por {h.por}.</span></p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
       {error && <div role="alert" className="bg-danger-bg border border-brand-red/30 rounded-card px-3 py-2.5 text-sm text-brand-red">{error}</div>}
       {aviso && !hayCambios && <div role="status" className="bg-green-bg rounded-card px-3 py-2.5 text-sm text-success">{aviso}</div>}
 
       {editable && (
         <div className="fixed md:static inset-x-0 bottom-[57px] z-40 bg-surface md:bg-transparent border-t border-border px-4 py-2.5 md:px-0 md:pt-4 md:pb-0 flex items-center gap-2">
-          <span className="hidden md:block flex-1 text-xs text-muted">{hayCambios ? 'Hay cambios sin guardar' : 'Sin cambios'}</span>
+          <span className={`flex-1 text-xs ${hayCambios ? 'text-accent-fg font-semibold' : 'text-muted'}`}>{hayCambios ? 'Hay cambios sin guardar' : 'Sin cambios'}</span>
           {hayCambios && <button type="button" onClick={cancelar} className={`${btnSecundario} hidden md:block`}>Cancelar</button>}
           <button type="button" onClick={abrirVistaPrevia} disabled={!hayCambios || cargandoVista}
-            className={`${btnPrimario} flex-1 md:flex-none`}>
+            className={`${btnPrimario} md:flex-none`}>
             {cargandoVista ? 'Calculando…' : 'Guardar cambios'}
           </button>
         </div>

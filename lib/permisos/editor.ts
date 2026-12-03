@@ -34,9 +34,18 @@ export function seccionesPantallas(areas: Area[]): SeccionPantallas[] {
   return [...secciones.values()].sort((a, b) => peso(a) - peso(b))
 }
 
-/** Acciones que aplican con estas áreas (las transversales siempre). */
-export function accionesVisibles(areas: Area[]): PermisoCatalogo[] {
-  return CATALOGO.filter(p => p.tipo === 'accion' && (p.area == null || areas.includes(p.area)))
+/**
+ * Acciones que aplican con estas áreas (las transversales siempre). Las que van
+ * con una pantalla, solo si `valor` la tiene (sin `valor`, todas las del área).
+ */
+export function accionesVisibles(areas: Area[], valor?: ReadonlySet<string>): PermisoCatalogo[] {
+  return CATALOGO.filter(p => p.tipo === 'accion' && (p.area == null || areas.includes(p.area))
+    && (!valor || !p.pantalla || valor.has(p.pantalla)))
+}
+
+/** Acciones que dependen de esta pantalla (se van con ella). */
+function accionesDePantalla(pantalla: string): string[] {
+  return CATALOGO.filter(p => p.pantalla === pantalla).map(p => p.clave)
 }
 
 export function tildable(p: PermisoCatalogo): boolean {
@@ -53,6 +62,7 @@ export function alternar(valor: ReadonlySet<string>, clave: string): Set<string>
   if (nuevo.has(clave)) {
     nuevo.delete(clave)
     if (clave === ACCIONES.verPlataCompras) nuevo.delete(ACCIONES.facturasCompras)
+    for (const a of accionesDePantalla(clave)) nuevo.delete(a)
   } else {
     nuevo.add(clave)
     if (clave === ACCIONES.facturasCompras) nuevo.add(ACCIONES.verPlataCompras)
@@ -60,12 +70,16 @@ export function alternar(valor: ReadonlySet<string>, clave: string): Set<string>
   return nuevo
 }
 
-/** Lo que vale para estas áreas: saca claves de áreas que no tiene y las solo Admin. */
+/**
+ * Lo que vale para estas áreas: saca claves de áreas que no tiene, las solo Admin
+ * y las acciones cuya pantalla no está.
+ */
 export function normalizar(valor: Iterable<string>, areas: Area[]): string[] {
-  return [...new Set(valor)]
+  const todo = new Set(valor)
+  return [...todo]
     .filter(c => {
       const p = permisoDelCatalogo(c)
-      return !!p && tildable(p) && (p.area == null || areas.includes(p.area))
+      return !!p && tildable(p) && (p.area == null || areas.includes(p.area)) && (!p.pantalla || todo.has(p.pantalla))
     })
     .sort()
 }

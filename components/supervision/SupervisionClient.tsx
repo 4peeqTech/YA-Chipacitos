@@ -36,7 +36,8 @@ const VISTAS: { key: VistaSupervision; label: string; corto: string; icono: Icon
 
 interface Props {
   lugares: LugarSupervision[]
-  esAdmin: boolean
+  /** Acción supervision.editar_listas (Admin la tiene siempre). */
+  puedeEditarListas: boolean
   bloques: BloqueSupervision[]
   visitasIniciales: VisitaSupervision[]
   requerimientosIniciales: RequerimientoSupervision[]
@@ -47,7 +48,7 @@ interface Props {
   aviso: string | null
 }
 
-export default function SupervisionClient({ lugares: lugaresIniciales, esAdmin, bloques, visitasIniciales, requerimientosIniciales, equiposIniciales, errorCarga, nombreUsuario, vistaInicial, aviso }: Props) {
+export default function SupervisionClient({ lugares: lugaresIniciales, puedeEditarListas, bloques, visitasIniciales, requerimientosIniciales, equiposIniciales, errorCarga, nombreUsuario, vistaInicial, aviso }: Props) {
   const [supabase] = useState(() => createClient())
   const pathname = usePathname()
   const toast = useToasts()
@@ -209,14 +210,14 @@ export default function SupervisionClient({ lugares: lugaresIniciales, esAdmin, 
               </button>
             ))}
           </div>
-          {seccionLugares === 'sucursales' && <LugaresSupervision sucursales={sucursales} esAdmin={esAdmin} toast={toast} onGuardado={guardarLugar} />}
+          {seccionLugares === 'sucursales' && <LugaresSupervision sucursales={sucursales} puedeEditar={puedeEditarListas} toast={toast} onGuardado={guardarLugar} />}
           {seccionLugares === 'mayoristas' && <MayoristasSupervision mayoristas={mayoristas} equipos={equipos} onGuardado={guardarLugar} toast={toast} />}
           {seccionLugares === 'equipos' && (
             <EquiposSupervision equipos={equipos} movimientos={movimientos} clientes={mayoristas} visitas={visitas} toast={toast} onRecargar={recargarEquipos}
               onGuardado={e => setEquipos(prev => (prev.some(x => x.id === e.id) ? prev.map(x => (x.id === e.id ? e : x)) : [...prev, e]))} />
           )}
           {seccionLugares === 'parametros' && (
-            <ParametrosSupervision parametros={parametros} esAdmin={esAdmin} toast={toast}
+            <ParametrosSupervision parametros={parametros} puedeEditar={puedeEditarListas} toast={toast}
               onGuardado={p => setParametros(prev => prev.map(x => (x.clave === p.clave ? p : x)))} />
           )}
         </div>

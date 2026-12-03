@@ -73,3 +73,15 @@ export function fetchSoloLectura(base: Fetch, activo: () => boolean): Fetch {
 export function verComoEnNavegador(): boolean {
   return typeof document !== 'undefined' && document.cookie.split('; ').some(c => c.startsWith(`${COOKIE_VER_COMO}=`))
 }
+
+/**
+ * Para los toasts de error: en Ver como, en vez del toast de la pantalla se
+ * muestra solo el aviso de solo lectura (en el celular salían los dos encimados).
+ * Devuelve true si se absorbió el error. También cubre lo que corta el servidor
+ * (acciones y /api), que no dispara el evento desde el navegador.
+ */
+export function errorEnVerComo(): boolean {
+  if (!verComoEnNavegador()) return false
+  window.dispatchEvent(new CustomEvent(EVENTO_BLOQUEO))
+  return true
+}
