@@ -88,6 +88,7 @@ export const usuariosRoles: SeccionManual = {
       bloques: [
         { tipo: 'parrafo', texto: 'Si el rol entra a **Locales**, la ficha muestra las sucursales para elegir (o **Todas**). **Hay que elegir al menos una**: sin ninguna no se puede guardar.' },
         { tipo: 'parrafo', texto: 'Las **cuentas de local** (rol Local) van con una sola sucursal, y cada sucursal tiene una sola cuenta. Para pasar una cuenta a otra sucursal, elegí en su ficha una de las que no tienen cuenta y tocá **Guardar**: la sucursal anterior queda sin cuenta. Ahí también está el **Cliente en Posberry** de esa cuenta.' },
+        { tipo: 'parrafo', texto: 'Si otras personas (supervisores, gerentes) tienen elegida la sucursal anterior, el aviso las nombra: sin la nueva dejan de ver ese local en Locales. Con el tilde **Pasarles también…** (viene marcado) reciben la nueva al guardar y conservan la anterior; queda en el historial de cada una.' },
         { tipo: 'alerta', texto: 'Los pedidos que ya hizo la cuenta siguen siendo de ella, no de la sucursal anterior. El **nombre del local** (el que sale en Pedidos y en Posberry) no cambia solo: si corresponde, cambialo con el lápiz.' },
       ],
     },

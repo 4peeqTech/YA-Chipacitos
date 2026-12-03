@@ -7920,6 +7920,7 @@ export type Database = {
       persona_guardar_acceso: {
         Args: {
           p_ajustes: Json
+          p_pasar_a?: string[]
           p_persona: string
           p_rol: string
           p_sucursales: string[]

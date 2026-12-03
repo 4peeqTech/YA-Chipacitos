@@ -29,6 +29,10 @@ declare
   v_libre uuid := (select id from locales_config where activo and cuenta_local_id is null and tiene_fudo order by orden limit 1);
   v_otra uuid := (select id from locales_config where activo and cuenta_local_id is not null order by orden offset 1 limit 1);
   v_locales int;
+  v_persona uuid;
+  v_cuenta2 uuid;
+  v_suc2 uuid;
+  v_libre2 uuid;
 begin
   -- Helpers locales: entrar como alguien / volver a postgres.
   create or replace function pg_temp.como(p uuid) returns void language plpgsql as $f$
@@ -346,6 +350,46 @@ begin
     (select count(*) from permisos_historial where persona_id = v_local) = v_n + 1
       and exists (select 1 from permisos_historial where persona_id = v_local and cambio ? 'cuenta_local'
                   and cambio->'cuenta_local'->>1 = (select sucursal from locales_config where id = v_libre)));
+  -- T9 (QA 03-12): al mover la cuenta, pasarles la sucursal nueva a quienes tenían la vieja.
+  select ps.persona_id, ps.local_config_id, lc.cuenta_local_id into v_persona, v_suc2, v_cuenta2
+  from persona_sucursales ps
+  join profiles pr on pr.id = ps.persona_id and pr.estado = 'activo' and pr.rol not in ('admin', 'local')
+  join locales_config lc on lc.id = ps.local_config_id and lc.cuenta_local_id is not null and lc.activo
+  where exists (select 1 from rol_areas ra where ra.rol_key = pr.rol and ra.area = 'locales')
+  order by lc.orden limit 1;
+  v_libre2 := (select id from locales_config where activo and cuenta_local_id is null and (tiene_fudo or caja_default is not null) order by orden limit 1);
+  perform pg_temp.como(v_admin);
+  begin
+    perform persona_guardar_acceso(v_cuenta2, 'local', '[]'::jsonb, array[v_suc2], array[v_persona]);
+    perform pg_temp.caso('pasar la nueva: solo al mover la cuenta', false);
+  exception when others then perform pg_temp.caso('pasar la nueva: solo al mover la cuenta', sqlerrm like '%solo se pasa%', sqlerrm); end;
+  begin
+    perform persona_guardar_acceso(v_cuenta2, 'local', '[]'::jsonb, array[v_libre2], array[v_admin]);
+    perform pg_temp.caso('pasar la nueva: no a Admin', false);
+  exception when others then perform pg_temp.caso('pasar la nueva: no a Admin', sqlerrm like '%no puede recibir%', sqlerrm); end;
+  begin
+    perform persona_guardar_acceso(v_cuenta2, 'local', '[]'::jsonb, array[v_libre2], array[v_directivo]);
+    perform pg_temp.caso('pasar la nueva: no a quien no tenía la vieja', false);
+  exception when others then perform pg_temp.caso('pasar la nueva: no a quien no tenía la vieja', sqlerrm like '%no puede recibir%', sqlerrm); end;
+  perform pg_temp.caso('pasar la nueva: un error no deja nada a medias',
+    (select cuenta_local_id from locales_config where id = v_suc2) = v_cuenta2
+      and not exists (select 1 from persona_sucursales where persona_id = v_persona and local_config_id = v_libre2));
+  select count(*) into v_n from permisos_historial where persona_id = v_persona;
+  perform persona_guardar_acceso(v_cuenta2, 'local', '[]'::jsonb, array[v_libre2], array[v_persona]);
+  perform pg_temp.yo();
+  perform pg_temp.caso('pasar la nueva: la cuenta se movió',
+    (select cuenta_local_id from locales_config where id = v_libre2) = v_cuenta2);
+  perform pg_temp.caso('pasar la nueva: la persona recibe la nueva',
+    exists (select 1 from persona_sucursales where persona_id = v_persona and local_config_id = v_libre2), v_persona::text);
+  perform pg_temp.caso('pasar la nueva: y conserva la vieja',
+    exists (select 1 from persona_sucursales where persona_id = v_persona and local_config_id = v_suc2));
+  perform pg_temp.caso('pasar la nueva: queda en su historial',
+    (select count(*) from permisos_historial where persona_id = v_persona) = v_n + 1
+      and exists (select 1 from permisos_historial where persona_id = v_persona and cambio ? 'por_cuenta_local'));
+  perform pg_temp.como(v_admin);
+  perform pg_temp.caso('pasar la nueva: le aparece en sus sucursales de Locales',
+    v_libre2::text in (select jsonb_array_elements_text(acceso_de(v_persona)->'sucursales')));
+  perform pg_temp.yo();
 end $$;
 
 reset role;
