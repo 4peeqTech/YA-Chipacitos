@@ -178,7 +178,7 @@ export default function RolesClient({ rolesIniciales, historialInicial, puedeGes
 
   async function guardar() {
     if (!rol) return
-    setGuardando(true); setError('')
+    setGuardando(true); setError(''); setAviso('')
     const permisos = normalizar(valor, areas)
     const { data, error: e } = await supabase.rpc('roles_guardar', { p_rol: rol.key, p_areas: areas, p_permisos: permisos })
     setGuardando(false)

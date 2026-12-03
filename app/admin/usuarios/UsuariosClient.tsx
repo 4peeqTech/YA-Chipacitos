@@ -206,7 +206,7 @@ export default function UsuariosClient({ datos, yo, soyAdmin, puedeGestionar }: 
     if (problema) { setError(problema); return }
     if ((vincularLocal || esCuentaLocal) && sucEdit.length !== 1) { setError('Elegí la sucursal de esta cuenta de local.'); return }
     if (conLocales && !esCuentaLocal && sucEdit.length === 0) { setError('Elegí al menos una sucursal: su rol entra a Locales.'); return }
-    setGuardando(true); setError('')
+    setGuardando(true); setError(''); setAviso('')
     const nuevosAjustes = rolEdit === 'admin' ? [] : ajustesMinimos([...referencia], normalizar(valor, areasEdit))
     const { error: e } = await supabase.rpc('persona_guardar_acceso', {
       p_persona: elegido.id,
@@ -405,8 +405,12 @@ export default function UsuariosClient({ datos, yo, soyAdmin, puedeGestionar }: 
     if (rolCambio.length === 2) partes.push(`Rol: ${rolPor.get(rolCambio[0])?.nombre ?? rolCambio[0]} → ${rolPor.get(rolCambio[1])?.nombre ?? rolCambio[1]}.`)
     if (lista(c.gana).length) partes.push(`Gana ${lista(c.gana).map(nombrePermiso).join(', ')}.`)
     if (lista(c.pierde).length) partes.push(`Pierde ${lista(c.pierde).map(nombrePermiso).join(', ')}.`)
-    if (lista(c.sucursales_agrega).length) partes.push(`Sucursales: suma ${lista(c.sucursales_agrega).join(', ')}.`)
-    if (lista(c.sucursales_quita).length) partes.push(`Sucursales: saca ${lista(c.sucursales_quita).join(', ')}.`)
+    const cuenta = lista(c.cuenta_local)
+    if (cuenta.length === 2) partes.push(`La cuenta de local pasa de ${cuenta[0]} a ${cuenta[1]}.`)
+    else {
+      if (lista(c.sucursales_agrega).length) partes.push(`Sucursales: suma ${lista(c.sucursales_agrega).join(', ')}.`)
+      if (lista(c.sucursales_quita).length) partes.push(`Sucursales: saca ${lista(c.sucursales_quita).join(', ')}.`)
+    }
     if (c.ajustes === true && partes.length === 0) partes.push('Ajustes sin cambio de acceso.')
     const prefijo = c.tipo === 'rol' ? `Cambio en el rol ${rolPor.get(h.rol_key ?? '')?.nombre ?? h.rol_key}: ` : ''
     return prefijo + partes.join(' ')
