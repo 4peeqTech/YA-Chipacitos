@@ -17,7 +17,11 @@ export function formatearFecha(fecha: string, formato: 'corta' | 'larga' | 'dia'
 }
 
 export function formatearFechaHora(iso: string): string {
-  return new Date(iso).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  // En hora de Argentina y 24 h: también se renderiza en el servidor (UTC) y una hora
+  // distinta rompía la hidratación (React #418, Conexión Fudo).
+  return new Date(iso).toLocaleString('es-AR', {
+    timeZone: 'America/Argentina/Buenos_Aires', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  })
 }
 
 export function formatearRelativo(iso: string): string {
