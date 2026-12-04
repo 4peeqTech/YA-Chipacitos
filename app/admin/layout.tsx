@@ -12,6 +12,7 @@ import AvisoRedireccion from '@/components/ui/AvisoRedireccion'
 import { ProveedorAcceso } from '@/components/ui/AccesoModulos'
 import { IconClipboardCheck } from '@tabler/icons-react'
 import { getModuloPorPath } from '@/lib/modulos'
+import { rutaDeGastosOculta } from '@/lib/gastosOculto'
 
 // El control fino de qué pantallas de /admin/* puede abrir cada persona
 // (lib/permisos/acceso, puedeEntrarRuta) vive en proxy.ts, que es el único
@@ -31,7 +32,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: '/admin/gastos',       label: 'Gastos',          icon: <Wallet size={20} /> },
     { href: '/admin/conciliacion', label: 'Conciliación',    icon: <BarChart3 size={20} /> },
     { href: '/admin/importar',     label: 'Sincronizar',     icon: <RefreshCw size={20} /> },
-  ]
+  ].filter(i => !rutaDeGastosOculta(i.href))
   // En el celular no hay sidebar: a los roles con módulos se les muestra solo lo
   // que tienen habilitado (antes veían todo y el proxy los rebotaba). Supervisión
   // va en la barra solo para ellos: el supervisor de locales trabaja desde el teléfono.

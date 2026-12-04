@@ -7,6 +7,7 @@ import { formatearMoneda } from '@/lib/formato'
 import { puede, puedeEntrarRuta, type AccesoUsuario } from '@/lib/permisos/acceso'
 import { ACCIONES } from '@/lib/permisos/catalogo'
 import { rutaPedidos, rutaPedidosAlerta, rutaStockBajo } from '@/lib/compras/rutas'
+import { gastosOculto } from '@/lib/gastosOculto'
 
 /** Lo que devuelve compras_tablero_resumen() (B5). Los campos de admin vienen en null para el resto. */
 export interface ResumenTablero {
@@ -71,7 +72,8 @@ function armarTarjetas(r: ResumenTablero, verPlata: boolean): Tarjeta[] {
       sub: 'Pedidos con diferencias por resolver', alerta: r.diferencias > 0, href: rutaPedidosAlerta('diferencias'),
     })
   }
-  if (verPlata && r.deuda_pendiente != null) {
+  // Lleva a Pendientes de pago (Gastos): con GASTOS_OCULTO no se muestra.
+  if (verPlata && r.deuda_pendiente != null && !gastosOculto()) {
     const aFavor = r.deuda_a_favor ?? 0
     t.push({
       clave: 'deuda', icono: Wallet, titulo: 'Deuda con proveedores', valor: formatearMoneda(r.deuda_pendiente),

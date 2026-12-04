@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { exigirSesion } from '@/lib/permisos/servidor'
 import { homeDe, pantallasDe, puedePantalla } from '@/lib/permisos/acceso'
+import { rutaDeGastosOculta } from '@/lib/gastosOculto'
 import Link from 'next/link'
 import { LayoutDashboard, Wallet, BarChart3, RefreshCw, ListTodo, HelpCircle } from 'lucide-react'
 import Header from '@/components/ui/Header'
@@ -26,7 +27,7 @@ export default async function TareasLayout({ children }: { children: React.React
       { href: '/admin/gastos',       label: 'Gastos',          icon: <Wallet size={20} />, key: 'gastos' },
       { href: '/admin/conciliacion', label: 'Conciliación',    icon: <BarChart3 size={20} />, key: 'conciliacion' },
       { href: '/admin/importar',     label: 'Sincronizar',     icon: <RefreshCw size={20} />, key: 'importar' },
-    ]
+    ].filter(c => !rutaDeGastosOculta(c.href))
     const navItems = [
       ...(acceso.esAdmin ? candidatos : candidatos.filter(c => pantallas.includes(c.key))),
       { href: '/tareas', label: 'Tareas', icon: <ListTodo size={20} /> },

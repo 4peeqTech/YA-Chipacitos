@@ -1,4 +1,5 @@
 import { ESTADOS } from '@/lib/estados'
+import { gastosOculto } from '@/lib/gastosOculto'
 import type { Area, Bloque, Novedad, SeccionManual } from './tipos'
 import { local } from './secciones/local'
 import { deposito } from './secciones/deposito'
@@ -20,12 +21,17 @@ import { colaborador, MODULO_AYUDA } from './secciones/colaborador'
 export { MODULO_AYUDA }
 
 /** Orden de aparición en el índice. */
-export const SECCIONES: SeccionManual[] = [
+const TODAS: SeccionManual[] = [
   local, deposito, mayorista,
   comprasPedidos, comprasRemitos, comprasFacturas, comprasDevoluciones, comprasStock, comprasSolicitudes, comprasPedidoBase,
   fabrica, fabricaConteos,
   admin, usuariosRoles, supervision, colaborador,
 ]
+
+/** Con GASTOS_OCULTO, el apartado de Gastos no se muestra ni se busca (lib/gastosOculto.ts). */
+export const SECCIONES: SeccionManual[] = gastosOculto()
+  ? TODAS.map(s => ({ ...s, apartados: s.apartados.filter(a => a.ancla !== 'gastos') }))
+  : TODAS
 
 export const AREAS: { key: Area; titulo: string }[] = [
   { key: 'dia-a-dia', titulo: 'Pedidos del día a día' },
