@@ -203,8 +203,8 @@ export const supervision: SeccionManual = {
             { texto: 'Con el ojo la desactivás: deja de aparecer en las visitas. Para recuperarla, tocá **Ver desactivadas** y volvé a activarla.' },
           ],
         },
-        { tipo: 'parrafo', texto: 'Al cambiar el texto de una pregunta, elegí **Corregí la redacción** si controla lo mismo (las visitas anteriores muestran el texto nuevo) o **Es otra pregunta** si ahora controla otra cosa: la anterior se desactiva y la nueva empieza de cero.' },
-        { tipo: 'parrafo', texto: 'Los cambios valen para las visitas que empiezan desde ese momento. Una visita en curso sigue con las preguntas con que empezó, y las visitas cerradas conservan su porcentaje.' },
+        { tipo: 'parrafo', texto: 'Al cambiar el texto de una pregunta, elegí **Corregí la redacción** si controla lo mismo (las visitas anteriores muestran el texto nuevo) o **Es otra pregunta** si ahora controla otra cosa: la anterior se desactiva y la nueva empieza de cero. Si hay una visita en curso, cerrala antes: esa visita perdería la pregunta anterior sin sumar la nueva.' },
+        { tipo: 'parrafo', texto: 'Las preguntas nuevas aparecen en las visitas que empiezan desde ese momento. Si desactivás una, deja de verse también en las visitas en curso y en el detalle de las anteriores; las visitas cerradas conservan su porcentaje.' },
       ],
     },
     {
