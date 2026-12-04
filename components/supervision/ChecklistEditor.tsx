@@ -196,7 +196,7 @@ export default function ChecklistEditor({ puedeEditar, toast }: Props) {
   return (
     <Tarjeta titulo="Checklist"
       descripcion={puedeEditar
-        ? 'Las secciones y preguntas que completa el supervisor. Los cambios valen para las visitas que empiecen desde ahora; las que están en curso siguen con las preguntas con que empezaron.'
+        ? 'Las secciones y preguntas que completa el supervisor. Las preguntas nuevas aparecen en las visitas que empiecen desde ahora. Si desactivás una, deja de verse también en las visitas en curso y en el detalle de las anteriores; las cerradas conservan su porcentaje.'
         : 'Las secciones y preguntas que completa el supervisor. Las cambia quien puede editar las listas de Supervisión.'}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div role="group" aria-label="Tipo de visita" className="flex flex-wrap gap-1.5">
@@ -465,7 +465,7 @@ function FormItem({ edicion, original, setEdicion, bloques, tipo, onGuardar, onC
           <label className="flex min-h-[44px] items-start gap-2 text-sm text-text">
             <input type="radio" name="nueva" className="mt-1 h-4 w-4 accent-[var(--color-accent)]" checked={edicion.nueva}
               onChange={() => setEdicion({ ...edicion, nueva: true })} />
-            <span><b>Es otra pregunta.</b> <span className="text-muted">Controla otra cosa: la anterior se desactiva y esta empieza de cero, sin pendientes de visitas viejas.</span></span>
+            <span><b>Es otra pregunta.</b> <span className="text-muted">Controla otra cosa: la anterior se desactiva y esta empieza de cero, sin pendientes de visitas viejas. Si hay una visita en curso, cerrala antes.</span></span>
           </label>
         </fieldset>
       )}
