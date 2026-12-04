@@ -2952,6 +2952,110 @@ export type Database = {
         }
         Relationships: []
       }
+      fudo_catalogo: {
+        Row: {
+          categoria_fudo: string | null
+          decidido_en: string | null
+          decidido_por: string | null
+          en_fudo: boolean
+          estado: string
+          fudo_id: string
+          item_id: string | null
+          local: string
+          nombre: string
+          nombre_anterior: string | null
+          primera_vez: string
+          ultima_vez: string
+        }
+        ComputedFields: never
+        Insert: {
+          categoria_fudo?: string | null
+          decidido_en?: string | null
+          decidido_por?: string | null
+          en_fudo?: boolean
+          estado?: string
+          fudo_id: string
+          item_id?: string | null
+          local: string
+          nombre: string
+          nombre_anterior?: string | null
+          primera_vez?: string
+          ultima_vez?: string
+        }
+        Update: {
+          categoria_fudo?: string | null
+          decidido_en?: string | null
+          decidido_por?: string | null
+          en_fudo?: boolean
+          estado?: string
+          fudo_id?: string
+          item_id?: string | null
+          local?: string
+          nombre?: string
+          nombre_anterior?: string | null
+          primera_vez?: string
+          ultima_vez?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fudo_catalogo_decidido_por_fkey"
+            columns: ["decidido_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fudo_catalogo_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "nomenclador_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fudo_catalogo_local_fkey"
+            columns: ["local"]
+            isOneToOne: false
+            referencedRelation: "locales_config"
+            referencedColumns: ["sucursal"]
+          },
+        ]
+      }
+      fudo_catalogo_locales: {
+        Row: {
+          local: string
+          pendiente: boolean
+          productos: number | null
+          ultima_ok: string | null
+          ultimo_error: string | null
+          ultimo_intento: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          local: string
+          pendiente?: boolean
+          productos?: number | null
+          ultima_ok?: string | null
+          ultimo_error?: string | null
+          ultimo_intento?: string | null
+        }
+        Update: {
+          local?: string
+          pendiente?: boolean
+          productos?: number | null
+          ultima_ok?: string | null
+          ultimo_error?: string | null
+          ultimo_intento?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fudo_catalogo_locales_local_fkey"
+            columns: ["local"]
+            isOneToOne: true
+            referencedRelation: "locales_config"
+            referencedColumns: ["sucursal"]
+          },
+        ]
+      }
       fudo_categorias_gasto: {
         Row: {
           fudo_id: string
@@ -7133,6 +7237,8 @@ export type Database = {
         }[]
       }
       _compras_pesos_txt: { Args: { p: number }; Returns: string }
+      _fudo_nombre_base: { Args: { p: string }; Returns: string }
+      _fudo_normalizar: { Args: { p: string }; Returns: string }
       _gastos_cuenta_valida: { Args: { p_cuenta: string }; Returns: boolean }
       _gastos_dia_del_periodo: {
         Args: { p_dia: number; p_mes: string }
@@ -7866,6 +7972,19 @@ export type Database = {
       nomenclador_asignar_externo: {
         Args: { p_externo_id: string; p_item_id: string }
         Returns: undefined
+      }
+      nomenclador_fudo_decidir: {
+        Args: { p_estado: string; p_filas: Json; p_item_id?: string }
+        Returns: number
+      }
+      nomenclador_fudo_sugerencias: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          fudo_id: string
+          item_id: string
+          local: string
+          motivo: string
+        }[]
       }
       nomenclador_generar_variantes: {
         Args: {

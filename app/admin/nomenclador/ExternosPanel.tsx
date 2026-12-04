@@ -6,11 +6,11 @@ import Modal from '@/components/ui/Modal'
 import SearchInput from '@/components/ui/SearchInput'
 import DataTable, { type Columna } from '@/components/ui/DataTable'
 import EmptyState from '@/components/ui/EmptyState'
-import { Chip, SegmentedControl } from '@/components/ui/Chip'
+import { Chip } from '@/components/ui/Chip'
 import { Field, Input } from '@/components/ui/Field'
 import ListaBuscable from '@/components/ui/ListaBuscable'
 import { useToast } from '@/components/ui/ProveedorUI'
-import { SISTEMAS, SISTEMA_LABEL, normalizar, type ExternoNom, type Sistema } from '@/lib/nomenclador/tipos'
+import { SISTEMA_LABEL, normalizar, type ExternoNom, type Sistema } from '@/lib/nomenclador/tipos'
 import type { DatosNomenclador } from './NomencladorClient'
 import { ItemLinea, botonPrimario, botonSecundario, opcionesItems } from './comun'
 import { asignarExterno, crearExterno } from './acciones'
@@ -21,7 +21,6 @@ export default function ExternosPanel({ datos, onAbrirItem }: { datos: DatosNome
   const sinMapear = externos.filter(e => e.activo && !e.item_id).length
 
   const [busqueda, setBusqueda] = useState('')
-  const [sistema, setSistema] = useState<Sistema | 'todos'>('todos')
   const [soloSinMapear, setSoloSinMapear] = useState(sinMapear > 0)
   const [abierto, setAbierto] = useState<ExternoNom | null>(null)
   const [creando, setCreando] = useState(false)
@@ -31,16 +30,14 @@ export default function ExternosPanel({ datos, onAbrirItem }: { datos: DatosNome
     return externos.filter(e => {
       const it = e.item_id ? porId.get(e.item_id) : undefined
       const texto = normalizar(`${e.codigo} ${e.nombre} ${it?.codigo ?? ''} ${it?.nombre ?? ''}`)
-      return (sistema === 'todos' || e.sistema === sistema) &&
-        (!soloSinMapear || (e.activo && !e.item_id)) &&
+      return (!soloSinMapear || (e.activo && !e.item_id)) &&
         (!q || q.split(/\s+/).every(p => texto.includes(p)))
     })
-  }, [externos, porId, busqueda, sistema, soloSinMapear])
+  }, [externos, porId, busqueda, soloSinMapear])
 
   const columnas: Columna<ExternoNom>[] = [
-    { key: 'sistema', header: 'Sistema', ordenar: e => e.sistema, render: e => <span className="text-muted">{SISTEMA_LABEL[e.sistema]}</span> },
     { key: 'codigo', header: 'Código', ordenar: e => Number(e.codigo) || e.codigo, render: e => <span className="font-mono">{e.codigo}</span> },
-    { key: 'nombre', header: 'Nombre en el sistema', className: 'min-w-56', ordenar: e => normalizar(e.nombre), render: e => <span>{e.nombre}</span> },
+    { key: 'nombre', header: 'Nombre en Posberry', className: 'min-w-56', ordenar: e => normalizar(e.nombre), render: e => <span>{e.nombre}</span> },
     {
       key: 'item', header: 'Ítem del nomenclador', className: 'min-w-56',
       ordenar: e => (e.item_id ? porId.get(e.item_id)?.codigo ?? '' : ''),
@@ -62,16 +59,11 @@ export default function ExternosPanel({ datos, onAbrirItem }: { datos: DatosNome
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput value={busqueda} onChange={setBusqueda} placeholder="Buscar por código o nombre" className="min-w-60 flex-1" />
-        <SegmentedControl
-          value={sistema}
-          onChange={setSistema}
-          opciones={[{ value: 'todos', label: 'Todos' }, ...SISTEMAS.map(s => ({ value: s, label: SISTEMA_LABEL[s] }))]}
-        />
         <Chip active={soloSinMapear} onClick={() => setSoloSinMapear(v => !v)}>Sin mapear · {sinMapear}</Chip>
         <button onClick={() => setCreando(true)} className={botonSecundario}><IconPlus size={16} /> Nuevo código</button>
       </div>
       <p className="text-xs text-muted">
-        Cada código de Posberry o Fudo apunta a un ítem. Varios códigos pueden ir al mismo ítem (por ejemplo, el mismo producto con descuento o en otro canal).
+        Cada código de Posberry apunta a un ítem. Varios códigos pueden ir al mismo ítem (por ejemplo, el mismo producto en otro canal). Los productos de Fudo se vinculan por local, aparte.
       </p>
       <DataTable
         filas={filtrados}
@@ -152,17 +144,13 @@ function NuevoExternoModal({ datos, onCerrar }: { datos: DatosNomenclador; onCer
   }
 
   return (
-    <Modal open onClose={onCerrar} size="lg" title="Nuevo código externo">
+    <Modal open onClose={onCerrar} size="lg" title="Nuevo código de Posberry">
       <div className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Sistema" obligatorio>
-            <ListaBuscable value={form.sistema} onChange={v => setForm(f => ({ ...f, sistema: v as Sistema }))} aria-label="Sistema"
-              opciones={SISTEMAS.map(s => ({ value: s, label: SISTEMA_LABEL[s] }))} />
-          </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Código" obligatorio>
             <Input value={form.codigo} onChange={e => setForm(f => ({ ...f, codigo: e.target.value }))} maxLength={40} />
           </Field>
-          <Field label="Nombre en el sistema">
+          <Field label="Nombre en Posberry">
             <Input value={form.nombre} onChange={e => setForm(f => ({ ...f, nombre: e.target.value }))} maxLength={200} />
           </Field>
         </div>

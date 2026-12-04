@@ -109,7 +109,7 @@ export async function asignarExterno(entrada: { externoId: string; itemId: strin
 }
 
 const NuevoExterno = z.object({
-  sistema: z.enum(SISTEMAS, { message: 'Elegí Posberry o Fudo.' }),
+  sistema: z.enum(SISTEMAS, { message: 'Acá solo se cargan códigos de Posberry.' }),
   codigo: z.string().trim().min(1, 'El código es obligatorio.').max(40, 'El código es demasiado largo.'),
   nombre: z.string().trim().max(200, 'El nombre es demasiado largo.'),
   itemId: idOpcional,
