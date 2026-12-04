@@ -6,8 +6,8 @@ Instructivo del pase a producción. Plan: `artifacts/roles-permisos/plan-tecnico
 
 1. **OK de Marcos** en QA con la guía `docs/entregas/R1-2026-11-26-guia-de-prueba-roles.html`.
 2. **Qué sale.** La épica se hizo sobre `qa`, que además tiene Gastos G1–G3 (plan de cuentas, espera el OK de Nico), Supervisión v2 y Fudo (locales nuevos, Conexión y Ventas Fudo), que tampoco están en `main`. Llevar solo la épica a `main` no compila sin esos bloques (probado el 26-11: 8 archivos en conflicto y 22 errores de tipos). Decidir antes:
-   - **A. Sale `qa` entera** (necesita el OK de esos bloques). Migraciones: las 23 de `qa` que no están en prod, en orden (con las tres de T9).
-   - **B. Sale solo la épica**, portada a mano sobre `main`: hay que resolver los conflictos con las versiones de `main` y probar ese `main` en otro entorno (QA tiene todo junto). Migraciones: `20261113120000_locales_fudo_nuevos` y las 11 de permisos (8 de T1–T7 y 3 de T9). Ojo: `20261203100000_permisos_supervision_listas` cambia políticas de las tablas de Supervisión v2; si Supervisión v2 no sale, esa no va (y el código de T9 en Supervisión tampoco).
+   - **A. Sale `qa` entera** (necesita el OK de esos bloques). Migraciones: las 24 de `qa` que no están en prod, en orden (con las tres de T9 y, al final, `20261204100000_supervision_checklist_editor`). Contadas contra prod el 04-12.
+   - **B. Sale solo la épica**, portada a mano sobre `main`: hay que resolver los conflictos con las versiones de `main` y probar ese `main` en otro entorno (QA tiene todo junto). Migraciones: `20261113120000_locales_fudo_nuevos` y las 11 de permisos (8 de T1–T7 y 3 de T9). Ojo: `20261203100000_permisos_supervision_listas` cambia políticas de las tablas de Supervisión v2; si Supervisión v2 no sale, esa no va (y el código de T9 en Supervisión tampoco). Lo mismo con `20261204100000_supervision_checklist_editor` (editor del checklist): depende de Supervisión v2 y de `puede_editar_listas_supervision()`, así que va solo si salen las dos.
 3. **Orden:** `20261113120000_locales_fudo_nuevos` va antes que `20261119120000_permisos_modelo` (crea YA! SANTA FE con Fudo y caja; si no, la de permisos la crea sin Fudo y la de Fudo la saltea por el `on conflict`). El guard del archivo lo exige con `--requiere 20261113120000`.
 
 ## Paso a paso
@@ -20,7 +20,7 @@ MIGS=(…migraciones de la opción elegida, en orden de versión…)
 # 1. Archivos
 python3 -I scripts/salida-migraciones.py subir --requiere 20261113120000 $MIGS > salida.sql
 python3 -I scripts/salida-migraciones.py subir --sin-transaccion --requiere 20261113120000 $MIGS > salida-ensayo.sql
-python3 -I scripts/salida-migraciones.py bajar <downs en orden inverso> > bajada.sql   # docs/roles/down/
+python3 -I scripts/salida-migraciones.py bajar <downs en orden inverso> > bajada.sql   # docs/roles/down/ y docs/supervision/down/
 
 # 2. Backup (solo lectura) → ~/Documents/Dev/Trabajo/4peeq/_backups/
 scripts/salida-backup.sh $PROD
@@ -51,4 +51,5 @@ npm run permisos:comparar -- --remote $PROD
 
 - El comparador mide contra la regla vieja (`rol` + `modulos_permitidos`). En dev marca a Supervisor de locales QA "gana Locales": es a propósito (configurado en T4). En prod no debería haber ninguna diferencia.
 - T9 (correcciones de la reunión con Marcos, 30-11) suma `20261203100000_permisos_supervision_listas` (acción Editar las listas de Supervisión) `20261203110000_permisos_mover_cuenta_local` (`persona_guardar_acceso` mueve una cuenta de local de sucursal) y `20261203120000_permisos_mover_cuenta_pasar` (al moverla, `p_pasar_a` les da la sucursal nueva a quienes tenían la vieja; cambia la firma a 5 parámetros, el último opcional). Las tres son compatibles con el código anterior.
-- Los downs por migración están en `docs/roles/down/`; los escenarios, en `docs/roles/escenarios*.sql` (begin … rollback).
+- El editor del checklist de Supervisión (04-12, anotado en T9) suma `20261204100000_supervision_checklist_editor`: funciones `supervision_checklist_*` para guardar secciones y preguntas, que exigen `puede_editar_listas_supervision()` (por eso va después de `20261203100000`). Es aditiva: sin ella el código anterior anda igual, pero el editor nuevo no puede guardar. Su down está en `docs/supervision/down/` y va **primero** en la bajada (es la última en subir). Escenarios: `docs/supervision/escenarios-checklist.sql`.
+- Los downs por migración están en `docs/roles/down/` (y el del editor del checklist en `docs/supervision/down/`); los escenarios, en `docs/roles/escenarios*.sql` y `docs/supervision/escenarios-checklist.sql` (begin … rollback).
