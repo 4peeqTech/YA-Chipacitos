@@ -199,7 +199,7 @@ export const supervision: SeccionManual = {
           pasos: [
             { texto: 'Elegí el tipo de visita y tocá una sección para ver sus preguntas.' },
             { texto: 'Para una pregunta nueva, tocá **Agregar pregunta** al final de la sección. Para una sección nueva, **Agregar sección** al final de la lista.' },
-            { texto: 'Con las flechas subís o bajás una sección o una pregunta. Con el lápiz la editás: el texto, la sección, **Cuándo aparece** (por ejemplo, solo con horno rotativo) y si pide la diferencia en $.' },
+            { texto: 'Con las flechas subís o bajás una sección o una pregunta. Para editar una pregunta, tocala: cambiás el texto, la sección, **Cuándo aparece** (por ejemplo, solo con horno rotativo) y si pide la diferencia en $. Las secciones se editan con el lápiz, porque tocarlas las abre y las cierra.' },
             { texto: 'Con el ojo la desactivás: deja de aparecer en las visitas. Para recuperarla, tocá **Ver desactivadas** y volvé a activarla.' },
           ],
         },
