@@ -293,26 +293,38 @@ export default function ChecklistEditor({ puedeEditar, toast }: Props) {
                           }
                           return (
                             <li key={it.id} className={`flex flex-col gap-2 py-2.5 sm:flex-row sm:items-start ${it.activo ? '' : 'opacity-60'}`}>
-                              <div className="min-w-0 flex-1 px-1">
-                                <p className="text-sm text-text">{it.texto}</p>
-                                {(it.condicion || it.con_monto || it.parametro || !it.activo) && (
-                                  <div className="mt-1 flex flex-wrap gap-1">
-                                    {!it.activo && <ChipDesactivada />}
-                                    {it.condicion && <Chip>{CONDICIONES[it.condicion] ?? it.condicion}</Chip>}
-                                    {it.con_monto && <Chip>Pide la diferencia en $</Chip>}
-                                    {it.parametro && <Chip>Muestra un parámetro</Chip>}
-                                  </div>
-                                )}
-                              </div>
+                              {(() => {
+                                const contenido = (
+                                  <>
+                                    <span className="block text-sm text-text">{it.texto}</span>
+                                    {(it.condicion || it.con_monto || it.parametro || !it.activo) && (
+                                      <span className="mt-1 flex flex-wrap gap-1">
+                                        {!it.activo && <ChipDesactivada />}
+                                        {it.condicion && <Chip>{CONDICIONES[it.condicion] ?? it.condicion}</Chip>}
+                                        {it.con_monto && <Chip>Pide la diferencia en $</Chip>}
+                                        {it.parametro && <Chip>Muestra un parámetro</Chip>}
+                                      </span>
+                                    )}
+                                  </>
+                                )
+                                // Tocar la pregunta la edita; los botones de al lado son las otras acciones.
+                                return puedeEditar ? (
+                                  <button type="button" disabled={ocupado} title="Tocá para editar"
+                                    onClick={() => abrir({ clase: 'item', id: it.id, bloque_id: it.bloque_id, texto: it.texto, condicion: it.condicion ?? '', con_monto: it.con_monto, nueva: false })}
+                                    className="min-h-[44px] min-w-0 flex-1 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-surface2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed">
+                                    <span className="sr-only">Editar la pregunta: </span>
+                                    {contenido}
+                                  </button>
+                                ) : (
+                                  <div className="min-w-0 flex-1 px-1">{contenido}</div>
+                                )
+                              })()}
                               {puedeEditar && (
-                                <div className="flex shrink-0 items-center gap-1 self-end sm:self-start">
+                                <div className="flex shrink-0 items-center gap-1 self-end sm:self-center">
                                   <button type="button" className={BOTON_ICONO} disabled={ocupado || ii === 0} onClick={() => mover('item', its, ii, -1)}
                                     aria-label="Subir la pregunta" title="Subir"><IconArrowUp size={16} /></button>
                                   <button type="button" className={BOTON_ICONO} disabled={ocupado || ii === its.length - 1} onClick={() => mover('item', its, ii, 1)}
                                     aria-label="Bajar la pregunta" title="Bajar"><IconArrowDown size={16} /></button>
-                                  <button type="button" className={BOTON_ICONO} disabled={ocupado}
-                                    onClick={() => abrir({ clase: 'item', id: it.id, bloque_id: it.bloque_id, texto: it.texto, condicion: it.condicion ?? '', con_monto: it.con_monto, nueva: false })}
-                                    aria-label="Editar la pregunta" title="Editar"><IconPencil size={16} /></button>
                                   <BotonActivar activo={it.activo} ocupado={ocupado} nombre="la pregunta" onClick={() => activar('item', it.id, !it.activo)} />
                                 </div>
                               )}
