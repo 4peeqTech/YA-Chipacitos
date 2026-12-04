@@ -6,6 +6,9 @@ import type {
 } from '@/lib/nomenclador/tipos'
 
 export const metadata = { title: 'Nomenclador | YA! Chipacitos' }
+// «Traer ahora» (catálogo de Fudo de todos los locales) puede tardar: las
+// server actions de la página usan este tope.
+export const maxDuration = 60
 
 // Son unos cientos de filas: se trae todo y se filtra en el navegador (D8).
 export default async function NomencladorPage() {
