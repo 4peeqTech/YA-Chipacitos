@@ -14,7 +14,7 @@ import { useToast, useConfirmar } from '@/components/ui/ProveedorUI'
 import {
   TIPOS, TIPO_INFO, SISTEMA_LABEL, normalizar,
   type ItemNom, type ExternoNom, type ComponenteNom, type CategoriaNom, type SaborNom, type PresentacionNom, type TipoItem,
-  type FudoFila, type FudoLocalEstado, type FudoSugerencia,
+  type FudoFila, type FudoLocalEstado, type FudoSugerencia, type InsumoCompras,
 } from '@/lib/nomenclador/tipos'
 import { CodigoChip, BadgeRevisar, BadgeArchivado, botonPrimario, botonSecundario } from './comun'
 import ItemModal from './ItemModal'
@@ -35,6 +35,8 @@ export interface DatosNomenclador {
   fudo: FudoFila[]
   fudoLocales: FudoLocalEstado[]
   fudoSugerencias: FudoSugerencia[]
+  /** Insumos de Compras que apuntan a un ítem (Nomenclador v2 T4). */
+  compras: InsumoCompras[]
 }
 
 type Tab = 'items' | 'externos' | 'fudo' | 'parametros'

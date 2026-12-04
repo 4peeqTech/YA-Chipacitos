@@ -116,3 +116,11 @@ export interface FudoSugerencia {
 export const ESTADO_FUDO_LABEL: Record<EstadoFudo, string> = {
   nuevo: 'Nuevo', vinculado: 'Vinculado', no_controla: 'No se controla',
 }
+
+/** Un insumo de Compras que apunta a un ítem del nomenclador (Nomenclador v2 T4). */
+export interface InsumoCompras {
+  id: string
+  nombre: string
+  estado: 'activo' | 'archivado'
+  nomenclador_item_id: string
+}

@@ -12,6 +12,7 @@ export const admin: SeccionManual = {
   actualizado: '2026-12-04',
   pendiente: 'Esta sección viene del manual anterior. Se revisa módulo por módulo en próximas entregas; Compras y Fábrica tienen sus propias secciones.',
   novedades: [
+    { fecha: '2026-12-04', texto: 'Cada **insumo de Compras** apunta ahora a un ítem del **Nomenclador**: en la ficha del insumo, **Ítem del nomenclador**. Si al dar de alta no elegís ninguno, se crea uno con el nombre del insumo y queda **a revisar** en el Nomenclador.' },
     { fecha: '2026-12-04', texto: 'En **Parámetros › Nomenclador › Fudo** decidís qué productos de Fudo sigue el sistema, local por local: los **vinculás** a un ítem del nomenclador o marcás que **no se controlan**. El catálogo de cada local se trae solo todos los días, y lo nuevo aparece arriba.' },
     { fecha: '2026-11-26', texto: 'Si entrás a **más de un área** (por ejemplo Administración y Locales), elegí en cuál estás en **Área**: arriba del menú en la computadora, debajo del encabezado en el celular. Qué ve cada rol y cada persona se maneja en **Parámetros › Roles** y **Usuarios** (sección del manual **Usuarios y roles**).' },
     { fecha: '2026-11-17', texto: 'Cuando sale una **versión nueva** del sistema aparece un cartel arriba. Guardá lo que estés cargando y tocá **Actualizar**.' },
@@ -196,7 +197,7 @@ export const admin: SeccionManual = {
     },
     {
       ancla: 'nomenclador-fudo',
-      titulo: 'Nomenclador: productos de Fudo',
+      titulo: 'Nomenclador: Fudo y Compras',
       bloques: [
         { tipo: 'parrafo', texto: 'Cada local tiene su propio Fudo, y el mismo número de producto puede ser otra cosa en otro local (el 102 es cheddar congelado en un local y cheddar horneado en otro). Por eso en **Parámetros › Nomenclador › Fudo** cada producto se decide por local: **vinculado** a un ítem del nomenclador, **no se controla** (cafés, bebidas: algo que el sistema no sigue) o **nuevo**, que todavía nadie decidió.' },
         {
@@ -208,6 +209,7 @@ export const admin: SeccionManual = {
           ],
         },
         { tipo: 'parrafo', texto: '**El catálogo se trae solo** todos los días a las 6, y cuando tocás **Traer ahora**. Si un producto **cambió de nombre** en Fudo después de decidirlo, la decisión se mantiene pero la fila avisa el nombre anterior: si sigue siendo lo mismo, tocá **Sigue bien**; si no, **Cambiar**. Lo que se saca de la carta de Fudo deja de verse (queda en **Todos**).' },
+        { tipo: 'parrafo', texto: '**Compras.** Cada insumo de Compras apunta a un ítem del nomenclador (materia prima o insumo); varios insumos pueden ser el mismo ítem, por ejemplo dos formas de comprar huevo. Se elige en la ficha del insumo, en **Ítem del nomenclador**. Si al dar de alta un insumo no se elige ninguno, se usa el ítem con ese mismo nombre o, si no hay, se crea uno **a revisar**: revisalo en el Nomenclador (filtro **A revisar**). En la ficha de cada ítem, **Dónde se usa** muestra sus insumos de Compras, sus productos de Fudo y sus códigos de Posberry. Un ítem que usa Compras no se puede archivar ni pasar a otro tipo que no sea materia prima o insumo.' },
         { tipo: 'tip', texto: 'Lo que decidís acá **no cambia nada en Fudo**. Si arriba aparece un aviso de que un local no trae el catálogo, sus claves no andan: cargalas de nuevo en **Integraciones › Conexión Fudo**.' },
       ],
     },

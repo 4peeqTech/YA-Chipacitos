@@ -3,7 +3,7 @@ import { puede } from '@/lib/permisos/acceso'
 import { ACCIONES } from '@/lib/permisos/catalogo'
 import { createClientTipado } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import InsumosClient, { type CompraItem, type PedidoAbierto, type ResumenInsumo } from './InsumosClient'
+import InsumosClient, { type CompraItem, type OpcionNomenclador, type PedidoAbierto, type ResumenInsumo } from './InsumosClient'
 import type { ModoCalculo } from '@/lib/fabrica/calculoSugerido'
 import { esCobraPor } from '@/lib/compras/unidades'
 
@@ -27,10 +27,11 @@ export default async function InsumosPage({
     { data: definicionItems },
     { data: resumen },
     { data: plantillaBase },
+    { data: opcionesNomenclador, error: errorNomenclador },
   ] = await Promise.all([
     supabase
       .from('compras_items')
-      .select('id, nombre, unidad, categoria_id, stock_minimo, cantidad_por_unidad, cantidad_por_masa, redondeo, stock_maximo, a_demanda, alicuota_iva, estado, unidad_base, cobra_por_default, compras_item_proveedores(proveedor_id, es_principal, activo, precio_ref, codigo_proveedor, created_at, cobra_por)')
+      .select('id, nombre, unidad, categoria_id, nomenclador_item_id, stock_minimo, cantidad_por_unidad, cantidad_por_masa, redondeo, stock_maximo, a_demanda, alicuota_iva, estado, unidad_base, cobra_por_default, compras_item_proveedores(proveedor_id, es_principal, activo, precio_ref, codigo_proveedor, created_at, cobra_por)')
       .order('nombre'),
     // A2a (C2): todos los proveedores, sin filtrar por "Sugerir cantidades al
     // pedir". Los archivados sirven para mostrar el nombre de un par viejo; el
@@ -44,7 +45,10 @@ export default async function InsumosPage({
     supabase.from('v_compras_insumos_resumen').select('*'),
     // Para el confirm de archivar / eliminar: "no entra en el pedido base".
     supabase.from('compras_plantilla_base').select('item_id').eq('activo', true).not('item_id', 'is', null),
+    // Nomenclador v2: los ítems que se pueden elegir (Compras no lee el nomenclador entero).
+    supabase.rpc('compras_opciones_nomenclador'),
   ])
+  if (errorNomenclador) console.error('[insumos] no se pudieron leer los ítems del nomenclador:', errorNomenclador.message)
 
   const conteosPorItem: Record<string, string[]> = {}
   // Modos de cálculo con que cada insumo participa de los conteos: definen si
@@ -87,6 +91,7 @@ export default async function InsumosPage({
       enPedidoBase={[...new Set((plantillaBase ?? []).map(p => p.item_id).filter((id): id is string => !!id))]}
       verPlata={puede(acceso, ACCIONES.verPlataCompras)}
       insumoInicial={insumo}
+      nomenclador={(opcionesNomenclador ?? []) as OpcionNomenclador[]}
     />
   )
 }

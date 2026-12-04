@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 import NomencladorClient from './NomencladorClient'
 import type {
   ItemNom, ExternoNom, ComponenteNom, CategoriaNom, SaborNom, PresentacionNom,
-  FudoFila, FudoLocalEstado, FudoSugerencia,
+  FudoFila, FudoLocalEstado, FudoSugerencia, InsumoCompras,
 } from '@/lib/nomenclador/tipos'
 
 export const metadata = { title: 'Nomenclador | YA! Chipacitos' }
@@ -21,6 +21,7 @@ export default async function NomencladorPage() {
     { data: items }, { data: externos }, { data: componentes },
     { data: categorias }, { data: sabores }, { data: presentaciones },
     fudo, { data: fudoLocales }, { data: fudoSugerencias, error: errorSugerencias },
+    { data: compras },
   ] = await Promise.all([
     supabase.from('nomenclador_items')
       .select('id, codigo, tipo, nombre, nombres_alternativos, categoria_id, sabor_id, presentacion_id, variante_de, unidad_base, rinde_cantidad, notas, a_revisar, estado')
@@ -37,6 +38,8 @@ export default async function NomencladorPage() {
     leerCatalogoFudo(supabase),
     supabase.from('fudo_catalogo_locales').select('local, ultima_ok, ultimo_intento, ultimo_error, productos').order('local'),
     supabase.rpc('nomenclador_fudo_sugerencias'),
+    // Insumos de Compras que apuntan a cada ítem (si quien mira tiene acceso a Compras).
+    supabase.from('compras_items').select('id, nombre, estado, nomenclador_item_id').not('nomenclador_item_id', 'is', null).order('nombre'),
   ])
 
   if (errorSugerencias) console.error('[nomenclador] no se pudieron calcular las sugerencias de Fudo:', errorSugerencias.message)
@@ -52,6 +55,7 @@ export default async function NomencladorPage() {
       fudo={fudo}
       fudoLocales={(fudoLocales ?? []) as FudoLocalEstado[]}
       fudoSugerencias={(fudoSugerencias ?? []) as FudoSugerencia[]}
+      compras={(compras ?? []) as InsumoCompras[]}
     />
   )
 }
