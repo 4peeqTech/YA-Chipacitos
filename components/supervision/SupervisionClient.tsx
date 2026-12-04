@@ -20,6 +20,7 @@ import ListaVisitas from './ListaVisitas'
 import AnalisisSupervision from './AnalisisSupervision'
 import LugaresSupervision, { ParametrosSupervision } from './LugaresSupervision'
 import MayoristasSupervision from './MayoristasSupervision'
+import ChecklistEditor from './ChecklistEditor'
 import EquiposSupervision from './EquiposSupervision'
 import RequerimientosSupervision from './RequerimientosSupervision'
 import { CLAVE_BORRADOR } from './ui'
@@ -58,7 +59,7 @@ export default function SupervisionClient({ lugares: lugaresIniciales, puedeEdit
   const [equipos, setEquipos] = useState(equiposIniciales.equipos)
   const [movimientos, setMovimientos] = useState(equiposIniciales.movimientos)
   const [parametros, setParametros] = useState(equiposIniciales.parametros)
-  const [seccionLugares, setSeccionLugares] = useState<'sucursales' | 'mayoristas' | 'equipos' | 'parametros'>('sucursales')
+  const [seccionLugares, setSeccionLugares] = useState<'sucursales' | 'mayoristas' | 'equipos' | 'parametros' | 'checklist'>('sucursales')
   const [actualizando, setActualizando] = useState(false)
   const [borrador, setBorrador] = useState<{ id: string; sucursal: string } | null>(null)
   const [ahora, setAhora] = useState(() => Date.now())
@@ -202,7 +203,7 @@ export default function SupervisionClient({ lugares: lugaresIniciales, puedeEdit
       {vista === 'lugares' && (
         <div className="space-y-4">
           <div role="group" aria-label="Sección" className="flex flex-wrap gap-1.5">
-            {([['sucursales', 'Sucursales'], ['mayoristas', 'Clientes mayoristas'], ['equipos', 'Equipos'], ['parametros', 'Parámetros']] as const).map(([k, t]) => (
+            {([['sucursales', 'Sucursales'], ['mayoristas', 'Clientes mayoristas'], ['equipos', 'Equipos'], ['parametros', 'Parámetros'], ['checklist', 'Checklist']] as const).map(([k, t]) => (
               <button key={k} type="button" aria-pressed={seccionLugares === k} onClick={() => setSeccionLugares(k)}
                 className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold transition-colors ${
                   seccionLugares === k ? 'border-accent bg-accent text-black' : 'border-border text-muted hover:border-accent/60 hover:text-text'
@@ -217,6 +218,7 @@ export default function SupervisionClient({ lugares: lugaresIniciales, puedeEdit
             <EquiposSupervision equipos={equipos} movimientos={movimientos} clientes={mayoristas} visitas={visitas} toast={toast} onRecargar={recargarEquipos}
               onGuardado={e => setEquipos(prev => (prev.some(x => x.id === e.id) ? prev.map(x => (x.id === e.id ? e : x)) : [...prev, e]))} />
           )}
+          {seccionLugares === 'checklist' && <ChecklistEditor puedeEditar={puedeEditarListas} toast={toast} />}
           {seccionLugares === 'parametros' && (
             <ParametrosSupervision parametros={parametros} puedeEditar={puedeEditarListas} toast={toast}
               onGuardado={p => setParametros(prev => prev.map(x => (x.clave === p.clave ? p : x)))} />
