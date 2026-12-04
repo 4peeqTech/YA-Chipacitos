@@ -87,7 +87,11 @@ async function parametros(tabla, filas, armar) {
 const sabores = leerCsv('sabores.csv')
 const presentaciones = leerCsv('presentaciones.csv')
 const items = leerCsv('items.csv')
-const externos = leerCsv('externos.csv')
+// Solo Posberry: los productos de Fudo van por local en fudo_catalogo
+// (Nomenclador v2) y los trae la sincronización, no este CSV.
+const externosCsv = leerCsv('externos.csv')
+const externos = externosCsv.filter(e => e.sistema === 'posberry')
+if (externos.length < externosCsv.length) console.log(`externos.csv: ${externosCsv.length - externos.length} códigos de Fudo salteados (van por local)`)
 
 const saborId = await parametros('nomenclador_sabores', sabores, f => ({
   nombre: f.nombre, nombres_alternativos: lista(f.nombres_alternativos), orden: Number(f.orden) || 0,

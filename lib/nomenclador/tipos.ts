@@ -8,7 +8,9 @@ export type TipoItem = (typeof TIPOS)[number]
 export const UNIDADES = ['kg', 'unidades', 'litros'] as const
 export type Unidad = (typeof UNIDADES)[number]
 
-export const SISTEMAS = ['posberry', 'fudo'] as const
+// Fudo no va acá: sus productos se vinculan por local en fudo_catalogo
+// (Nomenclador v2), porque el mismo ID es otro producto según el local.
+export const SISTEMAS = ['posberry'] as const
 export type Sistema = (typeof SISTEMAS)[number]
 
 export const TIPO_INFO: Record<TipoItem, { label: string; plural: string; prefijo: string; color: string }> = {
@@ -26,7 +28,7 @@ export const SIN_COMPOSICION: TipoItem[] = ['materia_prima', 'insumo', 'concepto
 /** Tipos sin unidad base obligatoria. */
 export const UNIDAD_OPCIONAL: TipoItem[] = ['combo', 'concepto']
 
-export const SISTEMA_LABEL: Record<Sistema, string> = { posberry: 'Posberry', fudo: 'Fudo' }
+export const SISTEMA_LABEL: Record<Sistema, string> = { posberry: 'Posberry' }
 
 export interface ItemNom {
   id: string
