@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useState, useEffect, useRef, type ReactNode } from 'react'
 import { HelpCircle, LifeBuoy, ChevronDown, ChevronUp, Sun, Moon, LogOut } from 'lucide-react'
 import { MODULOS } from '@/lib/modulos'
+import { pantallaDeGastosOculta } from '@/lib/gastosOculto'
 import { TicketWidget } from '@4peeqtech/ticket-widget'
 import { TICKET_WIDGET_CONFIG } from '@/lib/ticketWidget'
 
@@ -72,7 +73,8 @@ export default function Sidebar({ nombre, rolLabel = 'Admin', modulosPermitidos,
 
   // Los módulos `oculto` no son ítems del menú: se llega a ellos por una
   // pestaña o un link. Siguen en MODULOS por el guard de permisos.
-  const modulosDelMenu = MODULOS.filter(m => !m.oculto)
+  // Con GASTOS_OCULTO, las pantallas de Gastos no aparecen para nadie, Admin incluido.
+  const modulosDelMenu = MODULOS.filter(m => !m.oculto && !pantallaDeGastosOculta(m.key))
   const modulosVisibles = modulosPermitidos
     ? modulosDelMenu.filter(m => modulosPermitidos.includes(m.key))
     : modulosDelMenu

@@ -4,6 +4,7 @@
 // misma regla que aplican sus reglas.
 
 import { MODULOS, getModuloPorPath } from '@/lib/modulos'
+import { pantallaDeGastosOculta, rutaDeGastosOculta } from '@/lib/gastosOculto'
 import { AREAS, clavePantalla, esArea, type Area } from './catalogo'
 
 export interface AccesoUsuario {
@@ -32,7 +33,8 @@ export function accesoDesdeRpc(json: unknown): AccesoUsuario | null {
     rol: String(j.rol ?? ''),
     esAdmin: j.es_admin === true,
     areas: lista(j.areas).filter(esArea),
-    permisos: lista(j.permisos),
+    // Con GASTOS_OCULTO, las pantallas de Gastos no cuentan (lib/gastosOculto.ts).
+    permisos: lista(j.permisos).filter(p => !(p.startsWith('pantalla:') && pantallaDeGastosOculta(p.slice('pantalla:'.length)))),
     sucursales: lista(j.sucursales),
   }
 }
@@ -120,6 +122,8 @@ export type DecisionRuta = { ok: true } | { ok: false; destino: string; sinAcces
  */
 export function puedeEntrarRuta(a: AccesoUsuario, pathname: string, areaPreferida?: string | null): DecisionRuta {
   if (pathname === '/ayuda' || pathname.startsWith('/ayuda/')) return { ok: true }
+  // Antes que la excepción de Admin: con GASTOS_OCULTO, Gastos no se abre para nadie.
+  if (rutaDeGastosOculta(pathname)) return { ok: false, destino: homeDe(a, areaPreferida), sinAcceso: 'Gastos' }
   if (pathname === '/tareas' || pathname.startsWith('/tareas/')) {
     return puedePantalla(a, 'tareas') ? { ok: true } : { ok: false, destino: homeDe(a, areaPreferida) }
   }

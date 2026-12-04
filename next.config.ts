@@ -21,6 +21,8 @@ const nextConfig: NextConfig = {
   // que devuelve /api/entorno para avisar que hay un deploy más nuevo.
   env: {
     COMMIT_BUILD: process.env.VERCEL_GIT_COMMIT_SHA ?? '',
+    // Interruptor que esconde Gastos (lib/gastosOculto.ts): lo leen también el menú y el proxy.
+    GASTOS_OCULTO: process.env.GASTOS_OCULTO ?? '',
   },
   transpilePackages: ['@4peeqtech/ticket-widget'],
   // La ruta del comprobante (B2) lee las fuentes y el logo con readFile: el

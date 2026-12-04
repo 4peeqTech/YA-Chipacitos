@@ -2,6 +2,7 @@ import { cargarAcceso } from '@/lib/permisos/servidor'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClientTipado } from '@/lib/supabase/server'
 import { sincronizarFudo } from '@/lib/gastos/fudoSync'
+import { gastosOculto } from '@/lib/gastosOculto'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -11,6 +12,8 @@ export const maxDuration = 60
 // sucursales sin sincronizar en los últimos 10 minutos) o con "Actualizar".
 // Solo lee Fudo; escribe en esta base con el usuario (la RPC pide admin).
 export async function POST(req: NextRequest) {
+  // Con GASTOS_OCULTO la pantalla no existe; el cron sigue con su propio interruptor (GASTOS_FUDO_SYNC).
+  if (gastosOculto()) return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
   const supabase = await createClientTipado()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
