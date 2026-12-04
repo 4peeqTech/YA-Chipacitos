@@ -249,3 +249,55 @@ export async function generarVariantes(entrada: z.input<typeof Generar>): Promis
     return fallo(e, 'No se pudieron generar las variantes.')
   }
 }
+
+// ---------------------------------------------------------------------------
+// Fudo por local (Nomenclador v2)
+// ---------------------------------------------------------------------------
+
+const TraerCatalogo = z.object({ local: z.string().trim().min(1).max(80).nullable() })
+
+/**
+ * «Traer ahora»: trae el catálogo de Fudo de un local (o de todos). Escribe con
+ * service role, así que el permiso se chequea acá con la sesión del usuario.
+ */
+export async function traerCatalogoFudo(entrada: z.input<typeof TraerCatalogo>): Promise<Resultado<{ texto: string; fallaron: string[] }>> {
+  const parsed = TraerCatalogo.safeParse(entrada)
+  if (!parsed.success) return fallo(null, 'Elegí un local.')
+  try {
+    const supabase = await createClientTipado()
+    const { data: puede, error: errPermiso } = await supabase.rpc('tiene_acceso_nomenclador')
+    if (errPermiso || !puede) return fallo(errPermiso, 'No tenés permiso para el nomenclador.')
+    const { traerCatalogos, resumirCatalogo } = await import('@/lib/nomenclador/fudoCatalogo')
+    const r = await traerCatalogos({ locales: parsed.data.local ? [parsed.data.local] : undefined, limiteMs: 50_000 })
+    refresh()
+    return ok({ texto: resumirCatalogo(r), fallaron: r.locales.filter(l => !l.ok).map(l => l.local) })
+  } catch (e) {
+    return fallo(e, 'No se pudo traer el catálogo de Fudo.')
+  }
+}
+
+const Decidir = z.object({
+  filas: z.array(z.object({ local: z.string().min(1), fudoId: z.string().min(1) })).min(1, 'Elegí al menos un local.').max(50),
+  estado: z.enum(['vinculado', 'no_controla', 'nuevo']),
+  itemId: idOpcional,
+})
+
+/** Vincular, «No se controla» o deshacer, para una fila (varios locales). */
+export async function decidirFudo(entrada: z.input<typeof Decidir>): Promise<Resultado<number>> {
+  const parsed = Decidir.safeParse(entrada)
+  if (!parsed.success) return fallo(null, primerError(parsed.error, 'Revisá la decisión.'))
+  const d = parsed.data
+  try {
+    const supabase = await createClientTipado()
+    const { data, error } = await supabase.rpc('nomenclador_fudo_decidir', {
+      p_filas: d.filas.map(f => ({ local: f.local, fudo_id: f.fudoId })),
+      p_estado: d.estado,
+      p_item_id: d.itemId ?? undefined,
+    })
+    refresh()
+    if (error) return fallo(error, 'No se pudo guardar la decisión.')
+    return ok(data ?? 0)
+  } catch (e) {
+    return fallo(e, 'No se pudo guardar la decisión.')
+  }
+}
