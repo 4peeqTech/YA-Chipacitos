@@ -13,7 +13,7 @@ import {
 } from '@/lib/nomenclador/tipos'
 import type { DatosNomenclador } from './NomencladorClient'
 import { CodigoChip, BadgeRevisar, BadgeArchivado, ItemLinea, botonPrimario, botonSecundario, botonPeligro, opcionesItems } from './comun'
-import { guardarItem, archivarItem, marcarRevisado, asignarExterno } from './acciones'
+import { guardarItem, archivarItem, marcarRevisado, asignarExterno, decidirFudo } from './acciones'
 import ComposicionEditor from './ComposicionEditor'
 
 type Tab = 'datos' | 'externos' | 'composicion'
@@ -51,6 +51,8 @@ export default function ItemModal({
   const cambiaTipo = !!item && form.tipo !== item.tipo
   const porId = useMemo(() => new Map(items.map(i => [i.id, i])), [items])
   const susExternos = item ? externos.filter(e => e.item_id === item.id) : []
+  // Productos de Fudo vinculados a este ítem, uno por local (Nomenclador v2).
+  const suFudo = item ? datos.fudo.filter(f => f.estado === 'vinculado' && f.item_id === item.id) : []
   const sinMapear = externos.filter(e => e.activo && !e.item_id)
   const seHaceCon = item ? componentes.filter(c => c.item_id === item.id) : []
   const seUsaEn = item ? componentes.filter(c => c.componente_id === item.id) : []
@@ -106,6 +108,14 @@ export default function ItemModal({
     })
   }
 
+  function desvincularFudo(local: string, fudoId: string) {
+    startTransition(async () => {
+      const r = await decidirFudo({ filas: [{ local, fudoId }], estado: 'nuevo', itemId: null })
+      if (!r.ok) { toast.error(r.error); return }
+      toast.success(`Desvinculado en ${local}: vuelve a Nuevos en la pestaña Fudo.`)
+    })
+  }
+
   function asignar(externoId: string, destino: string | null) {
     startTransition(async () => {
       const r = await asignarExterno({ externoId, itemId: destino })
@@ -144,7 +154,7 @@ export default function ItemModal({
             onCambiar={id => setTab(id as Tab)}
             items={[
               { id: 'datos', label: 'Datos', icon: <IconForms size={16} /> },
-              { id: 'externos', label: 'Posberry / Fudo', icon: <IconPlugConnected size={16} />, contador: susExternos.length || undefined },
+              { id: 'externos', label: 'Posberry / Fudo', icon: <IconPlugConnected size={16} />, contador: (susExternos.length + suFudo.length) || undefined },
               { id: 'composicion', label: 'Composición', icon: <IconHierarchy2 size={16} />, contador: seHaceCon.length || undefined },
             ]}
           />
@@ -221,8 +231,29 @@ export default function ItemModal({
         {/* Códigos externos */}
         {item && (
           <div {...panelDe(ID_BASE, 'externos')} hidden={tab !== 'externos'} className="space-y-4">
+            <section className="space-y-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-accent-fg">Fudo, por local</h3>
+              {suFudo.length === 0
+                ? <p className="text-sm text-muted">No está vinculado a ningún producto de Fudo. Se vincula desde la pestaña Fudo del nomenclador.</p>
+                : (
+                  <ul className="divide-y divide-border rounded-xl border border-border">
+                    {suFudo.map(f => (
+                      <li key={`${f.local}|${f.fudo_id}`} className="flex items-center gap-3 px-3 py-2">
+                        <span className="w-28 shrink-0 truncate text-xs text-muted sm:w-36" title={f.local}>{f.local}</span>
+                        <span className="w-12 shrink-0 font-mono text-sm">{f.fudo_id}</span>
+                        <span className="min-w-0 flex-1 truncate text-sm" title={f.nombre}>{f.nombre}</span>
+                        <button onClick={() => desvincularFudo(f.local, f.fudo_id)} disabled={pendiente} aria-label={`Desvincular ${f.fudo_id} de ${f.local}`}
+                          className="rounded-lg p-2 text-muted hover:bg-surface2 hover:text-brand-red">
+                          <IconX size={16} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+            </section>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-accent-fg">Posberry</h3>
             {susExternos.length === 0
-              ? <p className="text-sm text-muted">Este ítem no tiene códigos de Posberry ni de Fudo.</p>
+              ? <p className="text-sm text-muted">Este ítem no tiene códigos de Posberry.</p>
               : (
                 <ul className="divide-y divide-border rounded-xl border border-border">
                   {susExternos.map(e => (
@@ -238,9 +269,9 @@ export default function ItemModal({
                   ))}
                 </ul>
               )}
-            <Field label="Asignar un código sin mapear" ayuda="Para mover un código que ya tiene ítem, quitalo primero desde su ítem o desde Códigos externos.">
+            <Field label="Asignar un código sin mapear" ayuda="Para mover un código que ya tiene ítem, quitalo primero desde su ítem o desde Códigos Posberry.">
               <ListaBuscable value="" onChange={v => v && asignar(v, item.id)} aria-label="Código sin mapear"
-                placeholder={sinMapear.length ? 'Elegí un código de Posberry o Fudo…' : 'No hay códigos sin mapear'}
+                placeholder={sinMapear.length ? 'Elegí un código de Posberry…' : 'No hay códigos sin mapear'}
                 disabled={!sinMapear.length || pendiente}
                 opciones={sinMapear.map(e => ({ value: e.id, label: e.nombre, grupo: SISTEMA_LABEL[e.sistema], buscar: e.codigo,
                   prefijo: <span className="w-10 shrink-0 font-mono text-xs text-muted">{e.codigo}</span> }))} />

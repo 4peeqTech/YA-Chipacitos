@@ -76,3 +76,43 @@ export interface PresentacionNom { id: string; nombre: string; cantidad: number 
 export function normalizar(s: string) {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 }
+
+// --- Fudo por local (Nomenclador v2) ---------------------------------------
+
+export type EstadoFudo = 'nuevo' | 'vinculado' | 'no_controla'
+
+/** Un producto de Fudo de un local (fudo_catalogo). */
+export interface FudoFila {
+  local: string
+  fudo_id: string
+  nombre: string
+  nombre_anterior: string | null
+  categoria_fudo: string | null
+  en_fudo: boolean
+  estado: EstadoFudo
+  item_id: string | null
+  decidido_en: string | null
+  decidido_por_nombre: string | null
+}
+
+/** Cómo salió la última vez que se trajo el catálogo de un local. */
+export interface FudoLocalEstado {
+  local: string
+  ultima_ok: string | null
+  ultimo_intento: string | null
+  ultimo_error: string | null
+  productos: number | null
+}
+
+/** Decisión sugerida para un producto nuevo (nomenclador_fudo_sugerencias). */
+export interface FudoSugerencia {
+  local: string
+  fudo_id: string
+  estado: Exclude<EstadoFudo, 'nuevo'>
+  item_id: string | null
+  motivo: string
+}
+
+export const ESTADO_FUDO_LABEL: Record<EstadoFudo, string> = {
+  nuevo: 'Nuevo', vinculado: 'Vinculado', no_controla: 'No se controla',
+}

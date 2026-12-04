@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState, useTransition } from 'react'
-import { IconBooks, IconListDetails, IconPlugConnected, IconAdjustmentsHorizontal, IconPlus, IconChecks, IconWand, IconX } from '@tabler/icons-react'
+import { IconBooks, IconListDetails, IconPlugConnected, IconAdjustmentsHorizontal, IconBuildingStore, IconPlus, IconChecks, IconWand, IconX } from '@tabler/icons-react'
 import PageHeader from '@/components/ui/PageHeader'
 import Pestanas, { panelDe } from '@/components/ui/Pestanas'
 import SearchInput from '@/components/ui/SearchInput'
@@ -14,10 +14,12 @@ import { useToast, useConfirmar } from '@/components/ui/ProveedorUI'
 import {
   TIPOS, TIPO_INFO, SISTEMA_LABEL, normalizar,
   type ItemNom, type ExternoNom, type ComponenteNom, type CategoriaNom, type SaborNom, type PresentacionNom, type TipoItem,
+  type FudoFila, type FudoLocalEstado, type FudoSugerencia,
 } from '@/lib/nomenclador/tipos'
 import { CodigoChip, BadgeRevisar, BadgeArchivado, botonPrimario, botonSecundario } from './comun'
 import ItemModal from './ItemModal'
 import ExternosPanel from './ExternosPanel'
+import FudoPanel, { agruparFudo } from './FudoPanel'
 import ParametrosPanel from './ParametrosPanel'
 import GeneradorModal from './GeneradorModal'
 import { marcarRevisado } from './acciones'
@@ -29,9 +31,13 @@ export interface DatosNomenclador {
   categorias: CategoriaNom[]
   sabores: SaborNom[]
   presentaciones: PresentacionNom[]
+  /** Productos de Fudo por local y su decisión (Nomenclador v2). */
+  fudo: FudoFila[]
+  fudoLocales: FudoLocalEstado[]
+  fudoSugerencias: FudoSugerencia[]
 }
 
-type Tab = 'items' | 'externos' | 'parametros'
+type Tab = 'items' | 'externos' | 'fudo' | 'parametros'
 const ID_BASE = 'nomenclador'
 
 export default function NomencladorClient(datos: DatosNomenclador) {
@@ -39,6 +45,11 @@ export default function NomencladorClient(datos: DatosNomenclador) {
   // Ficha abierta: un ítem, "nuevo" o nada. La clave fuerza un form limpio en cada apertura.
   const [ficha, setFicha] = useState<{ id: string | null; n: number } | null>(null)
   const sinMapear = datos.externos.filter(e => e.activo && !e.item_id).length
+  // Filas de la pestaña Fudo que esperan una decisión (contadas como en la tabla).
+  const fudoNuevos = useMemo(
+    () => agruparFudo(datos.fudo.filter(f => f.en_fudo && f.estado === 'nuevo'), []).length,
+    [datos.fudo],
+  )
   const [generando, setGenerando] = useState(false)
   // Ids que acaba de crear el generador: la lista se filtra en ellos.
   const [recientes, setRecientes] = useState<string[] | null>(null)
@@ -52,7 +63,7 @@ export default function NomencladorClient(datos: DatosNomenclador) {
       <PageHeader
         icono={IconBooks}
         titulo="Nomenclador"
-        descripcion="Todo lo que se compra, se produce y se vende, con su código y sus códigos de Posberry y Fudo."
+        descripcion="Todo lo que se compra, se produce y se vende, con su código, sus códigos de Posberry y sus productos de Fudo de cada local."
         acciones={tab === 'items' && (
           <>
             <button onClick={() => setGenerando(true)} className={botonSecundario}>
@@ -72,7 +83,8 @@ export default function NomencladorClient(datos: DatosNomenclador) {
         onCambiar={id => setTab(id as Tab)}
         items={[
           { id: 'items', label: 'Ítems', icon: <IconListDetails size={16} />, contador: datos.items.filter(i => i.estado === 'activo').length },
-          { id: 'externos', label: 'Códigos externos', icon: <IconPlugConnected size={16} />, contador: sinMapear || undefined },
+          { id: 'externos', label: 'Códigos Posberry', icon: <IconPlugConnected size={16} />, contador: sinMapear || undefined },
+          { id: 'fudo', label: 'Fudo', icon: <IconBuildingStore size={16} />, contador: fudoNuevos || undefined },
           { id: 'parametros', label: 'Parámetros', icon: <IconAdjustmentsHorizontal size={16} /> },
         ]}
       />
@@ -82,6 +94,9 @@ export default function NomencladorClient(datos: DatosNomenclador) {
       </div>
       <div {...panelDe(ID_BASE, 'externos')} hidden={tab !== 'externos'}>
         <ExternosPanel datos={datos} onAbrirItem={abrirItem} />
+      </div>
+      <div {...panelDe(ID_BASE, 'fudo')} hidden={tab !== 'fudo'}>
+        <FudoPanel datos={datos} onAbrirItem={abrirItem} />
       </div>
       <div {...panelDe(ID_BASE, 'parametros')} hidden={tab !== 'parametros'}>
         <ParametrosPanel datos={datos} />
@@ -113,7 +128,7 @@ function ItemsPanel({ datos, onAbrir, recientes, onQuitarRecientes }: {
   recientes: string[] | null
   onQuitarRecientes: () => void
 }) {
-  const { items, externos, categorias, sabores } = datos
+  const { items, externos, categorias, sabores, fudo } = datos
   const toast = useToast()
   const confirmar = useConfirmar()
   const [pendiente, startTransition] = useTransition()
@@ -135,12 +150,25 @@ function ItemsPanel({ datos, onAbrir, recientes, onQuitarRecientes }: {
     return m
   }, [externos])
 
+  // Productos de Fudo vinculados a cada ítem (uno por local).
+  const fudoPorItem = useMemo(() => {
+    const m = new Map<string, FudoFila[]>()
+    for (const f of fudo) {
+      if (f.estado !== 'vinculado' || !f.item_id) continue
+      m.set(f.item_id, [...(m.get(f.item_id) ?? []), f])
+    }
+    return m
+  }, [fudo])
+
   // Texto donde se busca: código, nombre, nombres alternativos, códigos externos,
   // tipo, categoría y sabor (con los alternativos del sabor: "roquefort" encuentra Queso Azul).
   const indice = useMemo(() => {
     const m = new Map<string, string>()
     for (const i of items) {
-      const ext = (externosPorItem.get(i.id) ?? []).map(e => `${e.codigo} ${e.nombre}`)
+      const ext = [
+        ...(externosPorItem.get(i.id) ?? []).map(e => `${e.codigo} ${e.nombre}`),
+        ...[...new Set((fudoPorItem.get(i.id) ?? []).map(f => `${f.fudo_id} ${f.nombre}`))],
+      ]
       const s = sabores.find(x => x.id === i.sabor_id)
       const cat = categorias.find(c => c.id === i.categoria_id)?.nombre ?? ''
       m.set(i.id, normalizar([
@@ -149,7 +177,7 @@ function ItemsPanel({ datos, onAbrir, recientes, onQuitarRecientes }: {
       ].join(' | ')))
     }
     return m
-  }, [items, externosPorItem, sabores, categorias])
+  }, [items, externosPorItem, fudoPorItem, sabores, categorias])
 
   const nombreCategoria = (id: string | null) => categorias.find(c => c.id === id)?.nombre ?? '—'
 
@@ -162,9 +190,9 @@ function ItemsPanel({ datos, onAbrir, recientes, onQuitarRecientes }: {
       (categoria === 'todas' || i.categoria_id === categoria) &&
       (sabor === 'todos' || i.sabor_id === sabor) &&
       (!soloRevisar || i.a_revisar) &&
-      (!soloSinCodigos || !externosPorItem.has(i.id)) &&
+      (!soloSinCodigos || (!externosPorItem.has(i.id) && !fudoPorItem.has(i.id))) &&
       (!q || q.split(/\s+/).every(p => indice.get(i.id)!.includes(p))))
-  }, [items, recientes, busqueda, tipo, categoria, sabor, soloRevisar, soloSinCodigos, verArchivados, externosPorItem, indice])
+  }, [items, recientes, busqueda, tipo, categoria, sabor, soloRevisar, soloSinCodigos, verArchivados, externosPorItem, fudoPorItem, indice])
 
   const aRevisar = items.filter(i => i.estado === 'activo' && i.a_revisar).length
   const revisablesVisibles = filtrados.filter(i => i.a_revisar)
@@ -225,18 +253,25 @@ function ItemsPanel({ datos, onAbrir, recientes, onQuitarRecientes }: {
     },
     {
       key: 'externos', header: 'Posberry / Fudo', ocultarHasta: 'lg',
-      ordenar: i => externosPorItem.get(i.id)?.length ?? 0,
+      ordenar: i => (externosPorItem.get(i.id)?.length ?? 0) + (fudoPorItem.get(i.id)?.length ?? 0),
       render: i => {
         const lista = externosPorItem.get(i.id) ?? []
-        if (!lista.length) return <span className="text-faint">—</span>
+        const deFudo = fudoPorItem.get(i.id) ?? []
+        if (!lista.length && !deFudo.length) return <span className="text-faint">—</span>
         return (
           <span className="flex flex-wrap gap-1">
             {lista.map(e => (
               <span key={e.id} title={`${SISTEMA_LABEL[e.sistema]} ${e.codigo}: ${e.nombre}`}
                 className="rounded border border-border px-1.5 py-0.5 font-mono text-2xs text-muted">
-                {e.sistema === 'posberry' ? 'P' : 'F'}{e.codigo}
+                P{e.codigo}
               </span>
             ))}
+            {deFudo.length > 0 && (
+              <span title={deFudo.map(f => `${f.local}: ${f.fudo_id} ${f.nombre}`).join('\n')}
+                className="rounded border border-border px-1.5 py-0.5 text-2xs text-muted">
+                Fudo · {deFudo.length} {deFudo.length === 1 ? 'local' : 'locales'}
+              </span>
+            )}
           </span>
         )
       },

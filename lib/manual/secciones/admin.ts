@@ -9,9 +9,10 @@ export const admin: SeccionManual = {
   roles: ['admin'],
   modulos: [],
   resumen: 'Gastos, ventas y conciliación, catálogo, usuarios, parámetros y tareas.',
-  actualizado: '2026-11-26',
+  actualizado: '2026-12-04',
   pendiente: 'Esta sección viene del manual anterior. Se revisa módulo por módulo en próximas entregas; Compras y Fábrica tienen sus propias secciones.',
   novedades: [
+    { fecha: '2026-12-04', texto: 'En **Parámetros › Nomenclador › Fudo** decidís qué productos de Fudo sigue el sistema, local por local: los **vinculás** a un ítem del nomenclador o marcás que **no se controlan**. El catálogo de cada local se trae solo todos los días, y lo nuevo aparece arriba.' },
     { fecha: '2026-11-26', texto: 'Si entrás a **más de un área** (por ejemplo Administración y Locales), elegí en cuál estás en **Área**: arriba del menú en la computadora, debajo del encabezado en el celular. Qué ve cada rol y cada persona se maneja en **Parámetros › Roles** y **Usuarios** (sección del manual **Usuarios y roles**).' },
     { fecha: '2026-11-17', texto: 'Cuando sale una **versión nueva** del sistema aparece un cartel arriba. Guardá lo que estés cargando y tocá **Actualizar**.' },
     { fecha: '2026-10-23', texto: 'En **Catálogo** podés elegir el **ícono** de cada producto de fábrica. Si no elegís ninguno, sale solo del nombre.' },
@@ -191,6 +192,23 @@ export const admin: SeccionManual = {
             { texto: 'Solo se puede eliminar una categoría sin productos. Si tiene, pasalos a otra categoría o desactivala.' },
           ],
         },
+      ],
+    },
+    {
+      ancla: 'nomenclador-fudo',
+      titulo: 'Nomenclador: productos de Fudo',
+      bloques: [
+        { tipo: 'parrafo', texto: 'Cada local tiene su propio Fudo, y el mismo número de producto puede ser otra cosa en otro local (el 102 es cheddar congelado en un local y cheddar horneado en otro). Por eso en **Parámetros › Nomenclador › Fudo** cada producto se decide por local: **vinculado** a un ítem del nomenclador, **no se controla** (cafés, bebidas: algo que el sistema no sigue) o **nuevo**, que todavía nadie decidió.' },
+        {
+          tipo: 'pasos',
+          pasos: [
+            { texto: 'Entrá en la pestaña **Fudo**: arranca mostrando los **Nuevos**. Cada fila junta el mismo producto (mismo número y mismo nombre) en los locales que muestra.' },
+            { texto: 'Si la fila trae una **sugerencia** (cómo se decidió ese producto en otro local), revisala. Tocá **Vincular**, elegí el ítem (viene marcada la sugerencia) y destildá los locales que no correspondan. O tocá **No se controla**.' },
+            { texto: 'Si algo quedó mal, en **Vinculados** o **No se controla** tocá **Cambiar** o **Deshacer** (vuelve a Nuevos). Desde la ficha de un ítem también podés desvincular un local.' },
+          ],
+        },
+        { tipo: 'parrafo', texto: '**El catálogo se trae solo** todos los días a las 6, y cuando tocás **Traer ahora**. Si un producto **cambió de nombre** en Fudo después de decidirlo, la decisión se mantiene pero la fila avisa el nombre anterior: si sigue siendo lo mismo, tocá **Sigue bien**; si no, **Cambiar**. Lo que se saca de la carta de Fudo deja de verse (queda en **Todos**).' },
+        { tipo: 'tip', texto: 'Lo que decidís acá **no cambia nada en Fudo**. Si arriba aparece un aviso de que un local no trae el catálogo, sus claves no andan: cargalas de nuevo en **Integraciones › Conexión Fudo**.' },
       ],
     },
     {

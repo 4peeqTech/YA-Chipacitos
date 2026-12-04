@@ -7980,8 +7980,9 @@ export type Database = {
       nomenclador_fudo_sugerencias: {
         Args: Record<PropertyKey, never>
         Returns: {
+          estado: string
           fudo_id: string
-          item_id: string
+          item_id: string | null
           local: string
           motivo: string
         }[]
