@@ -9,8 +9,9 @@ export const supervision: SeccionManual = {
   roles: ['admin'],
   modulos: ['supervision'],
   resumen: 'El checklist de la recorrida: empezar una visita, completarla desde el celular, anotar requerimientos, ver el análisis y los datos de cada sucursal.',
-  actualizado: '2026-11-12',
+  actualizado: '2026-12-04',
   novedades: [
+    { fecha: '2026-12-04', texto: 'El checklist se edita desde la app: en **Lugares → Checklist** se agregan, corrigen, ordenan y desactivan secciones y preguntas.' },
     { fecha: '2026-11-12', texto: 'Visitas a **clientes mayoristas**: ítems según la ficha del cliente, control de los equipos de Ya! y recomendaciones al cierre.' },
     { fecha: '2026-11-12', texto: 'En **Lugares**: **Clientes mayoristas**, **Equipos** entregados (con su historial) y **Parámetros**.' },
     { fecha: '2026-11-12', texto: 'Checklists de **Fábrica** y **Depósito**: se eligen en **Tipo de visita** al empezar.' },
@@ -189,6 +190,24 @@ export const supervision: SeccionManual = {
       ],
     },
     {
+      ancla: 'checklist',
+      titulo: 'Editar el checklist',
+      bloques: [
+        { tipo: 'parrafo', texto: 'En **Lugares → Checklist** están las secciones y preguntas de cada tipo de visita (sucursal, fábrica, depósito y cliente mayorista). Las cambia un administrador o quien tenga la acción **Editar las listas de Supervisión**; el resto las ve.' },
+        {
+          tipo: 'pasos',
+          pasos: [
+            { texto: 'Elegí el tipo de visita y tocá una sección para ver sus preguntas.' },
+            { texto: 'Para una pregunta nueva, tocá **Agregar pregunta** al final de la sección. Para una sección nueva, **Agregar sección** al final de la lista.' },
+            { texto: 'Con las flechas subís o bajás una sección o una pregunta. Con el lápiz la editás: el texto, la sección, **Cuándo aparece** (por ejemplo, solo con horno rotativo) y si pide la diferencia en $.' },
+            { texto: 'Con el ojo la desactivás: deja de aparecer en las visitas. Para recuperarla, tocá **Ver desactivadas** y volvé a activarla.' },
+          ],
+        },
+        { tipo: 'parrafo', texto: 'Al cambiar el texto de una pregunta, elegí **Corregí la redacción** si controla lo mismo (las visitas anteriores muestran el texto nuevo) o **Es otra pregunta** si ahora controla otra cosa: la anterior se desactiva y la nueva empieza de cero.' },
+        { tipo: 'parrafo', texto: 'Los cambios valen para las visitas que empiezan desde ese momento. Una visita en curso sigue con las preguntas con que empezó, y las visitas cerradas conservan su porcentaje.' },
+      ],
+    },
+    {
       ancla: 'analisis',
       titulo: 'Visitas y Análisis',
       bloques: [
@@ -212,6 +231,7 @@ export const supervision: SeccionManual = {
             { situacion: 'Veo los dos ítems de carga del horno', camino: 'La sucursal no tiene cargado el tipo de horno. Marcá N/A el que no corresponde y pedile a quien edita las listas de Supervisión que lo cargue en **Lugares**.' },
             { situacion: 'Se cortó la conexión en medio de la visita', camino: 'Seguí completando: queda guardado en el celular. Al volver la señal se sube solo, o tocá **Continuar** en el aviso de la pantalla de inicio.' },
             { situacion: 'Quiero borrar un requerimiento de una visita cerrada', camino: 'Pasalo a **Descartado** en la pestaña **Requerimientos** y anotá el motivo en la respuesta. Así queda el historial.' },
+            { situacion: 'Una pregunta del checklist está mal escrita o ya no va', camino: 'Pedile a quien edita las listas de Supervisión que la corrija o la desactive en **Lugares → Checklist**.' },
             { situacion: 'Quiero borrar una visita', camino: 'Solo un administrador puede borrarla, desde el detalle de la visita.' },
           ],
         },

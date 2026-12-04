@@ -7963,6 +7963,29 @@ export type Database = {
         Returns: Json
       }
       rpc_de_lectura: { Args: never; Returns: string[] }
+      supervision_checklist_activar: {
+        Args: { p_activo: boolean; p_clase: string; p_id: string }
+        Returns: undefined
+      }
+      supervision_checklist_guardar_bloque: {
+        Args: { p_id: string | null; p_referencia: string; p_tipos: string[]; p_titulo: string }
+        Returns: string
+      }
+      supervision_checklist_guardar_item: {
+        Args: {
+          p_bloque_id: string
+          p_con_monto: boolean
+          p_condicion: string | null
+          p_id: string | null
+          p_nueva?: boolean
+          p_texto: string
+        }
+        Returns: string
+      }
+      supervision_checklist_ordenar: {
+        Args: { p_clase: string; p_ids: string[] }
+        Returns: undefined
+      }
       supervision_mover_equipo: {
         Args: {
           p_destino: string
