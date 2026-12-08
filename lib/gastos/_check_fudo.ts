@@ -26,6 +26,9 @@ const casos: { nombre: string; real: unknown; esperado: unknown }[] = [
   { nombre: 'PAID con Cta. Cte.: sigue siendo deuda', real: pagadoEnCtaCte.pagos.length, esperado: 0 },
   { nombre: 'cancelado y vencimiento', real: `${cancelado.cancelado}|${cancelado.vencimiento}`, esperado: 'true|2026-11-15' },
   { nombre: 'fecha: date tal cual', real: fechaFudo('2026-10-28'), esperado: '2026-10-28' },
+  { nombre: 'fecha: paid_at a medianoche UTC es ese día (A1)', real: fechaFudo('2026-11-16T00:00:00Z'), esperado: '2026-11-16' },
+  { nombre: 'fecha: medianoche UTC con milisegundos', real: fechaFudo('2026-11-16T00:00:00.000Z'), esperado: '2026-11-16' },
+  { nombre: 'fecha: instante real a la noche sigue en Argentina', real: fechaFudo('2026-11-17T01:30:00Z'), esperado: '2026-11-16' },
   { nombre: 'fecha: vacía', real: fechaFudo(''), esperado: null },
   { nombre: 'fecha: basura', real: fechaFudo('ayer'), esperado: null },
 ]

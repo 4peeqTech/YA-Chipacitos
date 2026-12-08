@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { IconCircleCheck, IconFileText, IconPaperclip, IconX } from '@tabler/icons-react'
 import Modal from '@/components/ui/Modal'
 import DatePicker from '@/components/ui/DatePicker'
-import InputNumero from '@/components/ui/InputNumero'
+import CampoImporte from '@/components/ui/CampoImporte'
 import { ChipGroup } from '@/components/ui/Chip'
 import { Puntos } from '@/components/ui/Cargando'
 import { Field, controlClass } from '@/components/ui/Field'
@@ -132,10 +132,9 @@ export default function PagoModal({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Monto del pago" obligatorio ayuda="Si pagás una parte, cambialo: el resto queda pendiente.">
-              <InputNumero
+              <CampoImporte
                 value={monto}
                 onChange={setMonto}
-                min={0}
                 ariaLabel="Monto del pago en pesos"
                 className={`${controlClass} min-h-11 text-right text-base font-semibold tabular-nums ${intento && montoMal ? 'border-brand-red' : ''}`}
               />

@@ -46,11 +46,16 @@ const numero = (v: unknown) => {
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0
 }
 
-/** Un date (YYYY-MM-DD) tal cual; un timestamp, a su día en Argentina. */
+/**
+ * Un date (YYYY-MM-DD) tal cual; un timestamp, a su día en Argentina. Fudo manda el
+ * paid_at de los pagos de gastos como una fecha a medianoche UTC (2026-12-05T00:00:00Z):
+ * eso es un día, no un instante, y pasarlo a Argentina lo corría al día anterior.
+ */
 export function fechaFudo(v: unknown): string | null {
   const s = texto(v)
   if (!s) return null
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s
+  if (/^\d{4}-\d{2}-\d{2}T00:00:00(\.0+)?(Z|\+00:00)$/.test(s)) return s.slice(0, 10)
   const d = new Date(s)
   if (Number.isNaN(d.getTime())) return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(d)
