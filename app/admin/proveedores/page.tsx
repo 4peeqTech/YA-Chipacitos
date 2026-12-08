@@ -3,6 +3,7 @@ import { puede } from '@/lib/permisos/acceso'
 import { ACCIONES } from '@/lib/permisos/catalogo'
 import { createClientTipado } from '@/lib/supabase/server'
 import { consultarProveedores } from './datos'
+import { consultarCuentasGastos } from '@/app/admin/gastos/datos'
 import { redirect } from 'next/navigation'
 import { aEstadoFacturacion, aEstadoRecepcion, pedidoAbierto } from '@/lib/compras/estadoPedido'
 import type { PestanaProveedor } from '@/lib/compras/rutas'
@@ -25,13 +26,15 @@ export default async function ProveedoresPage({
 
   const { proveedor, pestana } = await searchParams
 
-  const [{ data: proveedores }, { data: pares }, { data: pedidos }, { data: locales }, { data: config }] = await Promise.all([
+  const [{ data: proveedores }, { data: pares }, { data: pedidos }, { data: locales }, { data: config }, cuentas] = await Promise.all([
     consultarProveedores(supabase),
     supabase.from('compras_item_proveedores').select('proveedor_id').eq('activo', true),
     supabase.from('compras_pedidos').select('proveedor_id, estado_recepcion, estado_facturacion, compras_remitos(count)'),
     supabase.from('locales_facturacion').select('id, nombre').eq('activo', true).order('orden'),
     // B5: "demorado" en la ficha con los días de Compras › Avisos.
     supabase.from('compras_config').select('clave, valor').eq('clave', CLAVE.diasDemora),
+    // Gastos y pagos G2: cuenta por defecto del proveedor.
+    consultarCuentasGastos(supabase),
   ])
 
   // Insumos activos y pedidos abiertos por proveedor (las columnas de la lista).
@@ -53,6 +56,7 @@ export default async function ProveedoresPage({
       insumosPorProveedor={insumos}
       abiertosPorProveedor={abiertos}
       localesFacturacion={locales ?? []}
+      cuentas={cuentas}
       verPlata={puede(acceso, ACCIONES.verPlataCompras)}
       diasDemora={leerConfigAvisos(config ?? []).diasDemora}
       proveedorInicial={proveedor}

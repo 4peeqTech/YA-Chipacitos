@@ -18,7 +18,7 @@ const permisos = (e: EntradaAcceso) => [...resolverAcceso(e).permisos].sort()
 // Catálogo
 igual('catálogo sin claves repetidas', new Set(CATALOGO.map(x => x.clave)).size, CATALOGO.length)
 igual('cada módulo de MODULOS es una pantalla', MODULOS.every(m => CATALOGO.some(x => x.clave === p(m.key))), true)
-igual('cinco acciones v1', CATALOGO.filter(x => x.tipo === 'accion').length, 5)
+igual('acciones del catálogo', CATALOGO.filter(x => x.tipo === 'accion').map(x => x.clave).sort(), Object.values(ACCIONES).sort())
 
 // Resolver
 igual('defaults del rol', permisos({ ...base, rolAreas: ['administracion'], rolPermisos: [p('gastos'), p('tareas')] }), [p('gastos'), p('tareas')])

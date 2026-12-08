@@ -60,6 +60,11 @@ export const ACCIONES = {
   gestionarUsuarios: 'usuarios.gestionar',
   verTodasLasTareas: 'tareas.ver_todas',
   editarListasSupervision: 'supervision.editar_listas',
+  pagarGastos: 'gastos.pagar',
+  anularGastos: 'gastos.anular',
+  cerrarMesGastos: 'gastos.cerrar_mes',
+  verTesoreria: 'tesoreria.ver',
+  gestionarTesoreria: 'tesoreria.gestionar',
 } as const
 
 const LISTA_ACCIONES: PermisoCatalogo[] = [
@@ -78,6 +83,26 @@ const LISTA_ACCIONES: PermisoCatalogo[] = [
   {
     clave: ACCIONES.editarListasSupervision, tipo: 'accion', area: 'administracion', nombre: 'Editar las listas de Supervisión',
     ayuda: 'Lugares (sucursales, fábrica y depósito), ítems y parámetros del checklist.', pantalla: 'pantalla:supervision',
+  },
+  {
+    clave: ACCIONES.pagarGastos, tipo: 'accion', area: 'administracion', nombre: 'Pagar gastos',
+    ayuda: 'Registrar pagos desde la agenda, de uno o varios gastos, y confirmar débitos.', pantalla: 'pantalla:gastos',
+  },
+  {
+    clave: ACCIONES.anularGastos, tipo: 'accion', area: 'administracion', nombre: 'Anular gastos y pagos',
+    ayuda: 'Anular con motivo un gasto o un pago. Queda en el historial.', pantalla: 'pantalla:gastos',
+  },
+  {
+    clave: ACCIONES.cerrarMesGastos, tipo: 'accion', area: 'administracion', nombre: 'Cerrar y reabrir meses',
+    ayuda: 'Con un mes cerrado no se carga, edita ni paga nada de ese mes.', pantalla: 'pantalla:gastos',
+  },
+  {
+    clave: ACCIONES.verTesoreria, tipo: 'accion', area: 'administracion', nombre: 'Ver cuentas, saldos, cheques y cobros',
+    ayuda: 'Saldo de cada cuenta, movimientos, cheques y cobros, sin cambiar nada.',
+  },
+  {
+    clave: ACCIONES.gestionarTesoreria, tipo: 'accion', area: 'administracion', nombre: 'Registrar cobros, movimientos, ajustes y cheques',
+    ayuda: 'Cobros, plata entre cuentas, ajustes contra el saldo real, clientes y cheques.',
   },
   {
     clave: ACCIONES.gestionarUsuarios, tipo: 'accion', area: null, nombre: 'Gestionar usuarios y roles',

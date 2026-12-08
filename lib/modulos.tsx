@@ -3,7 +3,7 @@ import {
   LayoutDashboard, Wallet, Clock, BarChart3, Landmark,
   RefreshCw, TrendingUp, Receipt,
   Package, Link2, Users, Shield, ClipboardList, CreditCard, Factory,
-  Truck, ShoppingBasket, ListTodo, Boxes, ReceiptText, BellRing,
+  Truck, ShoppingBasket, ListTodo, Boxes, ReceiptText, BellRing, Building2, Handshake,
 } from 'lucide-react'
 import { IconBooks, IconClipboardCheck, IconPlugConnected, IconRepeat, IconTags, IconTruckDelivery } from '@tabler/icons-react'
 
@@ -54,6 +54,8 @@ export const MODULOS: Modulo[] = [
   { key: 'roles',        label: 'Roles',           icon: <Shield size={16} />, href: '/admin/roles',        section: 'Parámetros' },
   { key: 'cajas',        label: 'Cajas',           icon: <Landmark size={16} />, href: '/admin/cajas',        section: 'Parámetros' },
   { key: 'formas_pago',  label: 'Formas de pago',  icon: <CreditCard size={16} />, href: '/admin/formas-pago',  section: 'Parámetros' },
+  { key: 'unidades',     label: 'Unidades y razones sociales', icon: <Building2 size={16} />, href: '/admin/unidades', section: 'Parámetros', soloAdmin: true },
+  { key: 'clientes',     label: 'Clientes',        icon: <Handshake size={16} />, href: '/admin/clientes',     section: 'Parámetros' },
 
   { key: 'proveedores', label: 'Proveedores', icon: <Truck size={16} />, href: '/admin/proveedores', section: 'Proveedores', soloAdmin: true },
 

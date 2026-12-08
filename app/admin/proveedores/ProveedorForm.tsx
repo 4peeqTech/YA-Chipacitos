@@ -9,10 +9,24 @@ import { normalizarTelefonoAR } from '@/lib/compras/telefono'
 import { guardarProveedor, type DatosProveedor } from './acciones'
 import type { ProveedorFila } from './datos'
 import type { LocalFacturacion } from './ProveedoresClient'
+import CampoCuenta from '@/app/admin/gastos/CampoCuenta'
+import type { CuentaPlan } from '@/lib/gastos/plan'
 
 const labelClass = 'mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted'
 
-type Campos = Required<{ [K in keyof DatosProveedor]: NonNullable<DatosProveedor[K]> }>
+type Campos = Omit<Required<{ [K in keyof DatosProveedor]: NonNullable<DatosProveedor[K]> }>, 'plazoDias' | 'plazosCuotas'> & {
+  // Se escriben como texto: «30» y «30/60/90».
+  plazoDias: string
+  plazosCuotas: string
+}
+
+/** «30/60/90» → [30, 60, 90]; vacío → null; algo que no es número → undefined. */
+export function leerPlazos(s: string): number[] | null | undefined {
+  const partes = s.split(/[\s/,;-]+/).filter(Boolean)
+  if (!partes.length) return null
+  const n = partes.map(Number)
+  return n.every(x => Number.isInteger(x) && x > 0) ? n : undefined
+}
 
 function inicial(p: ProveedorFila | null): Campos {
   return {
@@ -30,6 +44,10 @@ function inicial(p: ProveedorFila | null): Campos {
     notas: p?.notas ?? '',
     manejaStock: p?.maneja_stock ?? false,
     localFacturacionId: p?.local_facturacion_id ?? '',
+    cuenta: p?.cuenta ?? '',
+    plazoDias: p?.plazo_dias == null ? '' : String(p.plazo_dias),
+    plazosCuotas: p?.plazos_cuotas?.join('/') ?? '',
+    aRevisar: p?.a_revisar ?? false,
   }
 }
 
@@ -46,12 +64,15 @@ function Campo({ label, icono, className = '', children }: { label: string; icon
 export default function ProveedorForm({
   proveedor,
   localesFacturacion,
+  cuentas,
   onClose,
   onCreado,
 }: {
   /** null = alta. */
   proveedor: ProveedorFila | null
   localesFacturacion: LocalFacturacion[]
+  /** Cuentas de Gastos, para la cuenta por defecto. */
+  cuentas: CuentaPlan[]
   onClose: () => void
   /** Después de un alta: abre la ficha del nuevo. */
   onCreado: (id: string) => void
@@ -62,7 +83,7 @@ export default function ProveedorForm({
   const [pendiente, startTransition] = useTransition()
 
   const set = <K extends keyof Campos>(k: K) => (v: Campos[K]) => setCampos(c => ({ ...c, [k]: v }))
-  const texto = (k: Exclude<keyof Campos, 'manejaStock'>) => ({
+  const texto = (k: Exclude<keyof Campos, 'manejaStock' | 'aRevisar'>) => ({
     value: campos[k],
     onChange: (e: { target: { value: string } }) => set(k)(e.target.value),
     className: controlClass,
@@ -75,6 +96,13 @@ export default function ProveedorForm({
       setError('El teléfono de contacto no parece un número argentino válido.')
       return
     }
+    const plazo = campos.plazoDias.trim() ? Number(campos.plazoDias.trim()) : null
+    if (plazo != null && (!Number.isInteger(plazo) || plazo < 0 || plazo > 365)) {
+      setError('El plazo de pago tiene que ser una cantidad de días, de 0 a 365.')
+      return
+    }
+    const cuotas = leerPlazos(campos.plazosCuotas)
+    if (cuotas === undefined) { setError('Escribí los plazos en cuotas como 30/60/90.'); return }
     setError('')
     const vacio = (s: string) => s.trim() || null
     startTransition(async () => {
@@ -95,6 +123,10 @@ export default function ProveedorForm({
           notas: vacio(campos.notas),
           manejaStock: campos.manejaStock,
           localFacturacionId: campos.localFacturacionId || null,
+          cuenta: campos.cuenta || null,
+          plazoDias: plazo,
+          plazosCuotas: cuotas,
+          aRevisar: campos.aRevisar,
         },
       })
       if (!r.ok) { setError(r.error); return }
@@ -159,6 +191,17 @@ export default function ProveedorForm({
               {localesFacturacion.map(l => <option key={l.id} value={l.id}>{l.nombre}</option>)}
             </select>
           </Campo>
+          <div className="md:col-span-2 lg:col-span-3">
+            <span className={labelClass}>Cuenta por defecto</span>
+            <CampoCuenta cuentas={cuentas} value={campos.cuenta} onChange={set('cuenta')} permitirVacio disabled={pendiente} />
+            <span className="mt-1 block text-xs text-muted">Al cargar un gasto de este proveedor, se propone esta cuenta.</span>
+          </div>
+          <Campo label="Plazo de pago (días)">
+            <input {...texto('plazoDias')} inputMode="numeric" placeholder="Ej: 30 (0 = contado)" />
+          </Campo>
+          <Campo label="Plazos en cuotas" className="md:col-span-1 lg:col-span-2">
+            <input {...texto('plazosCuotas')} placeholder="Ej: 30/60/90 (vacío si paga en un solo vencimiento)" />
+          </Campo>
           <Campo label="Notas" className="md:col-span-2 lg:col-span-3">
             <textarea {...texto('notas')} rows={2} className={`${controlClass} resize-none`} />
           </Campo>
@@ -176,6 +219,21 @@ export default function ProveedorForm({
               <span className="block text-muted">Al crear un pedido a este proveedor, arranca con lo que falta para llegar al stock mínimo de cada insumo.</span>
             </span>
           </label>
+          {(proveedor?.a_revisar || campos.aRevisar) && (
+            <label className="flex min-h-11 items-start gap-2 md:col-span-2 lg:col-span-3">
+              <input
+                type="checkbox"
+                checked={campos.aRevisar}
+                onChange={e => set('aRevisar')(e.target.checked)}
+                disabled={pendiente}
+                className="mt-0.5 size-4 accent-accent"
+              />
+              <span className="text-sm text-text">
+                A revisar
+                <span className="block text-muted">Se dio de alta rápido desde un gasto. Destildalo cuando hayas revisado sus datos.</span>
+              </span>
+            </label>
+          )}
         </div>
 
         {error && <p role="alert" className="text-sm text-brand-red">{error}</p>}

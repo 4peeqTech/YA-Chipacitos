@@ -14,7 +14,9 @@ import Pestanas, { panelDe, type Pestana } from '@/components/ui/Pestanas'
 import EstadoBadge from '@/components/ui/EstadoBadge'
 import LinkEntidad from '@/components/ui/LinkEntidad'
 import { useConfirmar, useToast } from '@/components/ui/ProveedorUI'
-import { archivarProveedor, eliminarProveedor, impactoProveedor, type ImpactoProveedor } from './acciones'
+import { archivarProveedor, eliminarProveedor, guardarProveedor, impactoProveedor, type ImpactoProveedor } from './acciones'
+import HistorialCambios from '@/components/ui/HistorialCambios'
+import type { CuentaPlan } from '@/lib/gastos/plan'
 import {
   consultarFacturasDe, consultarFacturasProveedor, consultarInsumosDe, consultarPedidosDe, consultarRemitosDe,
   type FacturaDePedidoProveedor, type FacturaDeProveedor, type InsumoDeProveedor, type PedidoDeProveedor, type ProveedorFila,
@@ -22,6 +24,14 @@ import {
 } from './datos'
 import { Cargando, ErrorCarga, PanelCuenta, PanelInsumos, PanelPedidos, PanelRemitos } from './FichaPaneles'
 import type { LocalFacturacion } from './ProveedoresClient'
+
+const ETIQUETAS_HISTORIAL: Record<string, string> = {
+  nombre: 'Nombre', categoria: 'Categoría', cuit: 'CUIT', contacto_nombre: 'Contacto', contacto_telefono: 'Teléfono',
+  contacto_email: 'Email', direccion: 'Dirección', tiempo_entrega: 'Tiempo de entrega', periodicidad_compra: 'Periodicidad',
+  financiacion: 'Financiación', condiciones_pago: 'Condiciones de pago', notas: 'Notas', maneja_stock: 'Sugerir cantidades',
+  local_facturacion_id: 'Local de facturación', estado: 'Estado', cuenta: 'Cuenta por defecto', plazo_dias: 'Plazo de pago',
+  plazos_cuotas: 'Plazos en cuotas', a_revisar: 'A revisar',
+}
 
 interface Datos {
   pedidos: { filas: PedidoDeProveedor[]; facturas: FacturaDePedidoProveedor[] }
@@ -52,6 +62,7 @@ export default function ProveedorFicha({
   insumosActivos,
   pedidosAbiertos,
   localesFacturacion,
+  cuentas,
   verPlata,
   diasDemora,
   onEditar,
@@ -63,6 +74,7 @@ export default function ProveedorFicha({
   insumosActivos: number
   pedidosAbiertos: number
   localesFacturacion: LocalFacturacion[]
+  cuentas: CuentaPlan[]
   verPlata: boolean
   diasDemora?: number
   onEditar: () => void
@@ -241,7 +253,18 @@ export default function ProveedorFicha({
     proveedor.periodicidad_compra && `Compra ${proveedor.periodicidad_compra.toLowerCase()}`,
     proveedor.condiciones_pago && `Paga: ${proveedor.condiciones_pago}`,
     proveedor.financiacion && `Financiación: ${proveedor.financiacion}`,
+    proveedor.plazos_cuotas?.length ? `Plazos: ${proveedor.plazos_cuotas.join('/')} días`
+      : proveedor.plazo_dias != null && (proveedor.plazo_dias === 0 ? 'Plazo: contado' : `Plazo: ${proveedor.plazo_dias} días`),
+    proveedor.cuenta && `Cuenta: ${cuentas.find(c => c.codigo === proveedor.cuenta)?.nombre ?? proveedor.cuenta}`,
   ].filter(Boolean)
+
+  function marcarRevisado() {
+    startTransition(async () => {
+      const r = await guardarProveedor({ id: proveedor.id, datos: { aRevisar: false } })
+      if (!r.ok) { toast.error(r.error); return }
+      toast.success('Proveedor revisado')
+    })
+  }
 
   const pestanas: (Pestana & { id: PestanaProveedor })[] = [
     { id: 'pedidos', label: 'Pedidos', icon: <ClipboardList size={14} />, contador: pedidosAbiertos },
@@ -297,6 +320,15 @@ export default function ProveedorFicha({
           </span>
         }
       >
+        {proveedor.a_revisar && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-warning-bg px-3 py-2 text-sm text-warning">
+            <span>Se dio de alta rápido desde un gasto: revisá sus datos.</span>
+            <button type="button" onClick={marcarRevisado} disabled={ocupado}
+              className="presionable min-h-11 rounded-xl border border-warning px-3 text-sm font-semibold text-warning disabled:opacity-50">
+              Marcar revisado
+            </button>
+          </div>
+        )}
         {(contacto.length > 0 || condiciones.length > 0 || proveedor.notas) && (
           <div className="space-y-1.5 text-sm">
             {contacto.length > 0 && (
@@ -312,6 +344,8 @@ export default function ProveedorFicha({
             {proveedor.notas && <p className="whitespace-pre-line text-xs text-muted">{proveedor.notas}</p>}
           </div>
         )}
+
+        <HistorialCambios tabla="proveedores" registroId={proveedor.id} etiquetas={ETIQUETAS_HISTORIAL} />
 
         <Pestanas items={pestanas} activa={activa} onCambiar={cambiarPestana} etiqueta={`Ficha de ${proveedor.nombre}`} idBase={idBase} />
 
