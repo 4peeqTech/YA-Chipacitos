@@ -18,8 +18,9 @@ interface CampoExtraBase {
 }
 export type CampoExtra =
   | (CampoExtraBase & { tipo: 'numero'; step?: string; obligatorio?: boolean })
-  | (CampoExtraBase & { tipo: 'checkbox'; ayuda?: string; /** El valor guardado/leído es `!checked`. */ invertido?: boolean })
+  | (CampoExtraBase & { tipo: 'checkbox'; ayuda?: string; /** El valor guardado/leído es `!checked`. */ invertido?: boolean; /** Valor guardado al crear (por defecto true). */ porDefecto?: boolean })
   | (CampoExtraBase & { tipo: 'select'; opciones: { valor: string; label: string }[] })
+  | (CampoExtraBase & { tipo: 'texto'; placeholder?: string; inputMode?: 'text' | 'numeric' })
 
 interface Props {
   titulo: string
@@ -30,17 +31,20 @@ interface Props {
   camposExtra?: CampoExtra[]
   /** Badges/subtítulo por fila, para no meter lógica de dominio dentro de la tabla. */
   resumenFila?: (item: Item) => React.ReactNode
+  /** Después de crear, editar, activar o eliminar (otra parte de la pantalla usa la misma lista). */
+  onCambio?: () => void
 }
 
 type ModalTipo = 'crear' | 'editar' | null
 
 function valorDefault(campo: CampoExtra): unknown {
-  if (campo.tipo === 'checkbox') return true
+  if (campo.tipo === 'checkbox') return campo.porDefecto ?? true
   if (campo.tipo === 'select') return campo.opciones[0]?.valor ?? ''
+  if (campo.tipo === 'texto') return ''
   return ''
 }
 
-export default function TablaMaestra({ titulo, descripcion, apiPath, singular, camposExtra, resumenFila }: Props) {
+export default function TablaMaestra({ titulo, descripcion, apiPath, singular, camposExtra, resumenFila, onCambio }: Props) {
   const nombreSingular = singular ?? titulo.toLowerCase()
   const [items, setItems] = useState<Item[]>([])
   const [loading, setLoading] = useState(true)
@@ -53,11 +57,16 @@ export default function TablaMaestra({ titulo, descripcion, apiPath, singular, c
   const [guardando, setGuardando] = useState(false)
   const toast = useToasts()
 
+  const [errorCarga, setErrorCarga] = useState('')
   const cargar = () => {
     setLoading(true)
     fetch(apiPath)
       .then(r => r.json())
-      .then(d => setItems(Array.isArray(d) ? d : []))
+      .then(d => {
+        setItems(Array.isArray(d) ? d : [])
+        // Sin permiso (403) o error de la API: se dice, no se muestra una lista vacía.
+        setErrorCarga(Array.isArray(d) ? '' : typeof d?.error === 'string' ? d.error : 'No se pudo cargar la lista.')
+      })
       .catch(() => toast.error('No se pudo cargar la lista'))
       .finally(() => setLoading(false))
   }
@@ -105,7 +114,9 @@ export default function TablaMaestra({ titulo, descripcion, apiPath, singular, c
     setGuardando(true)
     const body: Record<string, unknown> = { nombre: formNombre.trim() }
     for (const c of camposExtra ?? []) {
-      body[c.key] = c.tipo === 'numero' ? Number(formExtras[c.key]) : formExtras[c.key]
+      body[c.key] = c.tipo === 'numero' ? Number(formExtras[c.key])
+        : c.tipo === 'texto' ? String(formExtras[c.key] ?? '').trim() || null
+        : formExtras[c.key]
     }
     if (modal === 'editar' && itemActual) body.id = itemActual.id
 
@@ -124,6 +135,7 @@ export default function TablaMaestra({ titulo, descripcion, apiPath, singular, c
     toast.success(modal === 'editar' ? 'Cambios guardados' : 'Creado correctamente')
     cerrarModal()
     cargar()
+    onCambio?.()
   }
 
   async function toggleActivo(item: Item) {
@@ -134,6 +146,7 @@ export default function TablaMaestra({ titulo, descripcion, apiPath, singular, c
     })
     if (!res.ok) { toast.error('No se pudo actualizar el estado'); return }
     cargar()
+    onCambio?.()
   }
 
   async function confirmarEliminar() {
@@ -154,6 +167,7 @@ export default function TablaMaestra({ titulo, descripcion, apiPath, singular, c
     toast.success('Eliminado correctamente')
     setEliminando(null)
     cargar()
+    onCambio?.()
   }
 
   return (
@@ -192,6 +206,8 @@ export default function TablaMaestra({ titulo, descripcion, apiPath, singular, c
               </div>
             ))}
           </div>
+        ) : errorCarga ? (
+          <p role="alert" className="p-8 text-center text-brand-red text-sm">{errorCarga}</p>
         ) : filtrados.length === 0 ? (
           <p className="p-8 text-center text-muted text-sm">
             {items.length === 0
@@ -283,6 +299,20 @@ export default function TablaMaestra({ titulo, descripcion, apiPath, singular, c
                       {c.ayuda && <HelpTooltip text={c.ayuda} />}
                     </label>
                   </div>
+                )}
+                {c.tipo === 'texto' && (
+                  <>
+                    <label htmlFor={`campo-extra-${c.key}`} className="block text-xs font-semibold text-accent uppercase tracking-wider mb-1.5">{c.label}</label>
+                    <input
+                      id={`campo-extra-${c.key}`}
+                      className={controlClass}
+                      placeholder={c.placeholder}
+                      inputMode={c.inputMode}
+                      value={String(formExtras[c.key] ?? '')}
+                      onChange={e => setFormExtras(prev => ({ ...prev, [c.key]: e.target.value }))}
+                      onKeyDown={e => e.key === 'Enter' && guardar()}
+                    />
+                  </>
                 )}
                 {c.tipo === 'select' && (
                   <>

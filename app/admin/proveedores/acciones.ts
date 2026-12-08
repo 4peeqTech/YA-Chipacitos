@@ -31,6 +31,11 @@ const Datos = z.object({
   notas: texto(1000, 'Las notas'),
   manejaStock: z.boolean(),
   localFacturacionId: z.uuid().nullable(),
+  // Gastos y pagos G2
+  cuenta: z.string().trim().max(20).nullable(),
+  plazoDias: z.number().int().min(0, 'El plazo de pago tiene que estar entre 0 y 365 días.').max(365, 'El plazo de pago tiene que estar entre 0 y 365 días.').nullable(),
+  plazosCuotas: z.array(z.number().int().min(1, 'Cada plazo tiene que estar entre 1 y 365 días.').max(365, 'Cada plazo tiene que estar entre 1 y 365 días.')).max(12, 'Hasta 12 cuotas.').nullable(),
+  aRevisar: z.boolean(),
 }).partial().strict()
 
 export type DatosProveedor = z.input<typeof Datos>
@@ -53,6 +58,10 @@ const COLUMNA: Record<keyof z.infer<typeof Datos>, string> = {
   notas: 'notas',
   manejaStock: 'maneja_stock',
   localFacturacionId: 'local_facturacion_id',
+  cuenta: 'cuenta',
+  plazoDias: 'plazo_dias',
+  plazosCuotas: 'plazos_cuotas',
+  aRevisar: 'a_revisar',
 }
 
 // Los mensajes por defecto de zod vienen en inglés: solo se muestran los

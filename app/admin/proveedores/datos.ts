@@ -11,7 +11,7 @@ type Cliente = SupabaseClient<Database>
 export function consultarProveedores(supabase: Cliente) {
   return supabase
     .from('proveedores')
-    .select('id, nombre, categoria, cuit, contacto_nombre, contacto_telefono, contacto_email, direccion, tiempo_entrega, periodicidad_compra, financiacion, condiciones_pago, notas, estado, maneja_stock, local_facturacion_id')
+    .select('id, nombre, categoria, cuit, contacto_nombre, contacto_telefono, contacto_email, direccion, tiempo_entrega, periodicidad_compra, financiacion, condiciones_pago, notas, estado, maneja_stock, local_facturacion_id, cuenta, plazo_dias, plazos_cuotas, a_revisar')
     .order('nombre')
 }
 

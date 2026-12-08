@@ -71,6 +71,37 @@ export type Database = {
         }
         Relationships: []
       }
+      clientes: {
+        Row: {
+          a_revisar: boolean
+          activo: boolean
+          created_at: string
+          cuit: string | null
+          id: string
+          nombre: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          a_revisar?: boolean
+          activo?: boolean
+          created_at?: string
+          cuit?: string | null
+          id?: string
+          nombre: string
+          updated_at?: string
+        }
+        Update: {
+          a_revisar?: boolean
+          activo?: boolean
+          created_at?: string
+          cuit?: string | null
+          id?: string
+          nombre?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       compras_avisos_corridas: {
         Row: {
           corrida_en: string
@@ -4037,6 +4068,43 @@ export type Database = {
           },
         ]
       }
+      historial_cambios: {
+        Row: {
+          accion: string
+          antes: Json | null
+          despues: Json | null
+          en: string
+          id: number
+          motivo: string | null
+          registro_id: string
+          tabla: string
+          usuario: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accion: string
+          antes?: Json | null
+          despues?: Json | null
+          en?: string
+          id?: never
+          motivo?: string | null
+          registro_id: string
+          tabla: string
+          usuario?: string | null
+        }
+        Update: {
+          accion?: string
+          antes?: Json | null
+          despues?: Json | null
+          en?: string
+          id?: never
+          motivo?: string | null
+          registro_id?: string
+          tabla?: string
+          usuario?: string | null
+        }
+        Relationships: []
+      }
       informes_diarios: {
         Row: {
           actividades: Json
@@ -4092,10 +4160,13 @@ export type Database = {
           cuenta_local_id: string | null
           id: string
           orden: number
+          razon_social_id: string | null
           sucursal: string
           tiene_fudo: boolean
+          tipo: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean | null
           caja_default?: string | null
@@ -4103,8 +4174,10 @@ export type Database = {
           cuenta_local_id?: string | null
           id?: string
           orden?: number
+          razon_social_id?: string | null
           sucursal: string
           tiene_fudo?: boolean
+          tipo?: string
           updated_at?: string | null
         }
         Update: {
@@ -4114,8 +4187,10 @@ export type Database = {
           cuenta_local_id?: string | null
           id?: string
           orden?: number
+          razon_social_id?: string | null
           sucursal?: string
           tiene_fudo?: boolean
+          tipo?: string
           updated_at?: string | null
         }
         Relationships: [
@@ -4131,6 +4206,13 @@ export type Database = {
             columns: ["cuenta_local_id"]
             isOneToOne: true
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "locales_config_razon_social_id_fkey"
+            columns: ["razon_social_id"]
+            isOneToOne: false
+            referencedRelation: "razones_sociales"
             referencedColumns: ["id"]
           },
         ]
@@ -5108,12 +5190,14 @@ export type Database = {
       }
       proveedores: {
         Row: {
+          a_revisar: boolean
           categoria: string | null
           condiciones_pago: string | null
           contacto_email: string | null
           contacto_nombre: string | null
           contacto_telefono: string | null
           created_at: string | null
+          cuenta: string | null
           cuit: string | null
           direccion: string | null
           estado: string
@@ -5124,16 +5208,21 @@ export type Database = {
           nombre: string
           notas: string | null
           periodicidad_compra: string | null
+          plazo_dias: number | null
+          plazos_cuotas: number[] | null
           tiempo_entrega: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
+          a_revisar?: boolean
           categoria?: string | null
           condiciones_pago?: string | null
           contacto_email?: string | null
           contacto_nombre?: string | null
           contacto_telefono?: string | null
           created_at?: string | null
+          cuenta?: string | null
           cuit?: string | null
           direccion?: string | null
           estado?: string
@@ -5144,16 +5233,20 @@ export type Database = {
           nombre: string
           notas?: string | null
           periodicidad_compra?: string | null
+          plazo_dias?: number | null
+          plazos_cuotas?: number[] | null
           tiempo_entrega?: string | null
           updated_at?: string
         }
         Update: {
+          a_revisar?: boolean
           categoria?: string | null
           condiciones_pago?: string | null
           contacto_email?: string | null
           contacto_nombre?: string | null
           contacto_telefono?: string | null
           created_at?: string | null
+          cuenta?: string | null
           cuit?: string | null
           direccion?: string | null
           estado?: string
@@ -5164,10 +5257,19 @@ export type Database = {
           nombre?: string
           notas?: string | null
           periodicidad_compra?: string | null
+          plazo_dias?: number | null
+          plazos_cuotas?: number[] | null
           tiempo_entrega?: string | null
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "proveedores_cuenta_fkey"
+            columns: ["cuenta"]
+            isOneToOne: false
+            referencedRelation: "plan_cuentas"
+            referencedColumns: ["codigo"]
+          },
           {
             foreignKeyName: "proveedores_local_facturacion_id_fkey"
             columns: ["local_facturacion_id"]
@@ -5211,6 +5313,37 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      razones_sociales: {
+        Row: {
+          activo: boolean
+          condicion_iva: string
+          created_at: string
+          cuit: string | null
+          id: string
+          nombre: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          activo?: boolean
+          condicion_iva?: string
+          created_at?: string
+          cuit?: string | null
+          id?: string
+          nombre: string
+          updated_at?: string
+        }
+        Update: {
+          activo?: boolean
+          condicion_iva?: string
+          created_at?: string
+          cuit?: string | null
+          id?: string
+          nombre?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       rol_areas: {
         Row: {
@@ -7237,6 +7370,8 @@ export type Database = {
         }[]
       }
       _compras_pesos_txt: { Args: { p: number }; Returns: string }
+      _cuit_normalizar: { Args: { p: string }; Returns: string }
+      _cuit_valido: { Args: { p: string }; Returns: boolean }
       _fudo_nombre_base: { Args: { p: string }; Returns: string }
       _fudo_normalizar: { Args: { p: string }; Returns: string }
       _gastos_cuenta_valida: { Args: { p_cuenta: string }; Returns: boolean }
@@ -7251,6 +7386,7 @@ export type Database = {
       _gastos_fudo_puede: { Args: never; Returns: boolean }
       _gastos_norm: { Args: { p: string }; Returns: string }
       _gastos_puede_sistema: { Args: never; Returns: boolean }
+      _motivo: { Args: { p: string }; Returns: undefined }
       _nomenclador_mensaje_constraint: {
         Args: { p_constraint: string }
         Returns: string
@@ -7321,6 +7457,10 @@ export type Database = {
         Returns: undefined
       }
       cerrar_conteo_fabrica: { Args: { p_conteo_id: string }; Returns: string }
+      clientes_alta_rapida: {
+        Args: { p_cuit?: string; p_nombre?: string }
+        Returns: string
+      }
       compras_ajustar_stock: {
         Args: {
           p_cantidad_objetivo?: number
@@ -8052,6 +8192,10 @@ export type Database = {
         Returns: boolean
       }
       personas_con_alguno: { Args: { p_claves: string[] }; Returns: string[] }
+      proveedores_alta_rapida: {
+        Args: { p_cuenta?: string; p_cuit?: string; p_nombre?: string }
+        Returns: string
+      }
       proveedores_archivar: {
         Args: { p_archivar: boolean; p_id: string }
         Returns: Json

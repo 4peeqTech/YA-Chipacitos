@@ -26,7 +26,7 @@ export default async function UsuariosPage() {
     supabase.from('rol_permisos').select('rol_key, permiso'),
     supabase.from('persona_permisos').select('persona_id, permiso, efecto'),
     supabase.from('persona_sucursales').select('persona_id, local_config_id'),
-    supabase.from('locales_config').select('id, sucursal, activo, orden, cuenta_local_id, tiene_fudo, caja_default').order('orden'),
+    supabase.from('locales_config').select('id, sucursal, activo, orden, cuenta_local_id, tiene_fudo, caja_default, tipo').order('orden'),
     supabase.from('permisos_historial').select('id, persona_id, rol_key, cambio, hecho_por, created_at')
       .not('persona_id', 'is', null).order('created_at', { ascending: false }).limit(1000),
   ])

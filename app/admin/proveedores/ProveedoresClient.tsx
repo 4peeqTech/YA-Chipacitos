@@ -13,6 +13,7 @@ import ClearFiltersButton from '@/components/ui/ClearFiltersButton'
 import { Chip, SegmentedControl } from '@/components/ui/Chip'
 import { useAlCambiarParam, useQuitarParams } from '@/components/ui/useParamDeepLink'
 import type { ProveedorFila } from './datos'
+import type { CuentaPlan } from '@/lib/gastos/plan'
 import ProveedorForm from './ProveedorForm'
 import ProveedorFicha from './ProveedorFicha'
 
@@ -28,6 +29,7 @@ export default function ProveedoresClient({
   insumosPorProveedor,
   abiertosPorProveedor,
   localesFacturacion,
+  cuentas,
   verPlata,
   proveedorInicial,
   pestanaInicial,
@@ -39,6 +41,8 @@ export default function ProveedoresClient({
   /** Pedidos abiertos por proveedor (pedidoAbierto). */
   abiertosPorProveedor: Record<string, number>
   localesFacturacion: LocalFacturacion[]
+  /** Cuentas de Gastos: la cuenta por defecto del proveedor (Gastos y pagos G2). */
+  cuentas: CuentaPlan[]
   /** La Cuenta, las facturas y el último precio son de admin (E17). */
   verPlata: boolean
   /** B5: compras_config 'pedidos.dias_demora'. */
@@ -50,6 +54,7 @@ export default function ProveedoresClient({
 }) {
   const [filtro, setFiltro] = useState<FiltroEstado>('activo')
   const [soloSinInsumos, setSoloSinInsumos] = useState(false)
+  const [soloARevisar, setSoloARevisar] = useState(false)
   const [busqueda, setBusqueda] = useState('')
   // Se guarda el id, no la fila: después de cada acción refresh() trae los datos nuevos.
   const [fichaId, setFichaId] = useState<string | null>(() =>
@@ -76,11 +81,13 @@ export default function ProveedoresClient({
     return proveedores.filter(p =>
       (filtro === 'todos' || p.estado === filtro) &&
       (!q || p.nombre.toLowerCase().includes(q)) &&
-      (!soloSinInsumos || !insumosPorProveedor[p.id]))
-  }, [proveedores, filtro, busqueda, soloSinInsumos, insumosPorProveedor])
+      (!soloSinInsumos || !insumosPorProveedor[p.id]) &&
+      (!soloARevisar || p.a_revisar))
+  }, [proveedores, filtro, busqueda, soloSinInsumos, soloARevisar, insumosPorProveedor])
+  const aRevisar = proveedores.filter(p => p.a_revisar && p.estado === 'activo').length
 
-  const hayFiltros = !!busqueda || filtro !== 'activo' || soloSinInsumos
-  function limpiarFiltros() { setBusqueda(''); setFiltro('activo'); setSoloSinInsumos(false) }
+  const hayFiltros = !!busqueda || filtro !== 'activo' || soloSinInsumos || soloARevisar
+  function limpiarFiltros() { setBusqueda(''); setFiltro('activo'); setSoloSinInsumos(false); setSoloARevisar(false) }
 
   function abrirFicha(id: string, pestana?: PestanaProveedor) {
     setFichaId(id)
@@ -107,6 +114,7 @@ export default function ProveedoresClient({
       render: p => (
         <div className="min-w-0">
           <span className="font-medium text-text">{p.nombre}</span>
+          {p.a_revisar && <span className="ml-2 inline-flex items-center rounded-full bg-warning-bg px-2 py-0.5 text-2xs font-semibold text-warning">A revisar</span>}
           {p.categoria && <span className="mt-0.5 block text-xs text-muted md:hidden">{p.categoria}</span>}
         </div>
       ),
@@ -196,6 +204,7 @@ export default function ProveedoresClient({
           onChange={setFiltro}
         />
         <Chip active={soloSinInsumos} onClick={() => setSoloSinInsumos(v => !v)}>Sin insumos asociados</Chip>
+        {(aRevisar > 0 || soloARevisar) && <Chip active={soloARevisar} onClick={() => setSoloARevisar(v => !v)}>A revisar ({aRevisar})</Chip>}
         <ClearFiltersButton visible={hayFiltros} onClick={limpiarFiltros} />
       </div>
 
@@ -229,12 +238,13 @@ export default function ProveedoresClient({
 
       {ficha && (
         <ProveedorFicha
-          key={`${ficha.id}-${aperturas}`}
+          key={`ficha-${ficha.id}-${aperturas}`}
           proveedor={ficha}
           pestanaInicial={fichaPestana}
           insumosActivos={insumosPorProveedor[ficha.id] ?? 0}
           pedidosAbiertos={abiertosPorProveedor[ficha.id] ?? 0}
           localesFacturacion={localesFacturacion}
+          cuentas={cuentas}
           verPlata={verPlata}
           diasDemora={diasDemora}
           onEditar={() => abrirForm(ficha.id)}
@@ -245,9 +255,10 @@ export default function ProveedoresClient({
 
       {form && (
         <ProveedorForm
-          key={`${form.id ?? 'nuevo'}-${aperturas}`}
+          key={`form-${form.id ?? 'nuevo'}-${aperturas}`}
           proveedor={enForm}
           localesFacturacion={localesFacturacion}
+          cuentas={cuentas}
           onClose={() => setForm(null)}
           onCreado={id => { setForm(null); abrirFicha(id) }}
         />

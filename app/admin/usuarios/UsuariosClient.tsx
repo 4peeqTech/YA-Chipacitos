@@ -47,6 +47,8 @@ interface Local {
   cuenta_local_id: string | null
   tiene_fudo: boolean
   caja_default: string | null
+  /** local, fabrica, deposito, churreria o administracion (Gastos y pagos G2). */
+  tipo: string
 }
 
 interface EntradaHistorial {
@@ -238,7 +240,7 @@ export default function UsuariosClient({ datos, yo, soyAdmin, puedeGestionar }: 
       supabase.from('permisos_historial').select('id, persona_id, rol_key, cambio, hecho_por, created_at')
         .in('persona_id', tocados).order('created_at', { ascending: false }).limit(50 * tocados.length),
       // Las cuentas de local pueden haber cambiado de sucursal (vincular o mover).
-      supabase.from('locales_config').select('id, sucursal, activo, orden, cuenta_local_id, tiene_fudo, caja_default').order('orden'),
+      supabase.from('locales_config').select('id, sucursal, activo, orden, cuenta_local_id, tiene_fudo, caja_default, tipo').order('orden'),
     ])
     if (lo) setLocales(lo)
     const su = (suTodas ?? []).filter(s => s.persona_id === elegido.id)
@@ -396,9 +398,9 @@ export default function UsuariosClient({ datos, yo, soyAdmin, puedeGestionar }: 
     if (u && u.id !== elegidoId) descartarYCargar(u, () => irA(elegidoId, 'replace'))
   }
 
-  // Sucursales que se eligen en Locales: activas con cuenta de local, con Fudo o con caja
-  // (un local recién agregado todavía no tiene Fudo). Fábrica y Churros Tubo no.
-  const elegibles = locales.filter(l => l.activo && (l.cuenta_local_id || l.tiene_fudo || l.caja_default))
+  // Sucursales que se eligen en Locales: las unidades de tipo local activas. Fábrica,
+  // depósito, Churros Tubo y Administración no (desde G2 la fábrica tiene caja por defecto).
+  const elegibles = locales.filter(l => l.activo && l.tipo === 'local')
   const sinCuenta = elegibles.filter(l => !l.cuenta_local_id)
 
   const filtrados = usuarios.filter(u => {
