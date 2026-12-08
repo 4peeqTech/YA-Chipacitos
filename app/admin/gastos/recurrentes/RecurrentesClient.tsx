@@ -12,6 +12,7 @@ import EmptyState from '@/components/ui/EmptyState'
 import DataTable, { type Columna } from '@/components/ui/DataTable'
 import DatePicker from '@/components/ui/DatePicker'
 import InputNumero from '@/components/ui/InputNumero'
+import CampoImporte from '@/components/ui/CampoImporte'
 import SelectBuscador, { type OpcionSelect } from '@/components/ui/SelectBuscador'
 import { ChipGroup } from '@/components/ui/Chip'
 import { Puntos } from '@/components/ui/Cargando'
@@ -159,10 +160,9 @@ function FormRecurrente({
           </Field>
         </div>
         <Field label="Monto" obligatorio>
-          <InputNumero
+          <CampoImporte
             value={form.monto}
             onChange={monto => cambiar({ monto })}
-            min={0}
             placeholder="0"
             ariaLabel="Monto en pesos"
             className={`${controlClass} min-h-11 text-right text-base font-semibold tabular-nums ${marca('monto')}`}

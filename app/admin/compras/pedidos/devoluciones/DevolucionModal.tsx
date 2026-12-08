@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import Modal from '@/components/ui/Modal'
 import InputNumero from '@/components/ui/InputNumero'
+import CampoImporte from '@/components/ui/CampoImporte'
 import DatePicker from '@/components/ui/DatePicker'
 import EmptyState from '@/components/ui/EmptyState'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -797,7 +798,7 @@ export function BloqueNc({
       )}
 
       <Field label="Total según el papel" ayuda="Opcional: para comparar con lo que calculamos.">
-        <InputNumero value={papel} onChange={onPapel} placeholder="$" ariaLabel="Total según el papel" className="text-right tabular-nums sm:w-48" />
+        <CampoImporte value={papel} onChange={onPapel} placeholder="$" ariaLabel="Total según el papel" className="text-right tabular-nums sm:w-48" />
       </Field>
       {nc && papel != null && avisaPorPapel(nc.totales.total, papel) && (
         <p className="text-xs text-warning">El papel dice {formatearMonedaExacta(papel)} y calculamos {formatearMonedaExacta(nc.totales.total)}. Revisá precios y alícuotas.</p>

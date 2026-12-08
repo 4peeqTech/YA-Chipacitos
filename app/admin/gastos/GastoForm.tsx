@@ -8,7 +8,7 @@ import {
 import Link from 'next/link'
 import LinkEntidad from '@/components/ui/LinkEntidad'
 import DatePicker from '@/components/ui/DatePicker'
-import InputNumero from '@/components/ui/InputNumero'
+import CampoImporte from '@/components/ui/CampoImporte'
 import SelectBuscador, { type OpcionSelect } from '@/components/ui/SelectBuscador'
 import EstadoBadge from '@/components/ui/EstadoBadge'
 import { ChipGroup } from '@/components/ui/Chip'
@@ -532,10 +532,9 @@ export default function GastoForm({
               {formatearMonedaExacta(form.monto ?? 0)} <IconLock size={14} className="text-muted" aria-label={deFudo ? 'Lo manda Fudo' : 'Sale de la factura'} />
             </p>
           ) : (
-            <InputNumero
+            <CampoImporte
               value={form.monto}
               onChange={monto => cambiar({ monto })}
-              min={0}
               placeholder="0"
               ariaLabel="Monto del gasto en pesos"
               className={`${controlClass} min-h-11 text-right text-base font-semibold tabular-nums ${marca('monto')}`}

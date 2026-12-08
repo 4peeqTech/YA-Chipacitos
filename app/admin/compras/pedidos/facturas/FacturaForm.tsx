@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import SelectBuscador, { type OpcionSelect } from '@/components/ui/SelectBuscador'
 import InputNumero from '@/components/ui/InputNumero'
+import CampoImporte from '@/components/ui/CampoImporte'
 import DatePicker from '@/components/ui/DatePicker'
 import Modal from '@/components/ui/Modal'
 import { ChipGroup, SegmentedControl } from '@/components/ui/Chip'
@@ -803,11 +804,10 @@ export default function FacturaForm({
             {soloLectura && estado.totalPapel == null ? null : (
             <div className="grid gap-3 sm:grid-cols-[11rem_1fr] sm:items-end">
               <Field label="Total según el papel">
-                <InputNumero
+                <CampoImporte
                   value={estado.totalPapel}
                   onChange={v => cambiar(s => ({ ...s, totalPapel: v }))}
                   placeholder="Opcional"
-                  min={0}
                   disabled={soloLectura}
                   className={`${controlClass} min-h-11 text-right tabular-nums ${avisaPapel ? 'border-warning' : ''}`}
                   ariaLabel="Total según el papel de la factura"
