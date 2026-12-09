@@ -258,7 +258,7 @@ export function CampoPeriodo({ periodo, fecha, onCambio, invalido }: {
           {MESES.map((m, i) => <option key={m} value={i + 1}>{m[0].toUpperCase() + m.slice(1)}</option>)}
         </select>
         <select aria-label="Año del período" value={anio} onChange={e => elegir(Number(e.target.value), mes)}
-          className={`${controlClass} min-h-11 w-28 shrink-0 ${invalido ? 'border-brand-red' : ''}`}>
+          className={`${controlClass} min-h-11 max-w-28 shrink-0 ${invalido ? 'border-brand-red' : ''}`}>
           {anios.sort((x, y) => x - y).map(a => <option key={a} value={a}>{a}</option>)}
         </select>
       </div>
