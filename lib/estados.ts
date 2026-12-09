@@ -59,6 +59,8 @@ export const ESTADOS = {
     'Parcial':            { label: 'Parcial',           tono: 'alerta' },
     'Pagado':              { label: 'Pagado',            tono: 'exito' },
     'Anulado':             { label: 'Anulado',           tono: 'neutro' },
+    // Solo de pantalla: una nota de crédito vigente (en la base queda «Pendiente de pago»). Ver esAFavor().
+    'A favor':             { label: 'A favor',           tono: 'exito' },
   },
   // Estados tal como los devuelve Fudo (Gastos › Fudo / Caja). cancelado y ok
   // son nuestros: Fudo los marca con un booleano, no con un estado.

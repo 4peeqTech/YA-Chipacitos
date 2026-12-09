@@ -586,6 +586,16 @@ export interface PendienteVista {
   gasto: GastoVista
 }
 
+/** Una nota de crédito vigente: plata a favor con el proveedor, no se paga. Se muestra «A favor» en vez del estado. */
+export function esAFavor(g: Pick<GastoVista, 'signo' | 'estado'>): boolean {
+  return g.signo < 0 && g.estado !== 'Anulado'
+}
+
+/** Un gasto con pagos vigentes no se pasa a nota de crédito (la base también lo rechaza). */
+export function tienePagos(g: Pick<GastoVista, 'pagado'> | null | undefined): boolean {
+  return !!g && g.pagado > 0
+}
+
 export function pendienteDeGasto(g: GastoVista): PendienteVista {
   return {
     clave: g.id,
@@ -604,7 +614,9 @@ export function pendienteDeGasto(g: GastoVista): PendienteVista {
 }
 
 /** Atrasado: si tiene vencimiento, cuando venció; si no, a los DIAS_ATRASADO de la fecha. */
-export function atraso(p: Pick<PendienteVista, 'fecha' | 'vencimiento' | 'vencido'>, hoy: string): string | null {
+export function atraso(p: Pick<PendienteVista, 'fecha' | 'vencimiento' | 'vencido' | 'monto'>, hoy: string): string | null {
+  // Una NC (monto negativo) es plata a favor: no se atrasa.
+  if (p.monto < 0) return null
   if (p.vencimiento) return p.vencido ? `venció el ${p.vencimiento.split('-').reverse().slice(0, 2).join('/')}` : null
   const dias = diasDesde(p.fecha, hoy)
   return dias >= DIAS_ATRASADO ? `hace ${dias} días` : null

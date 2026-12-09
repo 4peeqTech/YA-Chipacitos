@@ -13,7 +13,7 @@ import AyudaLink from '@/components/ui/AyudaLink'
 import Modal from '@/components/ui/Modal'
 import KpiCard from '@/components/ui/KpiCard'
 import EmptyState from '@/components/ui/EmptyState'
-import EstadoBadge from '@/components/ui/EstadoBadge'
+import EstadoGasto from './EstadoGasto'
 import DataTable, { type Columna } from '@/components/ui/DataTable'
 import SearchInput from '@/components/ui/SearchInput'
 import DateRangePicker from '@/components/ui/DateRangePicker'
@@ -288,7 +288,7 @@ export default function GastosClient({
           {g.comprobante?.numero && <span className="whitespace-nowrap text-2xs text-muted">{g.comprobante.tipo === 'NC' ? 'NC' : g.comprobante.tipo === 'ticket' ? 'Ticket' : `Fact. ${g.comprobante.tipo}`} {g.comprobante.numero}</span>}
           {g.recurrente?.aConfirmar && <span className="whitespace-nowrap text-2xs font-semibold text-warning">monto a confirmar</span>}
           {/* En el celular el estado va debajo del monto. */}
-          <span className="md:hidden"><EstadoBadge dominio="gastos" estado={g.estado} /></span>
+          <span className="md:hidden"><EstadoGasto g={g} /></span>
         </span>
       ),
     },
@@ -297,7 +297,7 @@ export default function GastosClient({
       header: 'Estado',
       render: g => (
         <span className="inline-flex flex-col items-start gap-0.5">
-          <EstadoBadge dominio="gastos" estado={g.estado} />
+          <EstadoGasto g={g} />
           <DetalleEstado g={g} />
         </span>
       ),
@@ -331,7 +331,9 @@ export default function GastosClient({
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      {/* 3 columnas recién desde xl: los montos grandes («$ 262.692.517,38») no entran en tarjetas de ~200 px
+          y se salían de la tarjeta (y entre 640 y 660 px hacían scroll de costado). En el medio, 2 + 1 a lo ancho. */}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <KpiCard
           icon={<IconClock size={18} aria-hidden />}
           label="Pendiente de pago"
@@ -345,6 +347,7 @@ export default function GastosClient({
           value={formatearMonedaExacta(resumen.pagadoPeriodo)}
           detalle="por fecha de pago"
         />
+        <div className="sm:col-span-2 xl:col-span-1">
         <KpiCard
           icon={<IconCalendarStats size={18} aria-hidden />}
           label="Gastado en el período"
@@ -353,6 +356,7 @@ export default function GastosClient({
             ? `${plural(resumen.gastosPeriodo, 'gasto', 'gastos')} · aparte, ${formatearMonedaExacta(resumen.otrosPeriodo)} que no son gasto`
             : `${plural(resumen.gastosPeriodo, 'gasto', 'gastos')}, por fecha del gasto`}
         />
+        </div>
       </div>
 
       {resumen.sinClasificarCount > 0 && filtros.cuenta !== 'sin' && (

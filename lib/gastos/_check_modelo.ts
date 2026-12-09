@@ -3,7 +3,7 @@
 import {
   armarGastos, armarPagos, atraso, bloqueoFactura, leerFiltrosPendientes, paramsDePendientes, diasDesde, formInicial,
   hayCambios, hayFiltros, leerFiltros, leerResumen, mesDe, motivoNoAnular, paramsDeFiltros,
-  pendienteDeGasto, validarGasto, formRecurrenteInicial, textoDia, validarRecurrente,
+  pendienteDeGasto, validarGasto, formRecurrenteInicial, textoDia, validarRecurrente, esAFavor, tienePagos,
   type GastoFila, type PagoFila,
 } from './modelo'
 import { rutaComprobante } from './comprobante'
@@ -190,10 +190,13 @@ const casos: { nombre: string; real: unknown; esperado: unknown }[] = [
     esperado: 'diaDelMes',
   },
   // Atraso y filtros de Pendientes
-  { nombre: 'atraso sin vencimiento: a los 30 días', real: atraso({ fecha: '2026-09-01', vencimiento: null, vencido: false }, '2026-10-05'), esperado: 'hace 34 días' },
-  { nombre: 'atraso sin vencimiento: antes de 30, nada', real: atraso({ fecha: '2026-10-01', vencimiento: null, vencido: false }, '2026-10-05'), esperado: null },
-  { nombre: 'atraso con vencimiento: manda el vencimiento', real: atraso({ fecha: '2026-01-01', vencimiento: '2026-12-10', vencido: false }, '2026-10-05'), esperado: null },
-  { nombre: 'atraso vencido', real: atraso({ fecha: '2026-10-01', vencimiento: '2026-10-03', vencido: true }, '2026-10-05'), esperado: 'venció el 03/10' },
+  { nombre: 'atraso sin vencimiento: a los 30 días', real: atraso({ fecha: '2026-09-01', vencimiento: null, vencido: false, monto: 100 }, '2026-10-05'), esperado: 'hace 34 días' },
+  { nombre: 'atraso sin vencimiento: antes de 30, nada', real: atraso({ fecha: '2026-10-01', vencimiento: null, vencido: false, monto: 100 }, '2026-10-05'), esperado: null },
+  { nombre: 'atraso con vencimiento: manda el vencimiento', real: atraso({ fecha: '2026-01-01', vencimiento: '2026-12-10', vencido: false, monto: 100 }, '2026-10-05'), esperado: null },
+  { nombre: 'atraso vencido', real: atraso({ fecha: '2026-10-01', vencimiento: '2026-10-03', vencido: true, monto: 100 }, '2026-10-05'), esperado: 'venció el 03/10' },
+  { nombre: 'NC: una NC vieja sin vencimiento no figura atrasada', real: atraso({ fecha: '2026-09-01', vencimiento: null, vencido: false, monto: -100 }, '2026-10-05'), esperado: null },
+  { nombre: 'NC: «A favor» si no está anulada', real: `${esAFavor({ signo: -1, estado: 'Pendiente de pago' })}|${esAFavor({ signo: -1, estado: 'Anulado' })}|${esAFavor({ signo: 1, estado: 'Pendiente de pago' })}`, esperado: 'true|false|false' },
+  { nombre: 'NC: con pagos no se pasa a NC', real: `${tienePagos({ pagado: 500 })}|${tienePagos({ pagado: 0 })}|${tienePagos(null)}`, esperado: 'true|false|false' },
   { nombre: 'pendientes: orden por defecto, más viejos', real: leerFiltrosPendientes({}).orden, esperado: 'viejos' },
   { nombre: 'pendientes: ida y vuelta', real: paramsDePendientes(leerFiltrosPendientes({ local: 'YA! GOYA', q: 'luz', orden: 'nuevos', desde: '2026-10-01', hasta: 'x' })), esperado: 'desde=2026-10-01&local=YA%21+GOYA&q=luz&orden=nuevos' },
 ]

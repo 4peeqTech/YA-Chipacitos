@@ -9,7 +9,6 @@ import Link from 'next/link'
 import LinkEntidad from '@/components/ui/LinkEntidad'
 import DatePicker from '@/components/ui/DatePicker'
 import CampoImporte from '@/components/ui/CampoImporte'
-import EstadoBadge from '@/components/ui/EstadoBadge'
 import { ChipGroup } from '@/components/ui/Chip'
 import { Puntos } from '@/components/ui/Cargando'
 import { Field, controlClass } from '@/components/ui/Field'
@@ -19,7 +18,7 @@ import { hoyISO } from '@/lib/fechas'
 import { mensajeError } from '@/lib/errores'
 import type { CuentaPlan } from '@/lib/gastos/plan'
 import {
-  armarPagos, bloqueoFactura, formInicial, hayCambios, motivoNoAnular, validarGasto,
+  armarPagos, bloqueoFactura, formInicial, hayCambios, motivoNoAnular, tienePagos, validarGasto,
   type AdjuntoFila, type CampoGasto, type FormGasto, type GastoVista, type PagoVista, type ProveedorGasto,
 } from '@/lib/gastos/modelo'
 import { ajustarAlMonto, conDesglose, repartoParaGuardar, vencimientosPorPlazo } from '@/lib/gastos/carga'
@@ -28,6 +27,7 @@ import {
   registrarPagoGasto, type PosibleDuplicado,
 } from './acciones'
 import { CampoPeriodo, CampoProveedor, SeccionComprobante, SeccionReparto, SeccionVencimientos } from './CamposCarga'
+import EstadoGasto from './EstadoGasto'
 import { MAX_MB_ARCHIVO, TIPOS_ARCHIVO, abrirArchivoGasto, borrarArchivoGasto, subirArchivoGasto } from './archivos'
 import PagoModal, { type DatosPago } from './PagoModal'
 import CampoCuenta from './CampoCuenta'
@@ -134,9 +134,7 @@ function SeccionPagos({
     <section className="overflow-hidden rounded-xl border border-border bg-surface2" aria-label="Pagos del gasto">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="min-w-0 space-y-1 text-sm">
-          {esNC && gasto.estado !== 'Anulado'
-            ? <span className="inline-flex items-center rounded-full bg-green-bg px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide text-success">A favor</span>
-            : <EstadoBadge dominio="gastos" estado={gasto.estado} />}
+          <EstadoGasto g={gasto} />
           <p className="text-muted">
             {gasto.estado === 'Anulado'
               ? (gasto.fudo ? 'Se anuló en Fudo: no suma en ningún total.' : 'Anulado: no suma en ningún total.')
@@ -659,6 +657,8 @@ export default function GastoForm({
           desglose={form.desglose}
           monto={form.monto}
           onCambio={c => cambiar(c.comprobanteTipo === 'NC' ? { ...c, yaPagado: false } : c)}
+          // Con pagos no se pasa a NC: el pago quedaría adentro de algo a favor (la base también lo rechaza).
+          ncBloqueada={tienePagos(gasto) && gasto?.comprobante?.tipo !== 'NC'}
           invalido={marca('comprobante') !== ''}
           desgloseInvalido={marca('desglose') !== ''}
         />

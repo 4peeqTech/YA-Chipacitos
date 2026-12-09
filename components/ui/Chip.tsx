@@ -32,14 +32,14 @@ export function ChipGroup<T extends string>({
   value,
   onChange,
 }: {
-  opciones: { value: T; label: ReactNode }[]
+  opciones: { value: T; label: ReactNode; disabled?: boolean }[]
   value: T
   onChange: (value: T) => void
 }) {
   return (
     <div className="flex flex-wrap gap-2">
       {opciones.map(o => (
-        <Chip key={o.value} active={value === o.value} onClick={() => onChange(o.value)}>{o.label}</Chip>
+        <Chip key={o.value} active={value === o.value} disabled={o.disabled} onClick={() => onChange(o.value)}>{o.label}</Chip>
       ))}
     </div>
   )

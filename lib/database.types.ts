@@ -8066,6 +8066,7 @@ export type Database = {
         }
         Returns: {
           cantidad: number
+          filas: number
           local: string
           total: number
           vencidos: number

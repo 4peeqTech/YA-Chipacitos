@@ -155,7 +155,7 @@ const CAMPOS_DESGLOSE: { clave: keyof Desglose; label: string }[] = [
 ]
 
 export function SeccionComprobante({
-  tipo, numero, motivo, desglose, monto, onCambio, invalido, desgloseInvalido,
+  tipo, numero, motivo, desglose, monto, onCambio, invalido, desgloseInvalido, ncBloqueada = false,
 }: {
   tipo: TipoComprobante | ''
   numero: string
@@ -165,14 +165,18 @@ export function SeccionComprobante({
   onCambio: (c: { comprobanteTipo?: TipoComprobante; comprobanteNumero?: string; comprobanteMotivo?: string; desglose?: Desglose }) => void
   invalido: boolean
   desgloseInvalido: boolean
+  /** El gasto tiene pagos: no se puede pasar a nota de crédito. */
+  ncBloqueada?: boolean
 }) {
   const suma = sumaDesglose(desglose)
   const hayDesglose = desglose.neto != null
   const cuadra = monto != null && suma === Math.round(monto * 100) / 100
   return (
     <div className="space-y-3">
-      <Field label="Comprobante" obligatorio>
-        <ChipGroup<TipoComprobante> opciones={TIPOS_COMPROBANTE.map(t => ({ value: t.valor, label: t.label }))}
+      <Field label="Comprobante" obligatorio
+        ayuda={ncBloqueada ? 'Tiene pagos: para pasarlo a nota de crédito, anulá los pagos primero.' : undefined}>
+        <ChipGroup<TipoComprobante>
+          opciones={TIPOS_COMPROBANTE.map(t => ({ value: t.valor, label: t.label, disabled: ncBloqueada && t.valor === 'NC' }))}
           value={tipo as TipoComprobante} onChange={t => onCambio({ comprobanteTipo: t })} />
       </Field>
       {conNumero(tipo) && (

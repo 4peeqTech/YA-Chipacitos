@@ -110,7 +110,9 @@ export async function consultarPendientes(supabase: Cliente, f: FiltrosPendiente
   return {
     grupos: (grupos ?? []).map((g, i) => ({
       local: g.local,
+      // cantidad: gastos sin pagar (una NC no cuenta); enLista: todo lo que se lista, para paginar.
       cantidad: Number(g.cantidad),
+      enLista: Number(g.filas),
       total: Number(g.total),
       vencidos: Number(g.vencidos),
       filas: primeras[i].data ?? [],

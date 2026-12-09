@@ -41,7 +41,7 @@ select pg_temp.como('37794588-426a-4699-85df-889b6b828e07');
 
 do $$
 declare
-  v_prov uuid; v_g uuid; v_nc uuid; v_931 uuid; g record; e text; n int; x record;
+  v_prov uuid; v_g uuid; v_nc uuid; v_931 uuid; v_fp uuid; g record; e text; n int; x record;
 begin
   v_prov := proveedores_alta_rapida('QA Prov G3', '20-99999990-6', '5.1.01.01');
   perform proveedores_guardar(v_prov, '{"plazos_cuotas": [30, 60, 90]}'::jsonb);
@@ -124,6 +124,20 @@ begin
   e := pg_temp.err(format($q$select gastos_guardar(null, '2026-11-13', 'YA! PARAGUAY', '5.1.01.01', %L, 500, 'Transferencia', null,
     '{"fecha_pago": "2026-11-13", "caja": "Paraguay"}'::jsonb, null, '{"tipo": "NC", "numero": "1-10"}'::jsonb)$q$, v_prov));
   insert into _r (caso, ok, detalle) values ('22c una NC no se carga ya pagada', e like 'Una nota de crédito no se paga%', e);
+  -- Una factura con pagos no se pasa a NC (el pago quedaría adentro de algo «a favor»)
+  v_fp := gastos_guardar(null, '2026-11-13', 'YA! PARAGUAY', '5.1.01.01', v_prov, 5000, 'Transferencia', null,
+    '{"fecha_pago": "2026-11-13", "caja": "Paraguay"}'::jsonb, null, '{"tipo": "B", "numero": "1-11"}'::jsonb);
+  e := pg_temp.err(format($q$select gastos_guardar(%L, '2026-11-13', 'YA! PARAGUAY', '5.1.01.01', %L, 5000, 'Transferencia', null,
+    null, null, '{"tipo": "NC", "numero": "1-11"}'::jsonb, null, null, null, null, 'QA pasa a NC')$q$, v_fp, v_prov));
+  select comprobante_tipo into x from gastos where id = v_fp;
+  insert into _r (caso, ok, detalle) values ('22d factura pagada: no se pasa a NC', e like 'Este gasto tiene pagos: anulalos%' and x.comprobante_tipo = 'B', coalesce(e, 'sin error') || ' / ' || x.comprobante_tipo);
+  -- Sin pagos sí se puede
+  v_fp := gastos_guardar(null, '2026-11-13', 'YA! PARAGUAY', '5.1.01.01', v_prov, 5000, 'Transferencia', null,
+    null, null, '{"tipo": "B", "numero": "1-12"}'::jsonb);
+  e := pg_temp.err(format($q$select gastos_guardar(%L, '2026-11-13', 'YA! PARAGUAY', '5.1.01.01', %L, 5000, 'Transferencia', null,
+    null, null, '{"tipo": "NC", "numero": "1-12"}'::jsonb)$q$, v_fp, v_prov));
+  select comprobante_tipo into x from gastos where id = v_fp;
+  insert into _r (caso, ok, detalle) values ('22e factura sin pagos: sí se pasa a NC', e is null and x.comprobante_tipo = 'NC', coalesce(e, x.comprobante_tipo));
 
   -- Editar con pagos pide motivo; anular
   perform gastos_registrar_pago(v_g, '2026-11-20', 'Transferencia', 'Paraguay', null, 1000);
@@ -172,6 +186,36 @@ select pg_temp.como('93b4b0a1-a7c2-4932-a17e-9be77de9dc60');
 insert into _r (caso, ok, detalle)
 select '32 local: no carga gastos', e like 'Solo un administrador%', e
 from (select pg_temp.err($q$select gastos_guardar(null, '2026-11-10', 'YA! PARAGUAY', '5.1.01.01', null, 500, 'Efectivo', null, null, null, '{"tipo": "ticket"}'::jsonb, 'x')$q$) e) s;
+
+-- 33. Una NC no cuenta como gasto sin pagar ni como vencida (el total sí la resta).
+-- v_gastos filtra por el usuario: se mide como Admin QA; el vencimiento se corre como postgres.
+reset role;
+create temp table _nc (id uuid, vencidos bigint);
+grant all on _nc to authenticated, service_role;
+select pg_temp.como('37794588-426a-4699-85df-889b6b828e07');
+insert into _nc
+select (select g.id from v_gastos g where g.proveedor_nombre = 'QA Prov G3' and g.comprobante_tipo = 'NC' and g.comprobante_numero = '0001-00000009'),
+       (select vencidos from gastos_pendientes_resumen(null, null, 'YA! PARAGUAY', null));
+reset role;
+update gastos set fecha_vencimiento = current_date - 10 where id = (select id from _nc);
+select pg_temp.como('37794588-426a-4699-85df-889b6b828e07');
+do $$
+declare c record; despues record; vg record; nl bigint; nv bigint; t numeric; pc bigint;
+begin
+  select * into c from _nc;
+  select * into despues from gastos_pendientes_resumen(null, null, 'YA! PARAGUAY', null);
+  select vencido, fecha_vencimiento into vg from v_gastos where id = c.id;
+  insert into _r (caso, ok, detalle) values ('33 NC vencida: no figura vencida', c.id is not null and vg.vencido = false and vg.fecha_vencimiento < current_date, coalesce(vg.vencido::text || ' ' || vg.fecha_vencimiento, 'no encontré la NC'));
+  insert into _r (caso, ok, detalle) values ('34 NC vencida: no suma en Vencidos', despues.vencidos = c.vencidos, c.vencidos || ' → ' || despues.vencidos);
+  select count(*) filter (where signo = 1), count(*) filter (where signo = -1), sum(signo * saldo) into nl, nv, t
+  from gastos_listar(null, null, 'pendientes', 'YA! PARAGUAY', null, null, 'viejos');
+  insert into _r (caso, ok, detalle) values ('35 Pendientes: la cantidad no cuenta las NC, el total sí las resta',
+    nv >= 1 and despues.cantidad = nl and despues.total = t, despues.cantidad || '/' || nl || ' NC ' || nv || ' total ' || despues.total || '/' || t);
+  insert into _r (caso, ok, detalle) values ('35b Pendientes: filas cuenta todo (para paginar)', despues.filas = nl + nv, despues.filas || '/' || (nl + nv));
+  select count(*) into pc from v_gastos where estado in ('Pendiente de pago', 'Parcial') and signo = 1;
+  insert into _r (caso, ok, detalle) values ('36 resumen de Gastos: pendientes_count sin NC',
+    pc > 0 and (gastos_resumen()->>'pendientes_count')::bigint = pc, (gastos_resumen()->>'pendientes_count') || '/' || pc);
+end $$;
 
 reset role;
 select n, caso, ok, detalle from _r order by n;

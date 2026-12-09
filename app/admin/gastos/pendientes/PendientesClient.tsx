@@ -32,7 +32,10 @@ import { rutaDe } from '@/lib/compras/rutas'
 
 interface GrupoServidor {
   local: string
+  /** Gastos sin pagar (una NC no cuenta). */
   cantidad: number
+  /** Todo lo que se lista, NC incluidas: para «Ver más». */
+  enLista: number
   total: number
   vencidos: number
   filas: GastoFila[]
@@ -103,7 +106,8 @@ function GrupoLocal({ grupo, filtros, hoy, pendiente, onPagar }: {
     () => [...grupo.filas, ...extra].flatMap(f => armarGastos([f])).map(pendienteDeGasto),
     [grupo.filas, extra],
   )
-  const resto = grupo.cantidad - items.length
+  const resto = grupo.enLista - items.length
+  const aFavor = grupo.enLista - grupo.cantidad
 
   async function verMas() {
     setCargando(true)
@@ -120,7 +124,8 @@ function GrupoLocal({ grupo, filtros, hoy, pendiente, onPagar }: {
           <IconBuildingStore size={15} className="text-accent-fg" aria-hidden /> {grupo.local}
         </h2>
         <p className="text-sm text-muted">
-          {plural(grupo.cantidad, 'gasto', 'gastos')}
+          {grupo.cantidad > 0 && plural(grupo.cantidad, 'gasto', 'gastos')}
+          {aFavor > 0 && <span className="text-success">{grupo.cantidad > 0 && ' · '}{plural(aFavor, 'nota de crédito', 'notas de crédito')}</span>}
           {grupo.vencidos > 0 && <span className="font-semibold text-warning"> · {plural(grupo.vencidos, 'vencido', 'vencidos')}</span>}
           {' · '}<span className="font-semibold tabular-nums text-text">{formatearMonedaExacta(grupo.total)}</span>
         </p>

@@ -22,7 +22,8 @@ export default function PageHeader({
         </h1>
         {descripcion && <p className="text-muted text-sm mt-0.5">{descripcion}</p>}
       </div>
-      {acciones && <div className="shrink-0 flex items-center gap-2">{acciones}</div>}
+      {/* Con muchas acciones en un celular angosto (360 px) bajan de línea en vez de salirse de la pantalla. */}
+      {acciones && <div className="shrink-0 max-w-full flex flex-wrap items-center gap-2">{acciones}</div>}
     </div>
   )
 }
