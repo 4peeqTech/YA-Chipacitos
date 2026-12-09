@@ -85,7 +85,8 @@ export default function DataTable<T>({
   const hayPie = columnas.some(c => c.pie != null)
 
   return (
-    <div className="rounded-2xl border border-border overflow-hidden overflow-x-auto">
+    // relative: un sr-only (absolute) de un encabezado se escapaba del scroll y estiraba la página en celulares angostos.
+    <div className="relative rounded-2xl border border-border overflow-hidden overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="bg-surface2 border-b border-border">
           <tr>

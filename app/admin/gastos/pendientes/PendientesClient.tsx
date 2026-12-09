@@ -60,13 +60,16 @@ function FilaPendiente({ p, hoy, pendiente, onPagar }: { p: PendienteVista; hoy:
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:flex-nowrap">
       <div className="min-w-0 flex-1">
-        <p className="truncate font-medium text-text">
-          {puedeEntrar(rutaDe({ tipo: 'gasto', id: p.id })) ? (
-            <Link href={rutaDe({ tipo: 'gasto', id: p.id })} className="-my-3 inline-block py-3 hover:underline hover:decoration-accent hover:decoration-2 hover:underline-offset-4">
-              {p.titulo}
-            </Link>
-          ) : p.titulo}
-          {g?.fudo && <span className="ml-2 rounded-md border border-border px-1.5 align-middle text-2xs font-semibold text-muted">Fudo</span>}
+        {/* El título se corta con «…»; la etiqueta Fudo queda siempre entera. */}
+        <p className="flex min-w-0 items-center gap-2 font-medium text-text">
+          <span className="min-w-0 truncate">
+            {puedeEntrar(rutaDe({ tipo: 'gasto', id: p.id })) ? (
+              <Link href={rutaDe({ tipo: 'gasto', id: p.id })} className="-my-3 py-3 hover:underline hover:decoration-accent hover:decoration-2 hover:underline-offset-4">
+                {p.titulo}
+              </Link>
+            ) : p.titulo}
+          </span>
+          {g?.fudo && <span className="shrink-0 rounded-md border border-border px-1.5 text-2xs font-semibold text-muted">Fudo</span>}
         </p>
         <p className="text-xs text-muted">
           <span className="tabular-nums">{p.fecha ? formatearFecha(p.fecha) : 'Sin fecha'}</span>
