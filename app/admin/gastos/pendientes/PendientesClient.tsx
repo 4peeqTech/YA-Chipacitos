@@ -72,13 +72,17 @@ function FilaPendiente({ p, hoy, pendiente, onPagar }: { p: PendienteVista; hoy:
         </p>
       </div>
       <div className="ml-auto text-right">
-        <p className="whitespace-nowrap text-base font-semibold tabular-nums text-text">{formatearMonedaExacta(p.monto)}</p>
+        <p className={`whitespace-nowrap text-base font-semibold tabular-nums ${p.monto < 0 ? 'text-success' : 'text-text'}`}>{formatearMonedaExacta(p.monto)}</p>
+        {p.monto < 0 && <p className="whitespace-nowrap text-2xs font-semibold text-success">nota de crédito · a favor</p>}
         {g && g.pagado > 0 && <p className="whitespace-nowrap text-2xs text-muted">falta, de <span className="tabular-nums">{formatearMonedaExacta(g.monto)}</span></p>}
         {g?.recurrente?.aConfirmar && <p className="whitespace-nowrap text-2xs font-semibold text-warning">monto a confirmar</p>}
       </div>
-      <button type="button" onClick={() => onPagar(p)} disabled={pendiente} className={`${botonPago} w-full sm:w-auto`}>
-        <IconWallet size={15} aria-hidden /> Registrar pago
-      </button>
+      {/* Una nota de crédito no se paga: se descuenta al pagarle una factura. */}
+      {p.monto >= 0 && (
+        <button type="button" onClick={() => onPagar(p)} disabled={pendiente} className={`${botonPago} w-full sm:w-auto`}>
+          <IconWallet size={15} aria-hidden /> Registrar pago
+        </button>
+      )}
     </li>
   )
 }

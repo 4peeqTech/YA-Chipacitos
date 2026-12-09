@@ -127,15 +127,21 @@ function SeccionPagos({
   onPagar: () => void
   onAnular: (pagoId: string, motivo: string) => void
 }) {
-  const sePuedePagar = gasto.saldo > 0 && gasto.estado !== 'Anulado'
+  // Una nota de crédito no se paga: queda a favor y se descuenta al pagarle una factura (G5).
+  const esNC = gasto.signo < 0
+  const sePuedePagar = gasto.saldo > 0 && gasto.estado !== 'Anulado' && !esNC
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-surface2" aria-label="Pagos del gasto">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="min-w-0 space-y-1 text-sm">
-          <EstadoBadge dominio="gastos" estado={gasto.estado} />
+          {esNC && gasto.estado !== 'Anulado'
+            ? <span className="inline-flex items-center rounded-full bg-green-bg px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide text-success">A favor</span>
+            : <EstadoBadge dominio="gastos" estado={gasto.estado} />}
           <p className="text-muted">
             {gasto.estado === 'Anulado'
-              ? 'Se anuló en Fudo: no suma en ningún total.'
+              ? (gasto.fudo ? 'Se anuló en Fudo: no suma en ningún total.' : 'Anulado: no suma en ningún total.')
+              : esNC
+                ? <>Nota de crédito: <span className="font-semibold tabular-nums text-success">{formatearMonedaExacta(gasto.monto)}</span> a favor con el proveedor. No se paga: se descuenta al pagarle una factura.</>
               : gasto.estado === 'Pagado'
                 ? <>Pagado entero: <span className="font-semibold tabular-nums text-text">{formatearMonedaExacta(gasto.monto)}</span></>
                 : gasto.pagado > 0
@@ -652,7 +658,7 @@ export default function GastoForm({
           motivo={form.comprobanteMotivo}
           desglose={form.desglose}
           monto={form.monto}
-          onCambio={c => cambiar(c)}
+          onCambio={c => cambiar(c.comprobanteTipo === 'NC' ? { ...c, yaPagado: false } : c)}
           invalido={marca('comprobante') !== ''}
           desgloseInvalido={marca('desglose') !== ''}
         />
@@ -702,7 +708,7 @@ export default function GastoForm({
         onQuitarEnEspera={i => setEnEspera(prev => prev.filter((_, j) => j !== i))}
       />
 
-      {esNuevo && (
+      {esNuevo && form.comprobanteTipo !== 'NC' && (
         <div className="space-y-3 rounded-xl border border-border px-4 py-3">
           <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-text">
             <input

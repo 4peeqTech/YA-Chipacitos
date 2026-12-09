@@ -173,7 +173,7 @@ export function SeccionComprobante({
     <div className="space-y-3">
       <Field label="Comprobante" obligatorio>
         <ChipGroup<TipoComprobante> opciones={TIPOS_COMPROBANTE.map(t => ({ value: t.valor, label: t.label }))}
-          value={(tipo || 'A') as TipoComprobante} onChange={t => onCambio({ comprobanteTipo: t })} />
+          value={tipo as TipoComprobante} onChange={t => onCambio({ comprobanteTipo: t })} />
       </Field>
       {conNumero(tipo) && (
         <Field label="Número" obligatorio ayuda="Con el punto de venta: 0001-00001234. Se busca por número en el listado.">
@@ -235,15 +235,33 @@ export function SeccionComprobante({
 // Período
 // ---------------------------------------------------------------------------
 
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+
 export function CampoPeriodo({ periodo, fecha, onCambio, invalido }: {
   periodo: string; fecha: string; onCambio: (p: string) => void; invalido: boolean
 }) {
+  // Mes y año propios (no el control del navegador): en Safari de Mac se ve como texto y en otros idiomas en inglés.
   const valor = periodo || periodoDe(fecha)
+  const [anio, mes] = valor ? valor.split('-').map(Number) : [new Date().getFullYear(), new Date().getMonth() + 1]
+  const base = Number((fecha || valor).slice(0, 4)) || anio
+  const anios = Array.from({ length: 4 }, (_, i) => base - 2 + i)
+  if (!anios.includes(anio)) anios.push(anio)
+  const elegir = (a: number, m: number) => {
+    const p = `${a}-${String(m).padStart(2, '0')}`
+    onCambio(p === periodoDe(fecha) ? '' : p)
+  }
   return (
     <Field label="Período" ayuda="El mes al que corresponde el gasto. Por defecto, el de la factura: la luz de octubre pagada en noviembre va en octubre.">
-      <input type="month" aria-label="Período de imputación" value={valor}
-        onChange={e => onCambio(e.target.value === periodoDe(fecha) ? '' : e.target.value)}
-        className={`${controlClass} min-h-11 ${invalido ? 'border-brand-red' : ''}`} />
+      <div className="flex gap-2">
+        <select aria-label="Mes del período" value={mes} onChange={e => elegir(anio, Number(e.target.value))}
+          className={`${controlClass} min-h-11 min-w-0 flex-1 ${invalido ? 'border-brand-red' : ''}`}>
+          {MESES.map((m, i) => <option key={m} value={i + 1}>{m[0].toUpperCase() + m.slice(1)}</option>)}
+        </select>
+        <select aria-label="Año del período" value={anio} onChange={e => elegir(Number(e.target.value), mes)}
+          className={`${controlClass} min-h-11 w-28 shrink-0 ${invalido ? 'border-brand-red' : ''}`}>
+          {anios.sort((x, y) => x - y).map(a => <option key={a} value={a}>{a}</option>)}
+        </select>
+      </div>
     </Field>
   )
 }

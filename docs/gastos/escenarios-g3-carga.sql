@@ -3,7 +3,8 @@
 --
 --   npx supabase db query --remote=fafckqysyvtlslfnpzrh -f docs/gastos/escenarios-g3-carga.sql
 --
--- Antes de aplicar la migración: "begin;" + 20261208140000_gastos_carga.sql + este archivo sin su "begin;".
+-- Antes de aplicar las migraciones: "begin;" + 20261208140000_gastos_carga.sql + 20261209100000_gastos_nc_no_se_paga.sql
+-- + este archivo sin su "begin;".
 -- Usuarios: qa-admin 37794588-426a-4699-85df-889b6b828e07, qa-local 93b4b0a1-a7c2-4932-a17e-9be77de9dc60.
 -- Cuenta de gasto: 5.1.01.01. YA! PARAGUAY se vuelve RI dentro de la transacción.
 begin;
@@ -118,6 +119,11 @@ begin
     null, null, '{"tipo": "NC", "numero": "1-9", "neto": 10000, "iva_21": 2100}'::jsonb);
   select * into g from v_gastos where id = v_nc;
   insert into _r (caso, ok, detalle) values ('22 nota de crédito: signo y costo negativos', g.signo = -1 and g.costo = -10000, g.costo::text);
+  e := pg_temp.err(format($q$select gastos_registrar_pago(%L, '2026-11-20', 'Transferencia', 'Paraguay', null, 100)$q$, v_nc));
+  insert into _r (caso, ok, detalle) values ('22b una NC no se paga', e like 'Una nota de crédito no se paga%', e);
+  e := pg_temp.err(format($q$select gastos_guardar(null, '2026-11-13', 'YA! PARAGUAY', '5.1.01.01', %L, 500, 'Transferencia', null,
+    '{"fecha_pago": "2026-11-13", "caja": "Paraguay"}'::jsonb, null, '{"tipo": "NC", "numero": "1-10"}'::jsonb)$q$, v_prov));
+  insert into _r (caso, ok, detalle) values ('22c una NC no se carga ya pagada', e like 'Una nota de crédito no se paga%', e);
 
   -- Editar con pagos pide motivo; anular
   perform gastos_registrar_pago(v_g, '2026-11-20', 'Transferencia', 'Paraguay', null, 1000);
