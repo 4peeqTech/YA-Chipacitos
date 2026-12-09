@@ -604,6 +604,19 @@ export default function GastoForm({
           </select>
           )}
         </Field>
+        {/* El reparto va pegado al local: es la misma pregunta (a qué unidad se carga el gasto). */}
+        <div className="sm:col-span-2 -mt-2">
+          <SeccionReparto
+            repartir={form.repartir}
+            modo={form.repartoModo}
+            lineas={form.reparto}
+            monto={form.monto}
+            local={form.local}
+            unidades={unidades}
+            onCambio={c => cambiar(c)}
+            invalido={marca('reparto') !== ''}
+          />
+        </div>
         <div className="sm:col-span-2">
           <Field label="Proveedor" obligatorio={!candado}>
             {candado ? (
@@ -663,17 +676,6 @@ export default function GastoForm({
           desgloseInvalido={marca('desglose') !== ''}
         />
       )}
-
-      <SeccionReparto
-        repartir={form.repartir}
-        modo={form.repartoModo}
-        lineas={form.reparto}
-        monto={form.monto}
-        local={form.local}
-        unidades={unidades}
-        onCambio={c => cambiar(c)}
-        invalido={marca('reparto') !== ''}
-      />
 
       {bloqueo && <p className="-mt-2 text-xs text-muted">{bloqueo}</p>}
 
