@@ -217,11 +217,15 @@ export default function TablaMaestra({ titulo, descripcion, apiPath, singular, c
         ) : (
           <div className="divide-y divide-surface2">
             {filtrados.map(item => (
-              <div key={item.id} className={`px-4 py-3 flex items-center gap-3 ${!item.activo ? 'opacity-50' : ''}`}>
-                <span className="flex-1 text-sm text-text truncate">
+              // En el celular, si el nombre y su resumen (CUIT, condición) no entran junto a los botones,
+              // el texto toma el renglón entero y los botones bajan a la derecha. Desde sm, una línea con «…».
+              <div key={item.id} className={`px-4 py-3 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 ${!item.activo ? 'opacity-50' : ''}`}>
+                <span className="min-w-0 flex-auto text-sm text-text break-words sm:flex-1 sm:truncate">
                   {item.nombre}
                   {resumenFila?.(item)}
                 </span>
+                {/* Los tres botones bajan juntos: nunca queda «Activo» arriba y el lápiz abajo. */}
+                <div className="ml-auto flex shrink-0 items-center gap-3">
                 <button
                   onClick={() => toggleActivo(item)}
                   title={item.activo ? 'Desactivar' : 'Activar'}
@@ -248,6 +252,7 @@ export default function TablaMaestra({ titulo, descripcion, apiPath, singular, c
                 >
                   <Trash2 size={15} />
                 </button>
+                </div>
               </div>
             ))}
           </div>
