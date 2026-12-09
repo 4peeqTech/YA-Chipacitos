@@ -85,7 +85,8 @@ const casos: { nombre: string; real: unknown; esperado: unknown }[] = [
   { nombre: 'pago de Fudo', real: pagos[0].origen, esperado: 'fudo' },
   // Formulario
   { nombre: 'form nuevo con defaults', real: `${nuevo.local}|${nuevo.formaPago}|${nuevo.fecha}|${nuevo.fechaVencimiento}`, esperado: 'YA! FABRICA|Transferencia|2026-09-30|' },
-  { nombre: 'valida cuenta', real: validarGasto(nuevo, true)?.campo, esperado: 'cuenta' },
+  { nombre: 'valida cuenta', real: validarGasto({ ...nuevo, proveedorId: 'p1' }, true)?.campo, esperado: 'cuenta' },
+  { nombre: 'G3: el proveedor se pide antes que la cuenta', real: validarGasto(nuevo, true)?.campo, esperado: 'proveedor' },
   { nombre: 'valida monto 0', real: validarGasto({ ...completo, monto: 0 }, true)?.campo, esperado: 'monto' },
   { nombre: 'completo es válido', real: validarGasto(completo, true), esperado: null },
   { nombre: 'vencimiento antes de la fecha', real: validarGasto({ ...completo, vencimientos: [{ fecha: '2026-09-01', importe: 10 }] }, true)?.campo, esperado: 'vencimientos' },
@@ -171,19 +172,21 @@ const casos: { nombre: string; real: unknown; esperado: unknown }[] = [
   { nombre: 'textoDia: el 10', real: textoDia(10), esperado: 'el 10 de cada mes' },
   { nombre: 'plantilla nueva: el día de hoy y desde hoy', real: `${formRecurrenteInicial(null, '2026-11-04', 'Transferencia').diaDelMes}|${formRecurrenteInicial(null, '2026-11-04').desde}`, esperado: '4|2026-11-04' },
   { nombre: 'plantilla: pide nombre', real: validarRecurrente(formRecurrenteInicial(null, '2026-11-04', 'Transferencia'))?.campo, esperado: 'nombre' },
+  { nombre: 'G3: plantilla pide proveedor', real: validarRecurrente({ ...formRecurrenteInicial(null, '2026-11-04', 'Transferencia'), nombre: 'A', local: 'L', cuenta: '5.3.02.01', monto: 1 })?.campo, esperado: 'proveedorId' },
+  { nombre: 'G3: una NC va negativa en Pendientes', real: pendienteDeGasto({ ...g('g1'), signo: -1 }).monto < 0, esperado: true },
   {
     nombre: 'plantilla completa es válida',
-    real: validarRecurrente({ ...formRecurrenteInicial(null, '2026-11-04', 'Transferencia'), nombre: 'Alquiler', local: 'YA! GOYA', cuenta: '5.3.02.01', monto: 100 }),
+    real: validarRecurrente({ ...formRecurrenteInicial(null, '2026-11-04', 'Transferencia'), nombre: 'Alquiler', local: 'YA! GOYA', cuenta: '5.3.02.01', proveedorId: 'p1', monto: 100 }),
     esperado: null,
   },
   {
     nombre: 'plantilla: fin antes del inicio',
-    real: validarRecurrente({ ...formRecurrenteInicial(null, '2026-11-04', 'Transferencia'), nombre: 'A', local: 'L', cuenta: '5.3.02.01', monto: 1, hasta: '2026-01-01' })?.campo,
+    real: validarRecurrente({ ...formRecurrenteInicial(null, '2026-11-04', 'Transferencia'), nombre: 'A', local: 'L', cuenta: '5.3.02.01', proveedorId: 'p1', monto: 1, hasta: '2026-01-01' })?.campo,
     esperado: 'hasta',
   },
   {
     nombre: 'plantilla: día 0 inválido',
-    real: validarRecurrente({ ...formRecurrenteInicial(null, '2026-11-04', 'Transferencia'), nombre: 'A', local: 'L', cuenta: '5.3.02.01', monto: 1, diaDelMes: 0 })?.campo,
+    real: validarRecurrente({ ...formRecurrenteInicial(null, '2026-11-04', 'Transferencia'), nombre: 'A', local: 'L', cuenta: '5.3.02.01', proveedorId: 'p1', monto: 1, diaDelMes: 0 })?.campo,
     esperado: 'diaDelMes',
   },
   // Atraso y filtros de Pendientes

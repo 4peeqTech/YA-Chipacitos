@@ -466,14 +466,15 @@ export function validarGasto(
 ): { campo: CampoGasto; mensaje: string } | null {
   if (!f.fecha) return { campo: 'fecha', mensaje: 'Elegí la fecha del gasto.' }
   if (!f.local) return { campo: 'local', mensaje: 'Elegí el local al que corresponde el gasto.' }
-  if (!f.cuenta && !deFudo) return { campo: 'cuenta', mensaje: 'Elegí la cuenta.' }
-  if (f.monto == null || f.monto <= 0) return { campo: 'monto', mensaje: 'Cargá el monto: tiene que ser mayor a $ 0.' }
-  if (!f.formaPago) return { campo: 'formaPago', mensaje: 'Elegí la forma de pago.' }
+  // El proveedor antes que la cuenta: elegirlo la completa sola.
   if (!opciones.candado) {
     if (!f.proveedorId && (esNuevo || f.comprobanteTipo) && !(f.sinProveedor && f.sinProveedorMotivo.trim())) {
       return { campo: 'proveedor', mensaje: f.sinProveedor ? 'Contá por qué no hay proveedor.' : 'Elegí el proveedor, o marcá «Sin proveedor» y contá por qué.' }
     }
   }
+  if (!f.cuenta && !deFudo) return { campo: 'cuenta', mensaje: 'Elegí la cuenta.' }
+  if (f.monto == null || f.monto <= 0) return { campo: 'monto', mensaje: 'Cargá el monto: tiene que ser mayor a $ 0.' }
+  if (!f.formaPago) return { campo: 'formaPago', mensaje: 'Elegí la forma de pago.' }
   if (opciones.pideComprobante || f.comprobanteTipo) {
     if (!f.comprobanteTipo) return { campo: 'comprobante', mensaje: 'Elegí el tipo de comprobante.' }
     if (['A', 'B', 'C', 'NC'].includes(f.comprobanteTipo) && !f.comprobanteNumero.trim()) {
@@ -593,8 +594,8 @@ export function pendienteDeGasto(g: GastoVista): PendienteVista {
     fecha: g.fecha,
     titulo: g.titulo,
     detalle: g.fudo ? g.subtitulo : g.proveedor ? g.cuentaNombre : (g.observaciones || null),
-    // Lo que falta: un gasto pagado en parte se paga por el saldo.
-    monto: g.saldo,
+    // Lo que falta: un gasto pagado en parte se paga por el saldo. Una NC va en negativo: es a favor.
+    monto: g.signo * g.saldo,
     formaPago: g.formaPago || null,
     vencimiento: g.fechaVencimiento,
     vencido: g.vencido,
