@@ -2,7 +2,7 @@
 // Los filtros y los totales los calcula la base (docs/gastos/escenarios-f2.sql).
 import {
   armarGastos, armarPagos, atraso, bloqueoFactura, leerFiltrosPendientes, paramsDePendientes, diasDesde, formInicial,
-  hayCambios, hayFiltros, leerFiltros, leerResumen, mesDe, motivoNoEliminar, paramsDeFiltros,
+  hayCambios, hayFiltros, leerFiltros, leerResumen, mesDe, motivoNoAnular, paramsDeFiltros,
   pendienteDeGasto, validarGasto, formRecurrenteInicial, textoDia, validarRecurrente,
   type GastoFila, type PagoFila,
 } from './modelo'
@@ -18,7 +18,11 @@ const fila = (p: Partial<GastoFila>): GastoFila => ({
   origen: 'manual', fecha_vencimiento: null, vencido: false, pagado: 0, saldo: null, pagos: 0, adjuntos: 0,
   ultimo_pago_forma: null, fudo_id: null, fudo_categoria: null, fudo_proveedor: null, fudo_estado: null,
   fudo_revisar: false, fudo_sincronizado_en: null, fudo_descripcion: null, recurrente_id: null, periodo: null, a_confirmar: false,
-  cuenta: '5.1.01.02', cuenta_nombre: 'Huevos', uso_gastos: 'gasto', cuenta_automatica: false, ...p,
+  cuenta: '5.1.01.02', cuenta_nombre: 'Huevos', uso_gastos: 'gasto', cuenta_automatica: false,
+  comprobante_tipo: null, comprobante_numero: null, comprobante_motivo: null, sin_proveedor_motivo: null,
+  neto: null, iva_21: null, iva_10_5: null, iva_27: null, percep_iva: null, percep_iibb: null, otros_impuestos: null,
+  anulado_en: null, anulado_motivo: null, anulado_por_nombre: null, en_espera: false, signo: 1, costo: null,
+  reparto: [], vencimientos: [], ...p,
 })
 
 const gastos = armarGastos([
@@ -45,7 +49,7 @@ const plan = [
 const busca = (q: string) => buscarCuentas(plan.filter(c => c.imputable), q).map(c => c.codigo).join()
 const hoy = '2026-11-03'
 const nuevo = formInicial(null, '2026-09-30', { local: 'YA! FABRICA', formaPago: 'Transferencia' })
-const completo = { ...nuevo, cuenta: '5.1.01.02', monto: 10 }
+const completo = { ...nuevo, cuenta: '5.1.01.02', monto: 10, proveedorId: 'p1', comprobanteNumero: '1-1', vencimientos: [{ fecha: '', importe: 10 }] }
 
 const porDefecto = leerFiltros({}, hoy)
 const conTodo = leerFiltros({ desde: '2026-10-01', hasta: '2026-10-31', estado: 'pendientes', local: 'YA! GOYA', q: ' huevos ', origen: 'fudo', pagina: '3' }, hoy)
@@ -84,8 +88,17 @@ const casos: { nombre: string; real: unknown; esperado: unknown }[] = [
   { nombre: 'valida cuenta', real: validarGasto(nuevo, true)?.campo, esperado: 'cuenta' },
   { nombre: 'valida monto 0', real: validarGasto({ ...completo, monto: 0 }, true)?.campo, esperado: 'monto' },
   { nombre: 'completo es válido', real: validarGasto(completo, true), esperado: null },
-  { nombre: 'vencimiento antes de la fecha', real: validarGasto({ ...completo, fechaVencimiento: '2026-09-01' }, true)?.campo, esperado: 'fechaVencimiento' },
-  { nombre: 'vencimiento el mismo día vale', real: validarGasto({ ...completo, fechaVencimiento: '2026-09-30' }, true), esperado: null },
+  { nombre: 'vencimiento antes de la fecha', real: validarGasto({ ...completo, vencimientos: [{ fecha: '2026-09-01', importe: 10 }] }, true)?.campo, esperado: 'vencimientos' },
+  { nombre: 'vencimiento el mismo día vale', real: validarGasto({ ...completo, vencimientos: [{ fecha: '2026-09-30', importe: 10 }] }, true), esperado: null },
+  // G3
+  { nombre: 'G3: sin proveedor pide motivo', real: validarGasto({ ...completo, proveedorId: '', sinProveedor: true }, true)?.campo, esperado: 'proveedor' },
+  { nombre: 'G3: sin proveedor con motivo vale', real: validarGasto({ ...completo, proveedorId: '', sinProveedor: true, sinProveedorMotivo: 'sin ticket' }, true), esperado: null },
+  { nombre: 'G3: factura sin número', real: validarGasto({ ...completo, comprobanteNumero: '' }, true)?.campo, esperado: 'comprobante' },
+  { nombre: 'G3: sin factura pide motivo', real: validarGasto({ ...completo, comprobanteTipo: 'sin_factura' }, true)?.campo, esperado: 'comprobante' },
+  { nombre: 'G3: reparto que no da 100', real: validarGasto({ ...completo, repartir: true, reparto: [{ unidad: 'A', valor: 60 }, { unidad: 'B', valor: 30 }] }, true)?.campo, esperado: 'reparto' },
+  { nombre: 'G3: vencimientos que no suman', real: validarGasto({ ...completo, vencimientos: [{ fecha: '2026-10-01', importe: 4 }, { fecha: '2026-11-01', importe: 4 }] }, true)?.campo, esperado: 'vencimientos' },
+  { nombre: 'G3: con pagos pide motivo', real: validarGasto(completo, false, false, { conPagos: true })?.campo, esperado: 'motivoCambio' },
+  { nombre: 'G3: gasto viejo sin comprobante no pide proveedor', real: validarGasto({ ...completo, proveedorId: '', comprobanteTipo: '' }, false), esperado: null },
   { nombre: 'ya pagado pide caja', real: validarGasto({ ...completo, yaPagado: true }, true)?.campo, esperado: 'caja' },
   { nombre: 'al editar no pide caja', real: validarGasto({ ...completo, yaPagado: true }, false), esperado: null },
   { nombre: 'sin cambios', real: hayCambios(nuevo, { ...nuevo }), esperado: false },
@@ -94,10 +107,10 @@ const casos: { nombre: string; real: unknown; esperado: unknown }[] = [
   // Candados
   { nombre: 'bloqueo de factura', real: bloqueoFactura(g('g3'))?.startsWith('Salió de la factura 0007-1 (P-0015)'), esperado: true },
   { nombre: 'sin factura no bloquea', real: bloqueoFactura(g('g1')), esperado: null },
-  { nombre: 'no se elimina si salió de una factura', real: motivoNoEliminar(g('g3'))?.startsWith('Este gasto salió de la factura'), esperado: true },
-  { nombre: 'no se elimina si viene de Fudo', real: motivoNoEliminar(g('g6'))?.startsWith('Este gasto viene de Fudo'), esperado: true },
-  { nombre: 'no se elimina con pagos', real: motivoNoEliminar(g('g5'))?.startsWith('Este gasto tiene pagos'), esperado: true },
-  { nombre: 'sin pagos se elimina', real: motivoNoEliminar(g('g1')), esperado: null },
+  { nombre: 'no se anula si salió de una factura', real: motivoNoAnular(g('g3'))?.startsWith('Este gasto salió de la factura'), esperado: true },
+  { nombre: 'no se anula si viene de Fudo', real: motivoNoAnular(g('g6'))?.startsWith('Este gasto viene de Fudo'), esperado: true },
+  { nombre: 'no se anula con pagos', real: motivoNoAnular(g('g5'))?.startsWith('Este gasto tiene pagos'), esperado: true },
+  { nombre: 'sin pagos se anula', real: motivoNoAnular(g('g1')), esperado: null },
   // Pendientes (todo es un gasto de la base)
   { nombre: 'pendiente: título proveedor', real: `${pendienteDeGasto(g('g1')).titulo}|${pendienteDeGasto(g('g1')).detalle}`, esperado: 'Huevo Campo|Huevos' },
   { nombre: 'pendiente de Fudo: detalle con lo de Fudo', real: pendienteDeGasto(g('g6')).detalle, esperado: 'Sin clasificar' },
@@ -119,7 +132,7 @@ const casos: { nombre: string; real: unknown; esperado: unknown }[] = [
     real: armarGastos([fila({ id: 'f2', origen: 'fudo', cuenta: '5.2.02.01', cuenta_nombre: 'Reemplazos, francos y eventos', proveedor_nombre: null, fudo_descripcion: null, fudo_proveedor: 'Lucas', fudo_categoria: null })])[0].subtitulo,
     esperado: 'Reemplazos, francos y eventos',
   },
-  { nombre: 'Fudo: se guarda sin clasificar', real: validarGasto({ ...completo, cuenta: '' }, false, true), esperado: null },
+  { nombre: 'Fudo: se guarda sin clasificar', real: validarGasto({ ...completo, cuenta: '' }, false, true, { candado: true }), esperado: null },
   { nombre: 'manual: sin cuenta no se guarda', real: validarGasto({ ...completo, cuenta: '' }, true)?.campo, esperado: 'cuenta' },
   {
     nombre: 'otro pago: queda marcado como "no es gasto"',

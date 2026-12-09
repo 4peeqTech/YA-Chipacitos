@@ -12,6 +12,7 @@ export const admin: SeccionManual = {
   actualizado: '2026-12-08',
   pendiente: 'Esta sección viene del manual anterior. Se revisa módulo por módulo en próximas entregas; Compras y Fábrica tienen sus propias secciones.',
   novedades: [
+    { fecha: '2026-12-08', texto: 'En **Nuevo gasto**: proveedor obligatorio con **Dar de alta** rápido, comprobante y número, neto e IVA en la Factura A (la unidad responsable inscripta suma sin IVA), período, vencimientos en cuotas, reparto entre unidades y aviso de **Puede estar repetido**. Un gasto ya no se borra: se **anula** con motivo.' },
     { fecha: '2026-12-08', texto: 'Nuevo en **Parámetros**: **Unidades y razones sociales** (con qué CUIT factura cada unidad y si es responsable inscripta) y **Clientes**. En **Proveedores**, cada uno puede tener cuenta por defecto, plazo de pago y plazos en cuotas, y un **Historial de cambios**. Los montos se escriben con puntos de miles solos (1.500.000,00).' },
     { fecha: '2026-12-04', texto: 'En **Parámetros › Nomenclador › Fudo** decidís qué productos de Fudo sigue el sistema, local por local: los **vinculás** a un ítem del nomenclador o marcás que **no se controlan**. El catálogo de cada local se trae solo todos los días, y lo nuevo aparece arriba.' },
     { fecha: '2026-11-26', texto: 'Si entrás a **más de un área** (por ejemplo Administración y Locales), elegí en cuál estás en **Área**: arriba del menú en la computadora, debajo del encabezado en el celular. Qué ve cada rol y cada persona se maneja en **Parámetros › Roles** y **Usuarios** (sección del manual **Usuarios y roles**).' },
@@ -41,7 +42,11 @@ export const admin: SeccionManual = {
         {
           tipo: 'pasos',
           pasos: [
-            { texto: 'Tocá **Nuevo gasto** y completá fecha, local, cuenta, proveedor (opcional), monto y forma de pago prevista. Si vence, poné la fecha en **Vence**.' },
+            { texto: 'Tocá **Nuevo gasto** y completá fecha, local, monto, proveedor, cuenta y forma de pago prevista. El **proveedor** es obligatorio: si no está, tocá **Dar de alta** (nombre, CUIT y su cuenta) y queda «a revisar» en Proveedores. Si no hay proveedor (una compra en efectivo sin ticket), tildá **Sin proveedor** y contá por qué. Al elegir el proveedor se completan solas su cuenta y los vencimientos de su plazo.' },
+            { texto: 'En **Comprobante** elegí Factura A, B, C, Nota de crédito, Ticket o Sin factura (con el motivo) y cargá el número con el punto de venta (0001-00001234). En una **Factura A** abrí **Neto, IVA e impuestos**: si la unidad es responsable inscripta, el gasto le suma sin IVA (las percepciones son crédito fiscal). Una **nota de crédito** resta.' },
+            { texto: '**Período** es el mes al que corresponde el gasto (por defecto, el de la fecha): la luz de octubre pagada en noviembre va en octubre. **Vence** lo propone el plazo del proveedor; con **Partir en cuotas** cargás varios vencimientos, que tienen que sumar el monto.' },
+            { texto: 'Para un gasto compartido (F.931, sindicato, servicios), tildá **Repartir entre unidades** y poné la parte de cada una en % o en $: tiene que dar el 100 % o el total.' },
+            { texto: 'Antes de guardar, si hay otro gasto del mismo proveedor con el mismo número, o con el mismo importe a menos de 7 días, aparece **Puede estar repetido**: revisalo o tocá **Guardar igual**.' },
             { texto: 'En **Cuenta** escribí lo que es (luz, alquiler, nafta, sueldos…) y elegila de la lista: cada opción dice qué entra en ella. Abajo te explica qué significan el rubro, la categoría y la cuenta elegidos. Las que dicen **No es gasto** (retiros del socio, compra de una máquina, cuota de un préstamo) se cargan igual pero no suman en lo gastado.' },
             { texto: 'Si ya está pagado, tildá **Ya está pagado**: pide la fecha del pago, la caja y, si querés, el comprobante.' },
             { texto: 'En **Factura o ticket** adjuntás las fotos o PDF del gasto (hasta 10 MB cada uno).' },
@@ -51,6 +56,7 @@ export const admin: SeccionManual = {
         { tipo: 'parrafo', texto: '**Pagos.** Abrí el gasto y tocá **Registrar pago**: fecha, caja, forma de pago, comprobante y monto. Si pagás una parte, cambiá el monto y el gasto queda **Parcial** con lo que falta. Cada pago queda en el historial del gasto; si uno está mal, tocá **Anular** (con un motivo, si querés): deja de sumar pero no se borra.' },
         { tipo: 'parrafo', texto: '**Gastos de Fudo.** La app trae los gastos que los locales cargan en Fudo al abrir Gastos o Pendientes, con el botón **Actualizar** y una vez por día. Lo que en Fudo está en **Cta. Cte.** entra como pendiente de pago (es deuda con el proveedor); lo pagado en efectivo entra pagado con la caja del local. Entran **Sin clasificar**: abrilos y elegí la cuenta (arriba de la lista hay un aviso con los que faltan). Acá se clasifican y se pagan; el monto, la fecha y el proveedor se corrigen en Fudo. La app **nunca cambia nada en Fudo**: si pagás acá, en Fudo sigue figurando impago.' },
         { tipo: 'parrafo', texto: '**Gastos que se repiten** (alquiler, sueldos, servicios): en **Gastos › Que se repiten** cargás el gasto una vez, con el día del mes, y la app lo crea cada mes como pendiente de pago. Si el monto cambia todos los meses (luz, agua), nace con el monto del mes anterior y marcado **monto a confirmar** hasta que lo confirmes o lo corrijas. Si un mes no corresponde, eliminá ese gasto: queda anulado y no se vuelve a generar.' },
+        { tipo: 'parrafo', texto: '**Anular.** Un gasto no se borra: abrilo, tocá **Anular gasto** y contá por qué. Deja de sumar y queda en el historial con quién, cuándo y el motivo. Si tiene pagos, primero anulá los pagos. Cambiar un gasto que ya tiene pagos también pide un motivo.' },
         { tipo: 'parrafo', texto: 'En **Pendientes de pago** está lo que falta pagar, local por local y lo más viejo arriba. Lo atrasado se marca: por su vencimiento si tiene, o a los 30 días si no.' },
         { tipo: 'parrafo', texto: 'En **Resumen por local** ves, por sucursal y período, los gastos por categoría y lo vendido según Fudo (ventas, ticket promedio y medio de pago). Lo que no es gasto no entra. Las ventas se ven en períodos de hasta 62 días.' },
         { tipo: 'parrafo', texto: '**Plan de cuentas.** Las cuentas son las del plan del negocio y no se cambian desde la app. En **Gastos › Plan de cuentas** está el plan completo, con lo que entra en cada cuenta y un buscador.' },
@@ -61,7 +67,7 @@ export const admin: SeccionManual = {
             { estado: 'Pendiente de pago', texto: 'Todavía no se pagó nada.' },
             { estado: 'Parcial', texto: 'Se pagó una parte: el resto sigue en Pendientes.' },
             { estado: 'Pagado', texto: 'Está saldado.' },
-            { estado: 'Anulado', texto: 'Se canceló en Fudo, o es el mes de un gasto que se repite que se eliminó. No suma en ningún total.' },
+            { estado: 'Anulado', texto: 'Se anuló con motivo (o se canceló en Fudo). No suma en ningún total, pero queda en la lista con el filtro Anulados y en el historial.' },
           ],
         },
         {

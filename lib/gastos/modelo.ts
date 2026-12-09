@@ -5,8 +5,22 @@
 import { codigoPedido } from '@/lib/compras/codigos'
 import type { Database } from '@/lib/database.types'
 import type { UsoGastos } from './plan'
+import {
+  DESGLOSE_VACIO, esTipoComprobante, periodoDe, validarReparto, validarVencimientos,
+  type Desglose, type LineaReparto, type ModoReparto, type TipoComprobante, type Vencimiento,
+} from './carga'
 
 export type GastoFila = Database['public']['Views']['v_gastos']['Row']
+
+/** Lo que el formulario necesita de un proveedor: la cuenta y el plazo proponen valores (G3). */
+export interface ProveedorGasto {
+  id: string
+  nombre: string
+  estado: string
+  cuenta: string | null
+  plazo_dias: number | null
+  plazos_cuotas: number[] | null
+}
 
 // El estado lo calcula la base con la suma de pagos vigentes (gastos_pagos).
 // 'Anulado': cancelado en Fudo, o el mes de un gasto que se repite que se
@@ -64,6 +78,20 @@ export interface GastoVista {
   creadoPor: string | null
   /** La factura de compras de la que salió (F5), si salió de una. */
   factura: { id: string; numero: string; codigoPedido: string | null; pedidoId: string | null } | null
+  // G3
+  /** null en los gastos cargados antes de G3, los de Fudo y los de facturas. */
+  comprobante: { tipo: TipoComprobante; numero: string | null; motivo: string | null } | null
+  desglose: Desglose | null
+  sinProveedorMotivo: string | null
+  /** Período de imputación (AAAA-MM). */
+  periodo: string
+  /** −1 en una nota de crédito. */
+  signo: 1 | -1
+  /** Lo que el gasto le cuesta a las unidades (sin IVA si son RI); negativo en una NC. */
+  costo: number
+  reparto: { unidad: string; porcentaje: number | null; importe: number | null }[]
+  vencimientos: { nro: number; fecha: string | null; importe: number }[]
+  anulado: { en: string; motivo: string | null; por: string | null } | null
 }
 
 /**
@@ -131,6 +159,7 @@ export function validarRecurrente(f: FormRecurrente): { campo: CampoRecurrente; 
   if (!f.nombre.trim()) return { campo: 'nombre', mensaje: 'Poné un nombre, por ejemplo "Alquiler San Lorenzo".' }
   if (!f.local) return { campo: 'local', mensaje: 'Elegí el local.' }
   if (!f.cuenta) return { campo: 'cuenta', mensaje: 'Elegí la cuenta.' }
+  if (!f.proveedorId) return { campo: 'proveedorId', mensaje: 'Elegí el proveedor (si no está, dalo de alta).' }
   if (f.monto == null || f.monto <= 0) return { campo: 'monto', mensaje: 'Cargá el monto: tiene que ser mayor a $ 0.' }
   if (!f.formaPago) return { campo: 'formaPago', mensaje: 'Elegí la forma de pago.' }
   if (f.diaDelMes == null || f.diaDelMes < 1 || f.diaDelMes > 31 || !Number.isInteger(f.diaDelMes)) {
@@ -152,6 +181,8 @@ export function textoDia(dia: number | null): string {
 }
 
 /** `pedidoDeFactura` (factura → pedido) sirve para linkear el pedido; v_gastos solo trae su número. */
+const num = (v: number | null | undefined) => (v == null ? null : Number(v))
+
 export function armarGastos(filas: GastoFila[], pedidoDeFactura: Record<string, string> = {}): GastoVista[] {
   const res: GastoVista[] = []
   for (const g of filas) {
@@ -201,6 +232,20 @@ export function armarGastos(filas: GastoFila[], pedidoDeFactura: Record<string, 
           pedidoId: pedidoDeFactura[g.factura_id] ?? null,
         }
         : null,
+      comprobante: esTipoComprobante(g.comprobante_tipo)
+        ? { tipo: g.comprobante_tipo, numero: g.comprobante_numero, motivo: g.comprobante_motivo }
+        : null,
+      desglose: g.neto == null ? null : {
+        neto: num(g.neto), iva21: num(g.iva_21), iva105: num(g.iva_10_5), iva27: num(g.iva_27),
+        percepIva: num(g.percep_iva), percepIibb: num(g.percep_iibb), otros: num(g.otros_impuestos),
+      },
+      sinProveedorMotivo: g.sin_proveedor_motivo,
+      periodo: g.periodo ?? periodoDe(g.fecha ?? ''),
+      signo: g.signo === -1 ? -1 : 1,
+      costo: Number(g.costo ?? 0),
+      reparto: Array.isArray(g.reparto) ? (g.reparto as { unidad: string; porcentaje: number | null; importe: number | null }[]) : [],
+      vencimientos: Array.isArray(g.vencimientos) ? (g.vencimientos as { nro: number; fecha: string | null; importe: number }[]) : [],
+      anulado: g.anulado_en ? { en: g.anulado_en, motivo: g.anulado_motivo, por: g.anulado_por_nombre } : null,
     })
   }
   return res.sort((a, b) => b.fecha.localeCompare(a.fecha))
@@ -360,33 +405,96 @@ export interface FormGasto {
   yaPagado: boolean
   fechaPago: string
   caja: string
+  // G3
+  /** '' = sin dato (gastos viejos, de Fudo o de facturas): no se manda. */
+  comprobanteTipo: TipoComprobante | ''
+  comprobanteNumero: string
+  comprobanteMotivo: string
+  desglose: Desglose
+  sinProveedor: boolean
+  sinProveedorMotivo: string
+  /** AAAA-MM; '' = el mes de la fecha. */
+  periodo: string
+  repartir: boolean
+  repartoModo: ModoReparto
+  reparto: LineaReparto[]
+  vencimientos: Vencimiento[]
+  /** Si el gasto ya tiene pagos, cambiarlo pide motivo. */
+  motivoCambio: string
 }
 
 export function formInicial(g: GastoVista | null, hoy: string, defaults: { local?: string; formaPago?: string } = {}): FormGasto {
   if (g) {
+    const modo: ModoReparto = g.reparto.some(r => r.importe != null) ? 'importe' : 'porcentaje'
     return {
       fecha: g.fecha, local: g.local, cuenta: g.cuenta, proveedorId: g.proveedorId ?? '',
       monto: g.monto, formaPago: g.formaPago, observaciones: g.observaciones,
       fechaVencimiento: g.fechaVencimiento ?? '', yaPagado: false, fechaPago: hoy, caja: '',
+      comprobanteTipo: g.comprobante?.tipo ?? '',
+      comprobanteNumero: g.comprobante?.numero ?? '',
+      comprobanteMotivo: g.comprobante?.motivo ?? '',
+      desglose: g.desglose ?? DESGLOSE_VACIO,
+      sinProveedor: !g.proveedorId && !!g.sinProveedorMotivo,
+      sinProveedorMotivo: g.sinProveedorMotivo ?? '',
+      periodo: g.periodo === periodoDe(g.fecha) ? '' : g.periodo,
+      repartir: g.reparto.length > 0,
+      repartoModo: modo,
+      reparto: g.reparto.map(r => ({ unidad: r.unidad, valor: modo === 'importe' ? r.importe : r.porcentaje })),
+      vencimientos: g.vencimientos.length
+        ? g.vencimientos.map(v => ({ fecha: v.fecha ?? '', importe: Number(v.importe) }))
+        : [{ fecha: g.fechaVencimiento ?? '', importe: g.monto }],
+      motivoCambio: '',
     }
   }
   return {
     fecha: hoy, local: defaults.local ?? '', cuenta: '', proveedorId: '', monto: null,
     formaPago: defaults.formaPago ?? '', observaciones: '', fechaVencimiento: '', yaPagado: false, fechaPago: hoy, caja: '',
+    comprobanteTipo: 'A', comprobanteNumero: '', comprobanteMotivo: '', desglose: DESGLOSE_VACIO,
+    sinProveedor: false, sinProveedorMotivo: '', periodo: '', repartir: false, repartoModo: 'porcentaje', reparto: [],
+    vencimientos: [{ fecha: '', importe: null }], motivoCambio: '',
   }
 }
 
 export type CampoGasto = 'fecha' | 'local' | 'cuenta' | 'monto' | 'formaPago' | 'fechaVencimiento' | 'fechaPago' | 'caja'
+  | 'proveedor' | 'comprobante' | 'desglose' | 'periodo' | 'reparto' | 'vencimientos' | 'motivoCambio'
 
 /** `deFudo`: se puede guardar sin cuenta (entra así de Fudo). */
-export function validarGasto(f: FormGasto, esNuevo: boolean, deFudo = false): { campo: CampoGasto; mensaje: string } | null {
+export function validarGasto(
+  f: FormGasto, esNuevo: boolean, deFudo = false,
+  // G3: candado = de una factura o de Fudo (el proveedor no se toca); conPagos = cambiarlo pide motivo.
+  opciones: { candado?: boolean; conPagos?: boolean; pideComprobante?: boolean } = {},
+): { campo: CampoGasto; mensaje: string } | null {
   if (!f.fecha) return { campo: 'fecha', mensaje: 'Elegí la fecha del gasto.' }
   if (!f.local) return { campo: 'local', mensaje: 'Elegí el local al que corresponde el gasto.' }
   if (!f.cuenta && !deFudo) return { campo: 'cuenta', mensaje: 'Elegí la cuenta.' }
   if (f.monto == null || f.monto <= 0) return { campo: 'monto', mensaje: 'Cargá el monto: tiene que ser mayor a $ 0.' }
   if (!f.formaPago) return { campo: 'formaPago', mensaje: 'Elegí la forma de pago.' }
-  if (f.fechaVencimiento && f.fechaVencimiento < f.fecha) {
-    return { campo: 'fechaVencimiento', mensaje: 'El vencimiento no puede ser antes de la fecha del gasto.' }
+  if (!opciones.candado) {
+    if (!f.proveedorId && (esNuevo || f.comprobanteTipo) && !(f.sinProveedor && f.sinProveedorMotivo.trim())) {
+      return { campo: 'proveedor', mensaje: f.sinProveedor ? 'Contá por qué no hay proveedor.' : 'Elegí el proveedor, o marcá «Sin proveedor» y contá por qué.' }
+    }
+  }
+  if (opciones.pideComprobante || f.comprobanteTipo) {
+    if (!f.comprobanteTipo) return { campo: 'comprobante', mensaje: 'Elegí el tipo de comprobante.' }
+    if (['A', 'B', 'C', 'NC'].includes(f.comprobanteTipo) && !f.comprobanteNumero.trim()) {
+      return { campo: 'comprobante', mensaje: 'Falta el número del comprobante.' }
+    }
+    if (f.comprobanteTipo === 'sin_factura' && !f.comprobanteMotivo.trim()) {
+      return { campo: 'comprobante', mensaje: 'Contá por qué no hay factura.' }
+    }
+  }
+  if (f.periodo && !/^\d{4}-(0[1-9]|1[0-2])$/.test(f.periodo)) return { campo: 'periodo', mensaje: 'El período va como AAAA-MM.' }
+  if (f.repartir) {
+    const e = validarReparto(f.reparto, f.repartoModo, f.monto)
+    if (e) return { campo: 'reparto', mensaje: e }
+  }
+  const ev = validarVencimientos(f.vencimientos, f.monto)
+  if (ev) return { campo: 'vencimientos', mensaje: ev }
+  if (f.vencimientos.some(v => v.fecha && v.fecha < f.fecha)) {
+    return { campo: 'vencimientos', mensaje: 'Un vencimiento no puede ser antes de la fecha del gasto.' }
+  }
+  if (!esNuevo && opciones.conPagos && !f.motivoCambio.trim()) {
+    return { campo: 'motivoCambio', mensaje: 'Este gasto ya tiene pagos: contá por qué lo cambiás.' }
   }
   if (esNuevo && f.yaPagado) {
     if (!f.fechaPago) return { campo: 'fechaPago', mensaje: 'Elegí la fecha en que se pagó.' }
@@ -397,7 +505,9 @@ export function validarGasto(f: FormGasto, esNuevo: boolean, deFudo = false): { 
 
 /** Si el formulario difiere de lo guardado (para pedir confirmación al cerrar). */
 export function hayCambios(f: FormGasto, inicial: FormGasto): boolean {
-  return (Object.keys(f) as (keyof FormGasto)[]).some(k => f[k] !== inicial[k])
+  return (Object.keys(f) as (keyof FormGasto)[])
+    .filter(k => k !== 'motivoCambio')
+    .some(k => (typeof f[k] === 'object' ? JSON.stringify(f[k]) !== JSON.stringify(inicial[k]) : f[k] !== inicial[k]))
 }
 
 /** Lo que no se puede tocar de un gasto que salió de una factura. */
@@ -406,12 +516,14 @@ export function bloqueoFactura(g: GastoVista | null): string | null {
   return `Salió de la factura ${g.factura.numero}${g.factura.codigoPedido ? ` (${g.factura.codigoPedido})` : ''}: el monto y el proveedor se corrigen en la factura.`
 }
 
-export function motivoNoEliminar(g: GastoVista): string | null {
+/** G3 (D4): por qué no se puede anular (null = se puede). */
+export function motivoNoAnular(g: GastoVista): string | null {
+  if (g.estado === 'Anulado') return 'Este gasto ya está anulado.'
   if (g.factura) {
-    return `Este gasto salió de la factura ${g.factura.numero}: no se elimina desde acá. Si la factura está mal, anulala desde Compras › Facturas.`
+    return `Este gasto salió de la factura ${g.factura.numero}: no se anula desde acá. Si la factura está mal, anulala desde Compras › Facturas.`
   }
-  if (g.origen === 'fudo') return 'Este gasto viene de Fudo: no se elimina desde acá. Si está mal, se anula en Fudo.'
-  if (g.pagos > 0) return 'Este gasto tiene pagos registrados: anulalos antes de eliminarlo.'
+  if (g.origen === 'fudo') return 'Este gasto viene de Fudo: no se anula desde acá. Si está mal, se anula en Fudo.'
+  if (g.pagos > 0) return 'Este gasto tiene pagos registrados: anulalos antes de anular el gasto.'
   return null
 }
 
