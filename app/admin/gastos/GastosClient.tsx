@@ -77,7 +77,8 @@ function LineaFudo({ fudo, actualizando, onActualizar }: { fudo: EstadoFudo; act
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
       <span className="inline-flex items-center gap-1.5">
         <IconBuildingStore size={15} aria-hidden />
-        {masViejo ? <>Gastos de los locales (Fudo) actualizados {hace(masViejo, ahora)}</> : 'Los gastos de los locales (Fudo) todavía no se trajeron'}
+        {/* «hace N min» se calcula en el servidor y otra vez en el navegador: si cruza de minuto no coincide (React #418). */}
+        {masViejo ? <span>Gastos de los locales (Fudo) actualizados <span suppressHydrationWarning>{hace(masViejo, ahora)}</span></span> : 'Los gastos de los locales (Fudo) todavía no se trajeron'}
       </span>
       {conError.length > 0 && (
         <span className="text-warning" title={conError.map(l => `${l.local}: ${l.ultimoError}`).join('\n')}>

@@ -217,10 +217,10 @@ export default function TablaMaestra({ titulo, descripcion, apiPath, singular, c
         ) : (
           <div className="divide-y divide-surface2">
             {filtrados.map(item => (
-              // En el celular, si el nombre y su resumen (CUIT, condición) no entran junto a los botones,
-              // el texto toma el renglón entero y los botones bajan a la derecha. Desde sm, una línea con «…».
-              <div key={item.id} className={`px-4 py-3 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 ${!item.activo ? 'opacity-50' : ''}`}>
-                <span className="min-w-0 flex-auto text-sm text-text break-words sm:flex-1 sm:truncate">
+              // Si el nombre y su resumen (CUIT, condición) no entran junto a los botones, el texto toma el
+              // renglón entero y los botones bajan a la derecha; si entran, todo en una línea. Nunca se corta.
+              <div key={item.id} className={`px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2 ${!item.activo ? 'opacity-50' : ''}`}>
+                <span className="min-w-0 flex-auto text-sm text-text break-words">
                   {item.nombre}
                   {resumenFila?.(item)}
                 </span>
