@@ -13,7 +13,7 @@ import DataTable, { type Columna } from '@/components/ui/DataTable'
 import DatePicker from '@/components/ui/DatePicker'
 import InputNumero from '@/components/ui/InputNumero'
 import CampoImporte from '@/components/ui/CampoImporte'
-import SelectBuscador, { type OpcionSelect } from '@/components/ui/SelectBuscador'
+import { CampoProveedor } from '../CamposCarga'
 import { ChipGroup } from '@/components/ui/Chip'
 import { Puntos } from '@/components/ui/Cargando'
 import { Field, controlClass } from '@/components/ui/Field'
@@ -22,7 +22,7 @@ import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
 import type { CuentaPlan } from '@/lib/gastos/plan'
 import {
   formRecurrenteInicial, textoDia, validarRecurrente,
-  type CampoRecurrente, type FormRecurrente, type RecurrenteFila,
+  type CampoRecurrente, type FormRecurrente, type ProveedorGasto, type RecurrenteFila,
 } from '@/lib/gastos/modelo'
 import { activarRecurrente, eliminarRecurrente, guardarRecurrente } from '../acciones'
 import CampoCuenta from '../CampoCuenta'
@@ -30,7 +30,7 @@ import CampoCuenta from '../CampoCuenta'
 const botonPrimario = 'presionable min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-black hover:opacity-90 disabled:opacity-50'
 const botonSecundario = 'presionable min-h-11 inline-flex items-center justify-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2 disabled:opacity-50'
 
-type Proveedor = { id: string; nombre: string; estado: string }
+type Proveedor = ProveedorGasto
 
 function FormRecurrente({
   plantilla, hoy, proveedores, formasPago, locales, cuentas, onListo, onCancelar,
@@ -58,12 +58,14 @@ function FormRecurrente({
     setForm(f => ({ ...f, ...parcial }))
   }
 
-  const opcionesProveedor: OpcionSelect[] = [
-    { value: '', label: 'Sin proveedor' },
-    ...proveedores
-      .filter(p => p.estado === 'activo' || p.id === plantilla?.proveedor_id)
-      .map(p => ({ value: p.id, label: p.estado === 'activo' ? p.nombre : `${p.nombre} (archivado)` })),
-  ]
+  // G3: proveedor obligatorio, con alta rápida. Elegirlo propone su cuenta.
+  const [nuevos, setNuevos] = useState<Proveedor[]>([])
+  const lista = [...proveedores, ...nuevos.filter(n => !proveedores.some(p => p.id === n.id))]
+  function elegirProveedor(p: Proveedor | null) {
+    if (p && !lista.some(x => x.id === p.id)) setNuevos(prev => [...prev, p])
+    const anterior = lista.find(x => x.id === form.proveedorId)
+    cambiar({ proveedorId: p?.id ?? '', cuenta: p?.cuenta && (!form.cuenta || form.cuenta === anterior?.cuenta) ? p.cuenta : form.cuenta })
+  }
 
   function guardar() {
     setIntento(true)
@@ -145,9 +147,24 @@ function FormRecurrente({
             {form.local && !locales.includes(form.local) && <option value={form.local}>{form.local}</option>}
           </select>
         </Field>
-        <Field label="Proveedor">
-          <SelectBuscador value={form.proveedorId} onChange={proveedorId => cambiar({ proveedorId })} opciones={opcionesProveedor} placeholderVacio="Sin proveedor" />
-        </Field>
+        <div className="sm:col-span-2">
+          <Field label="Proveedor" obligatorio>
+            <CampoProveedor
+              proveedores={lista}
+              value={form.proveedorId}
+              proveedorActual={plantilla?.proveedor_id ?? ''}
+              onElegir={elegirProveedor}
+              sinProveedor={false}
+              motivo=""
+              onSinProveedor={() => {}}
+              onMotivo={() => {}}
+              cuentas={cuentas}
+              invalido={marca('proveedorId') !== ''}
+              disabled={isPending}
+              permitirSinProveedor={false}
+            />
+          </Field>
+        </div>
         <div className="sm:col-span-2">
           <Field label="Cuenta" obligatorio>
             <CampoCuenta

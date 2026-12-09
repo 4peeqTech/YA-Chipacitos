@@ -18,7 +18,7 @@ export default async function RecurrentesPage() {
   const [{ data: plantillas, error }, { data: proveedores }, catalogos, locales, cuentas] = await Promise.all([
     // La vista pide es_admin(): otro rol recibe una lista vacía.
     supabase.from('v_gastos_recurrentes').select('*').order('activo', { ascending: false }).order('nombre'),
-    supabase.from('proveedores').select('id, nombre, estado').order('nombre'),
+    supabase.from('proveedores').select('id, nombre, estado, cuenta, plazo_dias, plazos_cuotas').order('nombre'),
     consultarCatalogosPago(supabase),
     consultarLocales(supabase),
     consultarCuentasGastos(supabase),

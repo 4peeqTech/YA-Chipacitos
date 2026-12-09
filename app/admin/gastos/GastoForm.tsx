@@ -9,7 +9,6 @@ import Link from 'next/link'
 import LinkEntidad from '@/components/ui/LinkEntidad'
 import DatePicker from '@/components/ui/DatePicker'
 import CampoImporte from '@/components/ui/CampoImporte'
-import SelectBuscador, { type OpcionSelect } from '@/components/ui/SelectBuscador'
 import EstadoBadge from '@/components/ui/EstadoBadge'
 import { ChipGroup } from '@/components/ui/Chip'
 import { Puntos } from '@/components/ui/Cargando'
@@ -20,13 +19,15 @@ import { hoyISO } from '@/lib/fechas'
 import { mensajeError } from '@/lib/errores'
 import type { CuentaPlan } from '@/lib/gastos/plan'
 import {
-  armarPagos, bloqueoFactura, formInicial, hayCambios, motivoNoEliminar, validarGasto,
-  type AdjuntoFila, type CampoGasto, type FormGasto, type GastoVista, type PagoVista,
+  armarPagos, bloqueoFactura, formInicial, hayCambios, motivoNoAnular, validarGasto,
+  type AdjuntoFila, type CampoGasto, type FormGasto, type GastoVista, type PagoVista, type ProveedorGasto,
 } from '@/lib/gastos/modelo'
+import { ajustarAlMonto, conDesglose, repartoParaGuardar, vencimientosPorPlazo } from '@/lib/gastos/carga'
 import {
-  agregarAdjuntoGasto, anularPagoGasto, detalleGasto, eliminarGasto, guardarGasto, quitarAdjuntoGasto,
-  registrarPagoGasto,
+  agregarAdjuntoGasto, anularGasto, anularPagoGasto, detalleGasto, guardarGasto, posiblesDuplicados, quitarAdjuntoGasto,
+  registrarPagoGasto, type PosibleDuplicado,
 } from './acciones'
+import { CampoPeriodo, CampoProveedor, SeccionComprobante, SeccionReparto, SeccionVencimientos } from './CamposCarga'
 import { MAX_MB_ARCHIVO, TIPOS_ARCHIVO, abrirArchivoGasto, borrarArchivoGasto, subirArchivoGasto } from './archivos'
 import PagoModal, { type DatosPago } from './PagoModal'
 import CampoCuenta from './CampoCuenta'
@@ -238,7 +239,7 @@ export default function GastoForm({
   /** Las cuentas del plan que se eligen en Gastos. */
   cuentas: CuentaPlan[]
   /** Todos, con su estado: el form ofrece los activos y muestra el archivado actual. */
-  proveedores: { id: string; nombre: string; estado: string }[]
+  proveedores: ProveedorGasto[]
   cajas: string[]
   formasPago: string[]
   /** Activos (locales_config); el del gasto se muestra aunque esté inactivo. */
@@ -263,6 +264,12 @@ export default function GastoForm({
   const [errorDetalle, setErrorDetalle] = useState<string | null>(null)
   const [enEspera, setEnEspera] = useState<File[]>([])
   const [comprobanteAlta, setComprobanteAlta] = useState<File | null>(null)
+  // G3: proveedores dados de alta desde acá, posible repetido y anulación con motivo.
+  const [nuevos, setNuevos] = useState<ProveedorGasto[]>([])
+  const listaProveedores = useMemo(() => [...proveedores, ...nuevos.filter(n => !proveedores.some(p => p.id === n.id))], [proveedores, nuevos])
+  const [duplicados, setDuplicados] = useState<PosibleDuplicado[] | null>(null)
+  const [anulando, setAnulando] = useState(false)
+  const [motivoAnular, setMotivoAnular] = useState('')
   const ocupado = isPending || subiendo
 
   const esNuevo = gasto == null
@@ -270,7 +277,8 @@ export default function GastoForm({
   const bloqueo = bloqueoFactura(gasto)
   // Un gasto de Fudo: monto, fecha, local y proveedor los manda Fudo.
   const candado = bloqueo != null || deFudo
-  const problema = validarGasto(form, esNuevo, deFudo)
+  const conPagos = (gasto?.pagos ?? 0) > 0
+  const problema = validarGasto(form, esNuevo, deFudo, { candado, conPagos, pideComprobante: esNuevo })
   const marca = (c: CampoGasto) => (intento && problema?.campo === c ? 'border-brand-red' : '')
   const conCambios = hayCambios(form, inicial)
   // Guardar (aunque sea sin cambios) confirma el monto de uno que se repite.
@@ -294,6 +302,10 @@ export default function GastoForm({
   useEffect(() => { void cargarDetalle() }, [cargarDetalle, gasto?.pagado, gasto?.pagos, gasto?.adjuntos])
 
   function cambiar(parcial: Partial<FormGasto>) {
+    if (parcial.monto !== undefined && parcial.vencimientos === undefined) {
+      parcial = { ...parcial, vencimientos: ajustarAlMonto(form.vencimientos, parcial.monto) }
+    }
+    setDuplicados(null)
     const nuevo = { ...form, ...parcial }
     setForm(nuevo)
     // Fuera del actualizador: avisar al padre durante el render es un error de React.
@@ -348,10 +360,31 @@ export default function GastoForm({
     })
   }
 
-  function guardar() {
+  /** Elegir un proveedor propone su cuenta y, en un gasto nuevo, los vencimientos de su plazo. */
+  function elegirProveedor(p: ProveedorGasto | null) {
+    if (p && !listaProveedores.some(x => x.id === p.id)) setNuevos(prev => [...prev, p])
+    const anterior = listaProveedores.find(x => x.id === form.proveedorId)
+    const cuenta = p?.cuenta && (!form.cuenta || form.cuenta === anterior?.cuenta) ? p.cuenta : form.cuenta
+    cambiar({
+      proveedorId: p?.id ?? '',
+      cuenta,
+      ...(esNuevo && p ? { vencimientos: vencimientosPorPlazo(form.fecha, form.monto, p.plazo_dias, p.plazos_cuotas) } : {}),
+    })
+  }
+
+  function guardar(forzar = false) {
     setIntento(true)
     if (problema) { toast.error(problema.mensaje); return }
     startTransition(async () => {
+      // D2: antes de guardar, ¿hay otro igual del mismo proveedor? Solo avisa.
+      if (!forzar && form.proveedorId && form.monto && (esNuevo || hayCambios(form, inicial))) {
+        const d = await posiblesDuplicados({
+          proveedorId: form.proveedorId, numero: form.comprobanteNumero.trim() || null, monto: form.monto,
+          fecha: form.fecha, excluir: gasto?.id ?? null,
+        })
+        if (d.ok && d.data.length > 0) { setDuplicados(d.data); return }
+      }
+      setDuplicados(null)
       // El comprobante del pago de un alta ya pagada se sube antes de guardar.
       let comprobanteUrl: string | null = null
       if (esNuevo && form.yaPagado && comprobanteAlta) {
@@ -371,8 +404,22 @@ export default function GastoForm({
         monto: form.monto ?? 0,
         formaPago: form.formaPago,
         observaciones: form.observaciones.trim() || null,
-        fechaVencimiento: form.fechaVencimiento || null,
+        fechaVencimiento: form.vencimientos[0]?.fecha || null,
         pago: esNuevo && form.yaPagado ? { fechaPago: form.fechaPago, caja: form.caja, comprobanteUrl } : null,
+        comprobante: candado || !form.comprobanteTipo ? null : {
+          tipo: form.comprobanteTipo,
+          numero: form.comprobanteNumero.trim() || null,
+          motivo: form.comprobanteTipo === 'sin_factura' ? form.comprobanteMotivo.trim() || null : null,
+          ...(conDesglose(form.comprobanteTipo) && form.desglose.neto != null
+            ? { neto: form.desglose.neto, iva_21: form.desglose.iva21, iva_10_5: form.desglose.iva105, iva_27: form.desglose.iva27,
+                percep_iva: form.desglose.percepIva, percep_iibb: form.desglose.percepIibb, otros: form.desglose.otros }
+            : { neto: null, iva_21: null, iva_10_5: null, iva_27: null, percep_iva: null, percep_iibb: null, otros: null }),
+        },
+        sinProveedorMotivo: form.proveedorId || !form.sinProveedor ? null : form.sinProveedorMotivo.trim(),
+        periodo: form.periodo || null,
+        reparto: repartoParaGuardar(form.repartir, form.reparto, form.repartoModo),
+        vencimientos: form.vencimientos.map(v => ({ fecha: v.fecha || null, importe: v.importe ?? 0 })),
+        motivo: conPagos ? form.motivoCambio.trim() : null,
       })
       if (!r.ok) {
         if (comprobanteUrl) void borrarArchivoGasto(comprobanteUrl)
@@ -409,37 +456,31 @@ export default function GastoForm({
     })
   }
 
-  function eliminar() {
+  /** D4: un gasto no se borra; se anula con motivo y queda en el historial. */
+  function anular() {
     if (!gasto) return
-    const motivo = motivoNoEliminar(gasto)
+    const motivo = motivoNoAnular(gasto)
     if (motivo) { toast.error(motivo); return }
-    confirmar({
-      titulo: 'Eliminar gasto',
-      mensaje: gasto.recurrente
-        ? `El gasto de ${formatearMonedaExacta(gasto.monto)} de este mes queda anulado: no suma y no se vuelve a generar. Los meses que vienen siguen.`
-        : `Se borra el gasto de ${formatearMonedaExacta(gasto.monto)} (${gasto.local}, ${formatearFecha(gasto.fecha)}). No se puede deshacer.`,
-      textoConfirmar: 'Eliminar',
-      peligroso: true,
-      onConfirmar: () => startTransition(async () => {
-        const r = await eliminarGasto(gasto.id)
-        if (!r.ok) { toast.error(r.error); return }
-        toast.success('Gasto eliminado')
-        onListo()
-      }),
+    if (!motivoAnular.trim()) { toast.error('Contá por qué se anula el gasto.'); return }
+    startTransition(async () => {
+      const r = await anularGasto(gasto.id, motivoAnular)
+      if (!r.ok) { toast.error(r.error); return }
+      toast.success('Gasto anulado: quedó en el historial')
+      onListo()
     })
   }
 
-  // B3 (E19): solo activos, más el del gasto si se archivó (si no, se vería "Sin proveedor").
-  const opcionesProveedor: OpcionSelect[] = [
-    { value: '', label: 'Sin proveedor' },
-    ...proveedores
-      .filter(p => p.estado === 'activo' || p.id === inicial.proveedorId)
-      .map(p => ({ value: p.id, label: p.estado === 'activo' ? p.nombre : `${p.nombre} (archivado)` })),
-  ]
-  const sePuedeEliminar = gasto != null && motivoNoEliminar(gasto) == null
+  const sePuedeAnular = gasto != null && motivoNoAnular(gasto) == null
+  const unidades = locales
 
   return (
     <div className="space-y-5">
+      {gasto?.anulado && (
+        <p role="status" className="rounded-xl bg-danger-bg px-3 py-2 text-sm text-text">
+          <strong>Anulado</strong> el {formatearFechaHora(gasto.anulado.en)}{gasto.anulado.por ? ` por ${gasto.anulado.por}` : ''}.
+          {gasto.anulado.motivo && <> Motivo: {gasto.anulado.motivo}</>}
+        </p>
+      )}
       {gasto && (
         <SeccionPagos
           gasto={gasto}
@@ -559,15 +600,29 @@ export default function GastoForm({
           </select>
           )}
         </Field>
-        <Field label="Proveedor">
-          {candado ? (
-            <p className="flex min-h-11 items-center gap-2 text-sm text-text">
-              {gasto?.proveedor ?? gasto?.fudo?.proveedor ?? 'Sin proveedor'} <IconLock size={14} className="text-muted" aria-label={deFudo ? 'Lo manda Fudo' : 'Sale de la factura'} />
-            </p>
-          ) : (
-            <SelectBuscador value={form.proveedorId} onChange={proveedorId => cambiar({ proveedorId })} opciones={opcionesProveedor} placeholderVacio="Sin proveedor" />
-          )}
-        </Field>
+        <div className="sm:col-span-2">
+          <Field label="Proveedor" obligatorio={!candado}>
+            {candado ? (
+              <p className="flex min-h-11 items-center gap-2 text-sm text-text">
+                {gasto?.proveedor ?? gasto?.fudo?.proveedor ?? 'Sin proveedor'} <IconLock size={14} className="text-muted" aria-label={deFudo ? 'Lo manda Fudo' : 'Sale de la factura'} />
+              </p>
+            ) : (
+              <CampoProveedor
+                proveedores={listaProveedores}
+                value={form.proveedorId}
+                proveedorActual={inicial.proveedorId}
+                onElegir={elegirProveedor}
+                sinProveedor={form.sinProveedor}
+                motivo={form.sinProveedorMotivo}
+                onSinProveedor={v => cambiar({ sinProveedor: v, ...(v ? { proveedorId: '' } : {}) })}
+                onMotivo={sinProveedorMotivo => cambiar({ sinProveedorMotivo })}
+                cuentas={cuentas}
+                invalido={marca('proveedor') !== ''}
+                disabled={ocupado}
+              />
+            )}
+          </Field>
+        </div>
         <div className="sm:col-span-2">
           <Field label="Cuenta" obligatorio={!deFudo}>
             <CampoCuenta
@@ -583,18 +638,36 @@ export default function GastoForm({
             />
           </Field>
         </div>
-        <Field label="Vence" ayuda="Opcional. Si vence, Pendientes lo marca cuando pasa la fecha.">
-          <DatePicker
-            ariaLabel="Fecha de vencimiento del gasto"
-            value={form.fechaVencimiento}
-            min={form.fecha || undefined}
-            limpiable
-            placeholder="Sin vencimiento"
-            onChange={fechaVencimiento => cambiar({ fechaVencimiento })}
-            className={`${controlClass} min-h-11 ${marca('fechaVencimiento')}`}
-          />
-        </Field>
+        <CampoPeriodo periodo={form.periodo} fecha={form.fecha} onCambio={periodo => cambiar({ periodo })} invalido={marca('periodo') !== ''} />
+        <div className="sm:col-span-2">
+          <SeccionVencimientos vencimientos={form.vencimientos} fecha={form.fecha} monto={form.monto}
+            onCambio={vencimientos => cambiar({ vencimientos })} invalido={marca('vencimientos') !== ''} />
+        </div>
       </div>
+
+      {!candado && (
+        <SeccionComprobante
+          tipo={form.comprobanteTipo}
+          numero={form.comprobanteNumero}
+          motivo={form.comprobanteMotivo}
+          desglose={form.desglose}
+          monto={form.monto}
+          onCambio={c => cambiar(c)}
+          invalido={marca('comprobante') !== ''}
+          desgloseInvalido={marca('desglose') !== ''}
+        />
+      )}
+
+      <SeccionReparto
+        repartir={form.repartir}
+        modo={form.repartoModo}
+        lineas={form.reparto}
+        monto={form.monto}
+        local={form.local}
+        unidades={unidades}
+        onCambio={c => cambiar(c)}
+        invalido={marca('reparto') !== ''}
+      />
 
       {bloqueo && <p className="-mt-2 text-xs text-muted">{bloqueo}</p>}
 
@@ -702,34 +775,61 @@ export default function GastoForm({
         <p className="text-xs text-muted">Lo cargó {gasto.creadoPor}.</p>
       )}
 
-      {/* En el celular, Eliminar va al final del contenido y no en el pie fijo, lejos de Guardar. */}
-      {sePuedeEliminar && (
-        <button
-          type="button"
-          onClick={eliminar}
-          disabled={ocupado}
-          className="presionable min-h-11 inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-semibold text-text hover:bg-danger-bg disabled:opacity-50 sm:hidden"
-        >
-          <IconTrash size={15} className="text-brand-red" aria-hidden /> Eliminar gasto
-        </button>
+      {!esNuevo && conPagos && (
+        <Field label="Motivo del cambio" obligatorio ayuda="Este gasto ya tiene pagos: lo que cambies queda en el historial con este motivo.">
+          <input aria-label="Motivo del cambio" value={form.motivoCambio} onChange={e => cambiar({ motivoCambio: e.target.value })}
+            maxLength={300} className={`${controlClass} min-h-11 ${marca('motivoCambio')}`} />
+        </Field>
+      )}
+
+      {duplicados && duplicados.length > 0 && (
+        <div role="alert" className="space-y-2 rounded-xl border border-warning bg-warning-bg px-3 py-3 text-sm text-text">
+          <p className="flex items-center gap-2 font-semibold text-warning"><IconAlertTriangle size={16} aria-hidden /> Puede estar repetido</p>
+          <ul className="space-y-1 text-xs">
+            {duplicados.map(d => (
+              <li key={d.id}>
+                {d.motivo === 'numero' ? `Mismo número ${d.comprobante_numero ?? ''}` : 'Mismo importe a menos de 7 días'}:
+                {' '}{formatearMonedaExacta(Number(d.monto))} · {d.local} · {formatearFecha(d.fecha)}
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => guardar(true)} disabled={ocupado} className={botonSecundario}>Guardar igual</button>
+            <button type="button" onClick={() => setDuplicados(null)} disabled={ocupado} className={botonTexto}>Revisar</button>
+          </div>
+        </div>
+      )}
+
+      {/* Anular va al final del contenido y no en el pie fijo, lejos de Guardar. */}
+      {sePuedeAnular && (
+        anulando ? (
+          <div className="space-y-2 rounded-xl border border-border p-3">
+            <Field label="Por qué se anula" obligatorio ayuda="El gasto deja de sumar, pero queda en el historial con este motivo.">
+              <input aria-label="Motivo de la anulación" value={motivoAnular} onChange={e => setMotivoAnular(e.target.value)} maxLength={300}
+                className={`${controlClass} min-h-11`} autoFocus />
+            </Field>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={anular} disabled={ocupado || !motivoAnular.trim()}
+                className="presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl bg-brand-red px-4 text-sm font-semibold text-white disabled:opacity-50">
+                <IconCircleX size={15} aria-hidden /> Anular gasto
+              </button>
+              <button type="button" onClick={() => { setAnulando(false); setMotivoAnular('') }} disabled={ocupado} className={botonTexto}>Cancelar</button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setAnulando(true)} disabled={ocupado}
+            className="presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl px-4 text-sm font-semibold text-text hover:bg-danger-bg disabled:opacity-50">
+            <IconCircleX size={15} className="text-brand-red" aria-hidden /> Anular gasto
+          </button>
+        )
       )}
 
       <div className="sticky bottom-0 -mx-4 border-t border-border bg-surface px-4 py-3 sm:static sm:mx-0 sm:flex sm:items-center sm:bg-transparent sm:px-0 sm:pb-0">
-        {sePuedeEliminar && (
-          <button
-            type="button"
-            onClick={eliminar}
-            disabled={ocupado}
-            className="presionable hidden min-h-11 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-semibold text-text hover:bg-danger-bg disabled:opacity-50 sm:mr-auto sm:inline-flex"
-          >
-            <IconTrash size={15} className="text-brand-red" aria-hidden /> Eliminar gasto
-          </button>
-        )}
         <div className="grid grid-cols-2 gap-2 sm:ml-auto sm:flex">
           <button type="button" onClick={onCancelar} disabled={ocupado} className={botonSecundario}>
             {esNuevo || conCambios ? 'Cancelar' : 'Cerrar'}
           </button>
-          <button type="button" onClick={guardar} disabled={ocupado || (!esNuevo && !conCambios && !porConfirmar)} className={botonPrimario}>
+          <button type="button" onClick={() => guardar()} disabled={ocupado || (!esNuevo && !conCambios && !porConfirmar)} className={botonPrimario}>
             {ocupado ? <Puntos /> : esNuevo || porConfirmar ? <IconCircleCheck size={16} aria-hidden /> : <IconDeviceFloppy size={16} aria-hidden />}
             {esNuevo ? 'Guardar gasto' : porConfirmar && !conCambios ? 'Confirmar monto' : 'Guardar cambios'}
           </button>

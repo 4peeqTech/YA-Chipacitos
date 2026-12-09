@@ -35,6 +35,28 @@ const GuardarGasto = z.object({
   fechaVencimiento: z.iso.date().nullable(),
   /** Solo en el alta: el gasto se carga ya pagado. */
   pago: Pago.omit({ formaPago: true }).nullable(),
+  // G3. null = no se toca (gastos viejos, de Fudo o de facturas que no muestran el bloque).
+  comprobante: z.object({
+    tipo: z.enum(['A', 'B', 'C', 'NC', 'ticket', 'sin_factura']),
+    numero: z.string().trim().max(30).nullable(),
+    motivo: z.string().trim().max(300).nullable(),
+    neto: z.number().nullable(),
+    iva_21: z.number().nullable(),
+    iva_10_5: z.number().nullable(),
+    iva_27: z.number().nullable(),
+    percep_iva: z.number().nullable(),
+    percep_iibb: z.number().nullable(),
+    otros: z.number().nullable(),
+  }).nullable().optional(),
+  sinProveedorMotivo: z.string().trim().max(300).nullable().optional(),
+  /** AAAA-MM; null = el mes de la fecha. */
+  periodo: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).nullable().optional(),
+  /** null = no se toca; [] = todo al local. */
+  reparto: z.array(z.object({ unidad: Texto, porcentaje: z.number().positive().nullable(), importe: z.number().positive().nullable() })).nullable().optional(),
+  /** null = los del plazo del proveedor (alta) o no se tocan (edición). */
+  vencimientos: z.array(z.object({ fecha: z.iso.date().nullable(), importe: z.number().positive() })).nullable().optional(),
+  /** Obligatorio si el gasto ya tiene pagos. */
+  motivo: z.string().trim().max(300).nullable().optional(),
 })
 
 export async function guardarGasto(entrada: z.input<typeof GuardarGasto>): Promise<Resultado<string>> {
@@ -56,6 +78,12 @@ export async function guardarGasto(entrada: z.input<typeof GuardarGasto>): Promi
         fecha_pago: d.pago.fechaPago, caja: d.pago.caja, comprobante_url: d.pago.comprobanteUrl,
       },
       p_fecha_vencimiento: d.fechaVencimiento ?? undefined,
+      p_comprobante: d.comprobante ?? undefined,
+      p_sin_proveedor_motivo: d.sinProveedorMotivo || undefined,
+      p_periodo: d.periodo ?? undefined,
+      p_reparto: d.reparto == null ? undefined : d.reparto.map(r => (r.porcentaje != null ? { unidad: r.unidad, porcentaje: r.porcentaje } : { unidad: r.unidad, importe: r.importe })),
+      p_vencimientos: d.vencimientos ?? undefined,
+      p_motivo: d.motivo || undefined,
     })
     refresh()
     if (error) return fallo(error, 'No se pudo guardar el gasto.')
@@ -190,16 +218,56 @@ export async function masPendientes(entrada: z.input<typeof MasPendientes>): Pro
   }
 }
 
-export async function eliminarGasto(id: string): Promise<Resultado<null>> {
+/** G3 (D4): un gasto no se borra, se anula con motivo y queda en el historial. */
+export async function anularGasto(id: string, motivo: string): Promise<Resultado<null>> {
   if (!z.uuid().safeParse(id).success) return fallo(null, 'No encontramos el gasto. Recargá la página.')
+  if (!motivo.trim()) return fallo(null, 'Contá por qué se anula el gasto.')
   try {
     const supabase = await createClientTipado()
-    const { error } = await supabase.rpc('gastos_eliminar', { p_id: id })
+    const { error } = await supabase.rpc('gastos_anular', { p_id: id, p_motivo: motivo.trim() })
     refresh()
-    if (error) return fallo(error, 'No se pudo eliminar el gasto.')
+    if (error) return fallo(error, 'No se pudo anular el gasto.')
     return ok(null)
   } catch (e) {
-    return fallo(e, 'No se pudo eliminar el gasto.')
+    return fallo(e, 'No se pudo anular el gasto.')
+  }
+}
+
+export interface PosibleDuplicado { id: string; fecha: string; monto: number; comprobante_numero: string | null; local: string; motivo: 'numero' | 'importe' }
+
+/** D2: mismo proveedor y número, o mismo proveedor e importe a menos de 7 días. Solo avisa. */
+export async function posiblesDuplicados(entrada: { proveedorId: string; numero: string | null; monto: number; fecha: string; excluir: string | null }): Promise<Resultado<PosibleDuplicado[]>> {
+  if (!z.uuid().safeParse(entrada.proveedorId).success) return ok([])
+  try {
+    const supabase = await createClientTipado()
+    const { data, error } = await supabase.rpc('gastos_posibles_duplicados', {
+      p_proveedor_id: entrada.proveedorId,
+      p_numero: entrada.numero ?? undefined,
+      p_monto: entrada.monto,
+      p_fecha: entrada.fecha,
+      p_excluir: entrada.excluir ?? undefined,
+    })
+    if (error) return fallo(error, 'No se pudo revisar si está repetido.')
+    return ok((data ?? []) as PosibleDuplicado[])
+  } catch (e) {
+    return fallo(e, 'No se pudo revisar si está repetido.')
+  }
+}
+
+/** B1: alta rápida de proveedor desde el formulario. Queda «a revisar». */
+export async function altaRapidaProveedor(entrada: { nombre: string; cuit: string; cuenta: string | null }): Promise<Resultado<{ id: string; nombre: string; cuenta: string | null }>> {
+  const nombre = entrada.nombre.trim()
+  if (!nombre) return fallo(null, 'Falta el nombre del proveedor.')
+  try {
+    const supabase = await createClientTipado()
+    const { data, error } = await supabase.rpc('proveedores_alta_rapida', {
+      p_nombre: nombre, p_cuit: entrada.cuit, p_cuenta: entrada.cuenta ?? undefined,
+    })
+    if (error) return fallo(error, 'No se pudo dar de alta el proveedor.')
+    refresh()
+    return ok({ id: data as string, nombre, cuenta: entrada.cuenta })
+  } catch (e) {
+    return fallo(e, 'No se pudo dar de alta el proveedor.')
   }
 }
 

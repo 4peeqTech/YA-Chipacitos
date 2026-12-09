@@ -27,7 +27,7 @@ import { useAlCambiarParam, useQuitarParams } from '@/components/ui/useParamDeep
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
 import {
   POR_PAGINA, armarGastos, hayFiltros, mesDe, paramsDeFiltros,
-  type FiltroEstadoGasto, type FiltrosLista, type GastoFila, type GastoVista, type OrigenGasto, type ResumenGastos,
+  type FiltroEstadoGasto, type FiltrosLista, type GastoFila, type GastoVista, type OrigenGasto, type ProveedorGasto, type ResumenGastos,
 } from '@/lib/gastos/modelo'
 import type { CuentaPlan } from '@/lib/gastos/plan'
 import { useActualizarFudo } from './useActualizarFudo'
@@ -156,7 +156,7 @@ export default function GastosClient({
   filtros: FiltrosLista
   hoy: string
   error: boolean
-  proveedores: { id: string; nombre: string; estado: string }[]
+  proveedores: ProveedorGasto[]
   cajas: string[]
   formasPago: string[]
   /** Los locales activos para cargar un gasto (locales_config). */
@@ -282,7 +282,10 @@ export default function GastosClient({
       alinear: 'right',
       render: g => (
         <span className="inline-flex flex-col items-end gap-0.5">
-          <span className="whitespace-nowrap font-semibold tabular-nums text-text">{formatearMonedaExacta(g.monto)}</span>
+          <span className={`whitespace-nowrap font-semibold tabular-nums ${g.signo < 0 ? 'text-success' : 'text-text'} ${g.estado === 'Anulado' ? 'line-through opacity-60' : ''}`}>
+            {formatearMonedaExacta(g.signo * g.monto)}
+          </span>
+          {g.comprobante?.numero && <span className="whitespace-nowrap text-2xs text-muted">{g.comprobante.tipo === 'NC' ? 'NC' : g.comprobante.tipo === 'ticket' ? 'Ticket' : `Fact. ${g.comprobante.tipo}`} {g.comprobante.numero}</span>}
           {g.recurrente?.aConfirmar && <span className="whitespace-nowrap text-2xs font-semibold text-warning">monto a confirmar</span>}
           {/* En el celular el estado va debajo del monto. */}
           <span className="md:hidden"><EstadoBadge dominio="gastos" estado={g.estado} /></span>

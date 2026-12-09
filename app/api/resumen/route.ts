@@ -13,18 +13,24 @@ export async function GET(req: NextRequest) {
 
   const supabase = await createClient()
 
-  let gastosQ = supabase
-    .from('gastos')
-    .select('local, categoria, monto, fecha, plan_cuentas(uso_gastos)')
-    .not('local', 'is', null)
-    // Un gasto de Fudo cancelado allá queda Anulado: no es plata gastada.
-    .neq('estado', 'Anulado')
-
-  if (desde) gastosQ = gastosQ.gte('fecha', desde)
-  if (hasta) gastosQ = gastosQ.lte('fecha', hasta)
+  // G3: el gasto de cada unidad es su costo (sin IVA si es RI, repartido entre
+  // unidades, la NC resta). La vista ya deja afuera los anulados. De a 1000 filas:
+  // un mes puede tener más.
+  async function gastosDelPeriodo() {
+    const filas: { unidad: string | null; categoria: string | null; uso_gastos: string | null; costo: number | null }[] = []
+    for (let desdeFila = 0; ; desdeFila += 1000) {
+      let q = supabase.from('v_gastos_costo_unidad').select('unidad, categoria, uso_gastos, costo').order('gasto_id')
+      if (desde) q = q.gte('fecha', desde)
+      if (hasta) q = q.lte('fecha', hasta)
+      const { data, error } = await q.range(desdeFila, desdeFila + 999)
+      if (error) return { data: null, error }
+      filas.push(...(data ?? []))
+      if ((data ?? []).length < 1000) return { data: filas, error: null }
+    }
+  }
 
   const [{ data: gastos, error: e1 }, { data: locales, error: e2 }] = await Promise.all([
-    gastosQ,
+    gastosDelPeriodo(),
     supabase.from('locales_config').select('sucursal, tiene_fudo, orden').eq('activo', true).order('orden'),
   ])
 
@@ -35,12 +41,11 @@ export async function GET(req: NextRequest) {
   const gastosPorLocal: Record<string, Record<string, number>> = {}
   for (const g of gastos ?? []) {
     // Lo que no es gasto (retiros, bienes de uso, capital de préstamos) no va al Resumen.
-    const plan = [g.plan_cuentas].flat()[0] as { uso_gastos: string | null } | null | undefined
-    if (plan?.uso_gastos === 'otro_pago') continue
-    const local = g.local as string
-    const cat = (g.categoria as string) || 'Sin clasificar'
+    if (g.uso_gastos === 'otro_pago' || !g.unidad) continue
+    const local = g.unidad
+    const cat = g.categoria || 'Sin clasificar'
     if (!gastosPorLocal[local]) gastosPorLocal[local] = {}
-    gastosPorLocal[local][cat] = (gastosPorLocal[local][cat] ?? 0) + Number(g.monto ?? 0)
+    gastosPorLocal[local][cat] = Math.round(((gastosPorLocal[local][cat] ?? 0) + Number(g.costo ?? 0)) * 100) / 100
   }
 
   // Todos los locales activos (en su orden) y los que tengan gastos aunque ya no estén.

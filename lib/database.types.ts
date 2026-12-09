@@ -7021,6 +7021,25 @@ export type Database = {
           ultimo_pago_forma: string | null
           uso_gastos: string | null
           vencido: boolean | null
+          anulado_en: string | null
+          anulado_motivo: string | null
+          anulado_por_nombre: string | null
+          comprobante_motivo: string | null
+          comprobante_numero: string | null
+          comprobante_tipo: string | null
+          costo: number | null
+          en_espera: boolean | null
+          iva_10_5: number | null
+          iva_21: number | null
+          iva_27: number | null
+          neto: number | null
+          otros_impuestos: number | null
+          percep_iibb: number | null
+          percep_iva: number | null
+          reparto: Json | null
+          signo: number | null
+          sin_proveedor_motivo: string | null
+          vencimientos: Json | null
         }
         Relationships: [
           {
@@ -7059,6 +7078,19 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      v_gastos_costo_unidad: {
+        Row: {
+          categoria: string | null
+          costo: number | null
+          cuenta: string | null
+          fecha: string | null
+          gasto_id: string | null
+          periodo: string | null
+          unidad: string | null
+          uso_gastos: string | null
+        }
+        Relationships: []
       }
       v_gastos_pagos: {
         Row: {
@@ -7861,7 +7893,10 @@ export type Database = {
         Args: { p_motivo?: string; p_pago_id?: string }
         Returns: undefined
       }
-      gastos_eliminar: { Args: { p_id?: string }; Returns: undefined }
+      gastos_anular: {
+        Args: { p_id?: string; p_motivo?: string }
+        Returns: undefined
+      }
       gastos_fudo_aplicar: {
         Args: {
           p_completo?: boolean
@@ -7903,8 +7938,26 @@ export type Database = {
         Returns: undefined
       }
       gastos_generar_recurrentes: { Args: { p_hasta?: string }; Returns: Json }
+      gastos_posibles_duplicados: {
+        Args: {
+          p_excluir?: string
+          p_fecha?: string
+          p_monto?: number
+          p_numero?: string
+          p_proveedor_id?: string
+        }
+        Returns: {
+          comprobante_numero: string
+          fecha: string
+          id: string
+          local: string
+          monto: number
+          motivo: string
+        }[]
+      }
       gastos_guardar: {
         Args: {
+          p_comprobante?: Json
           p_cuenta?: string
           p_fecha?: string
           p_fecha_vencimiento?: string
@@ -7912,9 +7965,14 @@ export type Database = {
           p_id?: string
           p_local?: string
           p_monto?: number
+          p_motivo?: string
           p_observaciones?: string
           p_pago?: Json
+          p_periodo?: string
           p_proveedor_id?: string
+          p_reparto?: Json
+          p_sin_proveedor_motivo?: string
+          p_vencimientos?: Json
         }
         Returns: string
       }
@@ -7972,6 +8030,25 @@ export type Database = {
           ultimo_pago_forma: string | null
           uso_gastos: string | null
           vencido: boolean | null
+          anulado_en: string | null
+          anulado_motivo: string | null
+          anulado_por_nombre: string | null
+          comprobante_motivo: string | null
+          comprobante_numero: string | null
+          comprobante_tipo: string | null
+          costo: number | null
+          en_espera: boolean | null
+          iva_10_5: number | null
+          iva_21: number | null
+          iva_27: number | null
+          neto: number | null
+          otros_impuestos: number | null
+          percep_iibb: number | null
+          percep_iva: number | null
+          reparto: Json | null
+          signo: number | null
+          sin_proveedor_motivo: string | null
+          vencimientos: Json | null
         }[]
         SetofOptions: {
           from: "*"

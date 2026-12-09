@@ -1,0 +1,393 @@
+'use client'
+
+// Bloques de la carga del gasto que agrega G3 (Gastos y pagos): proveedor con
+// alta rápida, comprobante con desglose de IVA, período, reparto entre unidades
+// y vencimientos. Las reglas viven en lib/gastos/carga.ts y en gastos_guardar.
+
+import { useState, useTransition } from 'react'
+import { IconPlus, IconTrash, IconUserPlus } from '@tabler/icons-react'
+import CampoImporte from '@/components/ui/CampoImporte'
+import InputNumero from '@/components/ui/InputNumero'
+import DatePicker from '@/components/ui/DatePicker'
+import SelectBuscador, { type OpcionSelect } from '@/components/ui/SelectBuscador'
+import { ChipGroup } from '@/components/ui/Chip'
+import { Field, controlClass } from '@/components/ui/Field'
+import { Puntos } from '@/components/ui/Cargando'
+import { formatearMonedaExacta } from '@/lib/formato'
+import { cuitValido } from '@/lib/cuit'
+import type { CuentaPlan } from '@/lib/gastos/plan'
+import type { ProveedorGasto } from '@/lib/gastos/modelo'
+import {
+  TIPOS_COMPROBANTE, conDesglose, conNumero, ivaDe, periodoDe, sumaDesglose, sumaReparto,
+  type Desglose, type LineaReparto, type ModoReparto, type TipoComprobante, type Vencimiento,
+} from '@/lib/gastos/carga'
+import CampoCuenta from './CampoCuenta'
+import { altaRapidaProveedor } from './acciones'
+
+const botonTexto = 'presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-text hover:bg-surface2 disabled:opacity-50'
+const estadoSuma = (ok: boolean) => (ok ? 'text-success' : 'text-warning')
+
+// ---------------------------------------------------------------------------
+// Proveedor
+// ---------------------------------------------------------------------------
+
+export function CampoProveedor({
+  proveedores, value, proveedorActual, onElegir, sinProveedor, motivo, onSinProveedor, onMotivo, cuentas, invalido, disabled,
+  permitirSinProveedor = true,
+}: {
+  proveedores: ProveedorGasto[]
+  value: string
+  /** El del gasto, aunque esté archivado (si no, se vería vacío). */
+  proveedorActual: string
+  onElegir: (p: ProveedorGasto | null) => void
+  sinProveedor: boolean
+  motivo: string
+  onSinProveedor: (v: boolean) => void
+  onMotivo: (v: string) => void
+  cuentas: CuentaPlan[]
+  invalido: boolean
+  disabled: boolean
+  /** Un gasto que se repite siempre lleva proveedor. */
+  permitirSinProveedor?: boolean
+}) {
+  const [alta, setAlta] = useState(false)
+  const [nombre, setNombre] = useState('')
+  const [cuit, setCuit] = useState('')
+  const [cuenta, setCuenta] = useState('')
+  const [error, setError] = useState('')
+  const [pendiente, startTransition] = useTransition()
+
+  const opciones: OpcionSelect[] = proveedores
+    .filter(p => p.estado === 'activo' || p.id === proveedorActual)
+    .map(p => ({ value: p.id, label: p.estado === 'activo' ? p.nombre : `${p.nombre} (archivado)` }))
+
+  function darDeAlta() {
+    if (!nombre.trim()) { setError('Falta el nombre.'); return }
+    if (!cuitValido(cuit)) { setError('El CUIT no es válido: son 11 números.'); return }
+    setError('')
+    startTransition(async () => {
+      const r = await altaRapidaProveedor({ nombre, cuit, cuenta: cuenta || null })
+      if (!r.ok) { setError(r.error); return }
+      onElegir({ id: r.data.id, nombre: r.data.nombre, estado: 'activo', cuenta: r.data.cuenta, plazo_dias: null, plazos_cuotas: null })
+      setAlta(false); setNombre(''); setCuit(''); setCuenta('')
+    })
+  }
+
+  return (
+    <div className="space-y-2">
+      {!sinProveedor && (
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <SelectBuscador
+              value={value}
+              onChange={id => onElegir(proveedores.find(p => p.id === id) ?? null)}
+              opciones={opciones}
+              placeholderVacio="Elegí el proveedor…"
+              ariaLabel="Proveedor"
+              invalido={invalido}
+              disabled={disabled}
+            />
+          </div>
+          <button type="button" onClick={() => setAlta(v => !v)} disabled={disabled} className={botonTexto} aria-expanded={alta}>
+            <IconUserPlus size={16} aria-hidden /> <span className="hidden sm:inline">Dar de alta</span><span className="sr-only sm:hidden">Dar de alta un proveedor</span>
+          </button>
+        </div>
+      )}
+      {alta && !sinProveedor && (
+        <div className="space-y-3 rounded-xl border border-border bg-surface2 p-3">
+          <p className="text-sm font-semibold text-text">Proveedor nuevo</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block text-sm">
+              <span className="mb-1 block text-xs font-semibold text-muted">Nombre</span>
+              <input value={nombre} onChange={e => setNombre(e.target.value)} maxLength={120} className={`${controlClass} min-h-11`} />
+            </label>
+            <label className="block text-sm">
+              <span className="mb-1 block text-xs font-semibold text-muted">CUIT</span>
+              <input value={cuit} onChange={e => setCuit(e.target.value)} inputMode="numeric" placeholder="30-12345678-9" className={`${controlClass} min-h-11`} />
+            </label>
+          </div>
+          <div>
+            <span className="mb-1 block text-xs font-semibold text-muted">Cuenta por defecto (opcional)</span>
+            <CampoCuenta cuentas={cuentas} value={cuenta} onChange={setCuenta} permitirVacio />
+          </div>
+          {error && <p role="alert" className="text-sm text-brand-red">{error}</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={darDeAlta} disabled={pendiente}
+              className="presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-semibold text-black disabled:opacity-50">
+              {pendiente ? <Puntos /> : <IconPlus size={16} aria-hidden />} Dar de alta y elegir
+            </button>
+            <button type="button" onClick={() => setAlta(false)} disabled={pendiente} className={botonTexto}>Cancelar</button>
+            <span className="text-xs text-muted">Queda «a revisar» en Proveedores.</span>
+          </div>
+        </div>
+      )}
+      {permitirSinProveedor && <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-text">
+        <input type="checkbox" className="size-4 accent-accent" checked={sinProveedor} disabled={disabled}
+          onChange={e => onSinProveedor(e.target.checked)} />
+        Sin proveedor (por ejemplo, una compra en efectivo sin ticket)
+      </label>}
+      {sinProveedor && (
+        <input
+          aria-label="Por qué no hay proveedor"
+          value={motivo}
+          onChange={e => onMotivo(e.target.value)}
+          maxLength={300}
+          placeholder="Contá por qué no hay proveedor"
+          className={`${controlClass} min-h-11 ${invalido ? 'border-brand-red' : ''}`}
+        />
+      )}
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Comprobante y desglose
+// ---------------------------------------------------------------------------
+
+const CAMPOS_DESGLOSE: { clave: keyof Desglose; label: string }[] = [
+  { clave: 'neto', label: 'Neto' },
+  { clave: 'iva21', label: 'IVA 21 %' },
+  { clave: 'iva105', label: 'IVA 10,5 %' },
+  { clave: 'iva27', label: 'IVA 27 %' },
+  { clave: 'percepIva', label: 'Percepción IVA' },
+  { clave: 'percepIibb', label: 'Percepción IIBB' },
+  { clave: 'otros', label: 'Otros impuestos' },
+]
+
+export function SeccionComprobante({
+  tipo, numero, motivo, desglose, monto, onCambio, invalido, desgloseInvalido,
+}: {
+  tipo: TipoComprobante | ''
+  numero: string
+  motivo: string
+  desglose: Desglose
+  monto: number | null
+  onCambio: (c: { comprobanteTipo?: TipoComprobante; comprobanteNumero?: string; comprobanteMotivo?: string; desglose?: Desglose }) => void
+  invalido: boolean
+  desgloseInvalido: boolean
+}) {
+  const suma = sumaDesglose(desglose)
+  const hayDesglose = desglose.neto != null
+  const cuadra = monto != null && suma === Math.round(monto * 100) / 100
+  return (
+    <div className="space-y-3">
+      <Field label="Comprobante" obligatorio>
+        <ChipGroup<TipoComprobante> opciones={TIPOS_COMPROBANTE.map(t => ({ value: t.valor, label: t.label }))}
+          value={(tipo || 'A') as TipoComprobante} onChange={t => onCambio({ comprobanteTipo: t })} />
+      </Field>
+      {conNumero(tipo) && (
+        <Field label="Número" obligatorio ayuda="Con el punto de venta: 0001-00001234. Se busca por número en el listado.">
+          <input aria-label="Número del comprobante" value={numero} onChange={e => onCambio({ comprobanteNumero: e.target.value })}
+            inputMode="numeric" placeholder="0001-00001234" className={`${controlClass} min-h-11 ${invalido ? 'border-brand-red' : ''}`} />
+        </Field>
+      )}
+      {tipo === 'ticket' && (
+        <Field label="Número (opcional)">
+          <input aria-label="Número del ticket" value={numero} onChange={e => onCambio({ comprobanteNumero: e.target.value })}
+            inputMode="numeric" className={`${controlClass} min-h-11`} />
+        </Field>
+      )}
+      {tipo === 'sin_factura' && (
+        <Field label="Por qué no hay factura" obligatorio>
+          <input aria-label="Por qué no hay factura" value={motivo} onChange={e => onCambio({ comprobanteMotivo: e.target.value })}
+            maxLength={300} placeholder="Por ejemplo: F.931, compra en la feria" className={`${controlClass} min-h-11 ${invalido ? 'border-brand-red' : ''}`} />
+        </Field>
+      )}
+      {conDesglose(tipo) && (
+        <details className="rounded-xl border border-border" open={hayDesglose}>
+          <summary className="presionable flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-semibold text-text">
+            Neto, IVA e impuestos
+            <span className="text-xs font-normal text-muted">{hayDesglose ? `Suma ${formatearMonedaExacta(suma)}` : 'Opcional · con esto el gasto de una unidad RI suma sin IVA'}</span>
+          </summary>
+          <div className="space-y-3 border-t border-border p-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {CAMPOS_DESGLOSE.map(c => (
+                <label key={c.clave} className="block min-w-0 text-sm">
+                  <span className="mb-1 block text-xs font-semibold text-muted">{c.label}</span>
+                  <CampoImporte value={desglose[c.clave]} ariaLabel={c.label}
+                    onChange={v => onCambio({ desglose: { ...desglose, [c.clave]: v } })}
+                    className={`${controlClass} min-h-11 text-right tabular-nums ${desgloseInvalido ? 'border-brand-red' : ''}`} />
+                </label>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              {desglose.neto != null && (
+                <button type="button" className={botonTexto}
+                  onClick={() => onCambio({ desglose: { ...desglose, iva21: ivaDe(desglose.neto ?? 0, 21) } })}>
+                  Calcular IVA 21 %
+                </button>
+              )}
+              {hayDesglose && monto != null && (
+                <span className={estadoSuma(cuadra)}>
+                  {cuadra ? 'Suma igual al monto.' : `Suma ${formatearMonedaExacta(suma)}: el monto es ${formatearMonedaExacta(monto)}.`}
+                </span>
+              )}
+              <span className="text-muted">Las percepciones son crédito fiscal: no suman al costo.</span>
+            </div>
+          </div>
+        </details>
+      )}
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Período
+// ---------------------------------------------------------------------------
+
+export function CampoPeriodo({ periodo, fecha, onCambio, invalido }: {
+  periodo: string; fecha: string; onCambio: (p: string) => void; invalido: boolean
+}) {
+  const valor = periodo || periodoDe(fecha)
+  return (
+    <Field label="Período" ayuda="El mes al que corresponde el gasto. Por defecto, el de la factura: la luz de octubre pagada en noviembre va en octubre.">
+      <input type="month" aria-label="Período de imputación" value={valor}
+        onChange={e => onCambio(e.target.value === periodoDe(fecha) ? '' : e.target.value)}
+        className={`${controlClass} min-h-11 ${invalido ? 'border-brand-red' : ''}`} />
+    </Field>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Reparto entre unidades
+// ---------------------------------------------------------------------------
+
+export function SeccionReparto({
+  repartir, modo, lineas, monto, local, unidades, onCambio, invalido,
+}: {
+  repartir: boolean
+  modo: ModoReparto
+  lineas: LineaReparto[]
+  monto: number | null
+  local: string
+  unidades: string[]
+  onCambio: (c: { repartir?: boolean; repartoModo?: ModoReparto; reparto?: LineaReparto[] }) => void
+  invalido: boolean
+}) {
+  const suma = sumaReparto(lineas)
+  const objetivo = modo === 'porcentaje' ? 100 : monto ?? 0
+  const cuadra = Math.abs(suma - objetivo) < 0.001
+  const cambiarLinea = (i: number, l: Partial<LineaReparto>) => onCambio({ reparto: lineas.map((x, j) => (j === i ? { ...x, ...l } : x)) })
+  return (
+    <div className="space-y-2">
+      <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-text">
+        <input type="checkbox" className="size-4 accent-accent" checked={repartir}
+          onChange={e => onCambio({
+            repartir: e.target.checked,
+            reparto: e.target.checked && lineas.length === 0 ? [{ unidad: local, valor: null }, { unidad: '', valor: null }] : lineas,
+          })} />
+        Repartir entre unidades (F.931, sindicato, servicios compartidos)
+      </label>
+      {repartir && (
+        <div className={`space-y-3 rounded-xl border p-3 ${invalido ? 'border-brand-red' : 'border-border'}`}>
+          <ChipGroup<ModoReparto> opciones={[{ value: 'porcentaje', label: 'En %' }, { value: 'importe', label: 'En $' }]}
+            value={modo} onChange={m => onCambio({ repartoModo: m, reparto: lineas.map(l => ({ ...l, valor: null })) })} />
+          <ul className="space-y-2">
+            {lineas.map((l, i) => (
+              <li key={i} className="flex items-center gap-2">
+                <select aria-label={`Unidad ${i + 1}`} value={l.unidad} onChange={e => cambiarLinea(i, { unidad: e.target.value })}
+                  className={`${controlClass} min-h-11 min-w-0 flex-1`}>
+                  <option value="">Elegí la unidad…</option>
+                  {unidades.map(u => <option key={u} value={u}>{u}</option>)}
+                </select>
+                <div className="w-28 shrink-0 sm:w-36">
+                  {modo === 'porcentaje' ? (
+                    <InputNumero value={l.valor} onChange={v => cambiarLinea(i, { valor: v })} placeholder="%"
+                      ariaLabel={`Porcentaje de ${l.unidad || `la unidad ${i + 1}`}`} className={`${controlClass} min-h-11 text-right tabular-nums`} />
+                  ) : (
+                    <CampoImporte value={l.valor} onChange={v => cambiarLinea(i, { valor: v })} placeholder="$"
+                      ariaLabel={`Importe de ${l.unidad || `la unidad ${i + 1}`}`} className={`${controlClass} min-h-11 text-right tabular-nums`} />
+                  )}
+                </div>
+                <button type="button" onClick={() => onCambio({ reparto: lineas.filter((_, j) => j !== i) })}
+                  className="presionable flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-surface2" aria-label={`Quitar ${l.unidad || `la línea ${i + 1}`}`}>
+                  <IconTrash size={16} className="text-muted" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <button type="button" className={botonTexto} onClick={() => onCambio({ reparto: [...lineas, { unidad: '', valor: null }] })}>
+              <IconPlus size={15} aria-hidden /> Agregar unidad
+            </button>
+            <span className={estadoSuma(cuadra)}>
+              {modo === 'porcentaje'
+                ? `Suma ${suma} % de 100 %.`
+                : `Suma ${formatearMonedaExacta(suma)} de ${formatearMonedaExacta(monto ?? 0)}.`}
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Vencimientos
+// ---------------------------------------------------------------------------
+
+export function SeccionVencimientos({
+  vencimientos, fecha, monto, onCambio, invalido,
+}: {
+  vencimientos: Vencimiento[]
+  fecha: string
+  monto: number | null
+  onCambio: (v: Vencimiento[]) => void
+  invalido: boolean
+}) {
+  const varios = vencimientos.length > 1
+  const suma = Math.round(vencimientos.reduce((s, v) => s + (v.importe ?? 0), 0) * 100) / 100
+  const cuadra = monto != null && suma === Math.round(monto * 100) / 100
+  const cambiar = (i: number, v: Partial<Vencimiento>) => onCambio(vencimientos.map((x, j) => (j === i ? { ...x, ...v } : x)))
+
+  if (!varios) {
+    return (
+      <Field label="Vence" ayuda="Lo propone el plazo del proveedor. Si se paga en cuotas, partilo.">
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <DatePicker ariaLabel="Fecha de vencimiento del gasto" value={vencimientos[0]?.fecha ?? ''} min={fecha || undefined} limpiable
+              placeholder="Sin vencimiento" onChange={f => cambiar(0, { fecha: f })}
+              className={`${controlClass} min-h-11 ${invalido ? 'border-brand-red' : ''}`} />
+          </div>
+          <button type="button" className={botonTexto}
+            onClick={() => onCambio([{ fecha: vencimientos[0]?.fecha ?? '', importe: null }, { fecha: '', importe: null }])}>
+            <IconPlus size={15} aria-hidden /> Partir en cuotas
+          </button>
+        </div>
+      </Field>
+    )
+  }
+  return (
+    <Field label="Vencimientos" obligatorio>
+      <div className={`space-y-2 rounded-xl border p-3 ${invalido ? 'border-brand-red' : 'border-border'}`}>
+        <ul className="space-y-2">
+          {vencimientos.map((v, i) => (
+            <li key={i} className="flex items-center gap-2">
+              <span className="w-6 shrink-0 text-xs text-muted tabular-nums">{i + 1}</span>
+              <div className="min-w-0 flex-1">
+                <DatePicker ariaLabel={`Fecha del vencimiento ${i + 1}`} value={v.fecha} min={fecha || undefined}
+                  onChange={f => cambiar(i, { fecha: f })} className={`${controlClass} min-h-11`} />
+              </div>
+              <div className="w-32 shrink-0 sm:w-40">
+                <CampoImporte value={v.importe} onChange={x => cambiar(i, { importe: x })} placeholder="$"
+                  ariaLabel={`Importe del vencimiento ${i + 1}`} className={`${controlClass} min-h-11 text-right tabular-nums`} />
+              </div>
+              <button type="button" onClick={() => onCambio(vencimientos.filter((_, j) => j !== i))}
+                className="presionable flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-surface2" aria-label={`Quitar el vencimiento ${i + 1}`}>
+                <IconTrash size={16} className="text-muted" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <button type="button" className={botonTexto} onClick={() => onCambio([...vencimientos, { fecha: '', importe: null }])}>
+            <IconPlus size={15} aria-hidden /> Agregar vencimiento
+          </button>
+          {monto != null && (
+            <span className={estadoSuma(cuadra)}>Suma {formatearMonedaExacta(suma)} de {formatearMonedaExacta(monto)}.</span>
+          )}
+        </div>
+      </div>
+    </Field>
+  )
+}

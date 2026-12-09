@@ -33,7 +33,7 @@ export default async function GastosPage({
   const [lista, { data: proveedores }, catalogos, locales, fudo, cuentas] = await Promise.all([
     listarGastos(supabase, filtros),
     // Todos: un gasto de un proveedor archivado tiene que mostrarlo (B3, E19).
-    supabase.from('proveedores').select('id, nombre, estado').order('nombre'),
+    supabase.from('proveedores').select('id, nombre, estado, cuenta, plazo_dias, plazos_cuotas').order('nombre'),
     consultarCatalogosPago(supabase),
     consultarLocales(supabase),
     consultarEstadoFudo(supabase),
