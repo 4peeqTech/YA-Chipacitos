@@ -160,7 +160,7 @@ function Cuerpo({ resumen, origenes, hoy, onClose }: { resumen: ResumenTarjeta; 
                   <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 hover:bg-surface2">
                     <input type="checkbox" className="size-5 shrink-0 accent-accent" checked={elegidas.has(c.id)} onChange={() => alternar(c.id)} />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium text-text">{c.proveedor} · cuota {c.nro} de {c.de}</span>
+                      <span className="block text-sm font-medium text-text">{c.proveedor} · <span className="whitespace-nowrap">cuota {c.nro} de {c.de}</span></span>
                       <span className="block text-xs text-muted">Compra del {formatearFecha(c.fechaCompra)}{c.detalle ? ` · ${c.detalle}` : ''}</span>
                     </span>
                     <span className="shrink-0 text-sm font-semibold tabular-nums text-text">{formatearMonedaExacta(c.importe)}</span>
