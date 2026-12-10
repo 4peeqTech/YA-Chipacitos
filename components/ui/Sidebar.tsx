@@ -159,7 +159,7 @@ export default function Sidebar({ nombre, rolLabel = 'Admin', modulosPermitidos,
           <div key={section.label}>
             <button
               onClick={() => toggleSection(section.label)}
-              className="w-full flex items-center justify-between px-3 py-2.5 text-xs font-semibold text-faint hover:text-muted transition-colors uppercase tracking-wider"
+              className="w-full flex items-center justify-between px-3 py-2.5 text-xs font-semibold text-muted hover:text-text transition-colors uppercase tracking-wider"
             >
               {section.label}
               <ChevronDown

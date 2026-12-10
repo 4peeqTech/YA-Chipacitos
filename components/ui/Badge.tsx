@@ -37,7 +37,7 @@ export function BadgeFueraDeDia({ motivo }: { motivo?: string | null }) {
 }
 
 export function BadgeDiff() {
-  return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-2xs font-semibold bg-danger-bg text-brand-red">Diferencia</span>
+  return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-2xs font-semibold bg-danger-bg text-danger">Diferencia</span>
 }
 
 // Aviso de entorno de prueba: se ve cuando el bundle apunta a un proyecto de

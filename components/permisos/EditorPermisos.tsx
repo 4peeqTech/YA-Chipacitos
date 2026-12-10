@@ -158,7 +158,7 @@ function Fila({ permiso: p, valor, referencia, soloLectura, conAyuda, onAlternar
       {distinto && (
         <div className="flex flex-wrap items-center gap-x-2 pl-8 -mt-1 pb-1">
           <span className={`text-3xs font-semibold px-2 py-0.5 rounded-full ${
-            marcado ? 'bg-green-bg text-success' : 'bg-danger-bg text-brand-red'
+            marcado ? 'bg-green-bg text-success' : 'bg-danger-bg text-danger'
           }`}>{marcado ? 'agregada' : 'quitada'}</span>
           {onVolverAlRol && !soloLectura && (
             <button type="button" onClick={() => onVolverAlRol(p.clave)}

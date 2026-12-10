@@ -40,12 +40,12 @@ export const MODULOS: Modulo[] = [
   { key: 'gastos_pendientes', label: 'Agenda de pagos', icon: <Clock size={16} />, href: '/admin/gastos/agenda', section: 'Gastos' },
   { key: 'gastos_recurrentes', label: 'Que se repiten',    icon: <IconRepeat size={16} />, href: '/admin/gastos/recurrentes', section: 'Gastos', soloAdmin: true },
   { key: 'gastos_clasificar', label: 'Clasificar Fudo',    icon: <IconTags size={16} />, href: '/admin/gastos/clasificar', section: 'Gastos', soloAdmin: true },
-  { key: 'gastos_meses',     label: 'Cerrar mes',         icon: <IconLock size={16} />, href: '/admin/gastos/meses', section: 'Gastos', permisos: ['gastos.cerrar_mes', 'gastos.reabrir_mes'] },
   { key: 'tesoreria_cuentas', label: 'Cuentas',            icon: <IconBuildingBank size={16} />, href: '/admin/tesoreria/cuentas', section: 'Tesorería', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },
   { key: 'tesoreria_cheques', label: 'Cheques',            icon: <IconFileDollar size={16} />, href: '/admin/tesoreria/cheques', section: 'Tesorería', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },
   { key: 'tesoreria_cobros', label: 'Cobros',              icon: <IconReceipt2 size={16} />, href: '/admin/tesoreria/cobros', section: 'Tesorería', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },
   { key: 'plan_cuentas',      label: 'Plan de cuentas',    icon: <ClipboardList size={16} />, href: '/admin/plan-cuentas',      section: 'Gastos' },
   { key: 'resumen',           label: 'Resumen por local',  icon: <BarChart3 size={16} />, href: '/admin/resumen',           section: 'Gastos' },
+  { key: 'gastos_meses',     label: 'Cerrar mes',         icon: <IconLock size={16} />, href: '/admin/gastos/meses', section: 'Gastos', permisos: ['gastos.cerrar_mes', 'gastos.reabrir_mes'] },
 
   // Pedidos de los locales al mayorista, solo para consultar (26-10). El tablero y el
   // stock son del rol mayorista en /mayorista; el catálogo, en Parámetros → Catálogo.
@@ -57,16 +57,16 @@ export const MODULOS: Modulo[] = [
   { key: 'integraciones_ventas', label: 'Ventas Fudo', icon: <Receipt size={16} />, href: '/admin/integraciones/ventas', section: 'Integraciones' },
   { key: 'integraciones_fudo',   label: 'Conexión Fudo', icon: <IconPlugConnected size={16} />, href: '/admin/integraciones/fudo', section: 'Integraciones', soloAdmin: true },
 
-  { key: 'nomenclador',  label: 'Nomenclador',     icon: <IconBooks size={16} />, href: '/admin/nomenclador',  section: 'Parámetros' },
-  { key: 'catalogo',     label: 'Catálogo de productos', icon: <Package size={16} />, href: '/admin/catalogo',     section: 'Parámetros' },
-  { key: 'mapeos',       label: 'Mapeo productos', icon: <Link2 size={16} />, href: '/admin/mapeos',       section: 'Parámetros' },
-  { key: 'usuarios',     label: 'Usuarios',        icon: <Users size={16} />, href: '/admin/usuarios',     section: 'Parámetros' },
-  { key: 'roles',        label: 'Roles',           icon: <Shield size={16} />, href: '/admin/roles',        section: 'Parámetros' },
   { key: 'cajas',        label: 'Cuentas',         icon: <Landmark size={16} />, href: '/admin/cajas',        section: 'Parámetros' },
   { key: 'formas_pago',  label: 'Formas de pago',  icon: <CreditCard size={16} />, href: '/admin/formas-pago',  section: 'Parámetros' },
   { key: 'medios_fudo',  label: 'Medios de Fudo',  icon: <IconPlugConnected size={16} />, href: '/admin/medios-fudo', section: 'Parámetros', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },
   { key: 'unidades',     label: 'Unidades y razones sociales', icon: <Building2 size={16} />, href: '/admin/unidades', section: 'Parámetros', soloAdmin: true },
   { key: 'clientes',     label: 'Clientes',        icon: <Handshake size={16} />, href: '/admin/clientes',     section: 'Parámetros' },
+  { key: 'nomenclador',  label: 'Nomenclador',     icon: <IconBooks size={16} />, href: '/admin/nomenclador',  section: 'Parámetros' },
+  { key: 'catalogo',     label: 'Catálogo de productos', icon: <Package size={16} />, href: '/admin/catalogo',     section: 'Parámetros' },
+  { key: 'mapeos',       label: 'Mapeo productos', icon: <Link2 size={16} />, href: '/admin/mapeos',       section: 'Parámetros' },
+  { key: 'usuarios',     label: 'Usuarios',        icon: <Users size={16} />, href: '/admin/usuarios',     section: 'Parámetros' },
+  { key: 'roles',        label: 'Roles',           icon: <Shield size={16} />, href: '/admin/roles',        section: 'Parámetros' },
 
   { key: 'proveedores', label: 'Proveedores', icon: <Truck size={16} />, href: '/admin/proveedores', section: 'Proveedores', soloAdmin: true },
 
