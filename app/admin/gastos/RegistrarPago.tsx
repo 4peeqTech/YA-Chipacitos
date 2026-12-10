@@ -14,6 +14,7 @@ import { mensajeError } from '@/lib/errores'
 import { TIPOS_CUENTA, cuentasParaForma, type TipoCuenta } from '@/lib/gastos/formas'
 import { repartir, totalAPagar, type CuentaPago, type FormaPago, type ItemPago } from '@/lib/gastos/pagos'
 import { resumenTerceros, tipoTexto, totalCheques, validarChequesPropios, type ChequeFila, type ChequeNuevo } from '@/lib/gastos/cheques'
+import { cuotasDeCompra, nombreMesCorto } from '@/lib/gastos/tarjeta'
 import { chequesEnCartera, registrarPago, saldoFavorProveedor } from './acciones'
 import { MAX_MB_ARCHIVO, TIPOS_ARCHIVO, subirArchivoGasto } from './archivos'
 
@@ -72,6 +73,7 @@ function Cuerpo({ proveedorId, items, cuentas, formas, formaInicial, cuentaInici
   // G6: con cheque propio o E-Cheq se cargan los cheques; con cheque de terceros se eligen de la cartera.
   const esPropio = tipoForma === 'cheque_propio' || tipoForma === 'echeq_propio'
   const esTerceros = tipoForma === 'cheque_terceros'
+  const esTarjeta = tipoForma === 'tarjeta'
   const llevaCuenta = !esFavor && !esTerceros
   const cuentasForma = tipoForma ? cuentasParaForma(tipoForma, cuentas) : []
   const [cuentaId, setCuentaId] = useState(cuentaInicial ?? '')
@@ -90,6 +92,7 @@ function Cuerpo({ proveedorId, items, cuentas, formas, formaInicial, cuentaInici
   const [chequesNuevos, setChequesNuevos] = useState<ChequeEnForm[]>([])
   const [cartera, setCartera] = useState<ChequeFila[] | null>(null)
   const [elegidos, setElegidos] = useState<Set<string>>(new Set())
+  const [cuotas, setCuotas] = useState(1)
 
   // Lo que el proveedor tiene a favor (pagos con sobrante).
   useEffect(() => {
@@ -189,6 +192,7 @@ function Cuerpo({ proveedorId, items, cuentas, formas, formaInicial, cuentaInici
         aplicaciones: aplicaciones.filter(a => a.monto !== 0).map(a => ({ gastoId: a.gastoId, monto: a.monto })),
         ...(esPropio ? { cheques: chequesNuevos.map(c => ({ numero: c.numero.trim(), fechaCobro: c.fechaCobro, importe: c.importe ?? 0 })) } : {}),
         ...(esTerceros ? { chequeIds: elegidosCartera.map(c => c.id!) } : {}),
+        ...(esTarjeta ? { cuotas } : {}),
       })
       if (!r.ok) { toast.error(r.error); return }
       toast.success(`Pago registrado · ${formatearMonedaExacta(esFavor ? usar : importeEfectivo)}${usar && !esFavor ? ` más ${formatearMonedaExacta(usar)} a favor` : ''}`
@@ -258,6 +262,30 @@ function Cuerpo({ proveedorId, items, cuentas, formas, formaInicial, cuentaInici
         <p className="rounded-xl border border-success bg-green-bg px-4 py-3 text-sm font-medium text-success">
           Se paga con {formatearMonedaExacta(usar)} que el proveedor tiene a favor. No sale plata de ninguna cuenta.
         </p>
+      )}
+
+      {esTarjeta && (
+        <section aria-label="Cuotas de la tarjeta" className="space-y-2">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Cuotas" obligatorio>
+              <select aria-label="Cuotas" value={cuotas} onChange={e => setCuotas(Number(e.target.value))} className={`${controlClass} min-h-11`}>
+                {Array.from({ length: 24 }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n === 1 ? '1 pago' : `${n} cuotas`}</option>)}
+              </select>
+            </Field>
+          </div>
+          {(() => {
+            const cs = cuotasDeCompra(importeEfectivo, cuotas, fecha, cuenta?.diaCierre ?? null)
+            if (cs.length === 0) return null
+            const iguales = cs.every(c => c.importe === cs[0].importe)
+            return (
+              <p className="text-sm text-muted">
+                {cs.length === 1 ? `Un pago de ${formatearMonedaExacta(cs[0].importe)} en el resumen de ${nombreMesCorto(cs[0].mes)}.`
+                  : `${cs.length} cuotas ${iguales ? `de ${formatearMonedaExacta(cs[0].importe)}` : `de ${formatearMonedaExacta(cs[0].importe)} (la última de ${formatearMonedaExacta(cs[cs.length - 1].importe)})`}, de ${nombreMesCorto(cs[0].mes)} a ${nombreMesCorto(cs[cs.length - 1].mes)}.`}
+                {' '}El gasto queda pagado y entero en su mes; la tarjeta debe la compra y la va pagando con cada resumen.
+              </p>
+            )
+          })()}
+        </section>
       )}
 
       {esPropio && (

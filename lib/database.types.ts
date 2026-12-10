@@ -74,6 +74,7 @@ export type Database = {
           alias_cbu: string | null
           banco: string | null
           created_at: string | null
+          dia_cierre: number | null
           id: string
           nombre: string
           razon_social_id: string | null
@@ -89,6 +90,7 @@ export type Database = {
           alias_cbu?: string | null
           banco?: string | null
           created_at?: string | null
+          dia_cierre?: number | null
           id?: string
           nombre: string
           razon_social_id?: string | null
@@ -103,6 +105,7 @@ export type Database = {
           alias_cbu?: string | null
           banco?: string | null
           created_at?: string | null
+          dia_cierre?: number | null
           id?: string
           nombre?: string
           razon_social_id?: string | null
@@ -6663,6 +6666,59 @@ export type Database = {
           },
         ]
       }
+      tarjeta_cuotas: {
+        Row: {
+          created_at: string
+          id: string
+          importe: number
+          mes: string
+          movimiento_id: string | null
+          nro: number
+          pago_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          importe: number
+          mes: string
+          movimiento_id?: string | null
+          nro: number
+          pago_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          importe?: number
+          mes?: string
+          movimiento_id?: string | null
+          nro?: number
+          pago_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tarjeta_cuotas_movimiento_id_fkey"
+            columns: ["movimiento_id"]
+            isOneToOne: false
+            referencedRelation: "movimientos_cuentas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tarjeta_cuotas_pago_id_fkey"
+            columns: ["pago_id"]
+            isOneToOne: false
+            referencedRelation: "pagos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tarjeta_cuotas_pago_id_fkey"
+            columns: ["pago_id"]
+            isOneToOne: false
+            referencedRelation: "v_gastos_pagos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ventas_posberry: {
         Row: {
           archivo_origen: string | null
@@ -7773,6 +7829,7 @@ export type Database = {
           nota: string | null
           origen: string | null
           pago_cheques: string | null
+          pago_cuotas: Json | null
           pago_gastos: number | null
           pago_importe: number | null
           registrado_por: string | null
@@ -8550,6 +8607,7 @@ export type Database = {
       cuentas_para_pagar: {
         Args: Record<PropertyKey, never>
         Returns: {
+          dia_cierre: number
           id: string
           nombre: string
           tipo: string
@@ -9049,6 +9107,7 @@ export type Database = {
       }
       movimientos_registrar: {
         Args: {
+          p_cuotas?: string[]
           p_destino: string
           p_fecha: string
           p_importe: number
@@ -9234,6 +9293,30 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      tarjeta_cuotas_pendientes: {
+        Args: { p_cuenta: string }
+        Returns: {
+          de: number
+          detalle: string
+          fecha_compra: string
+          id: string
+          importe: number
+          mes: string
+          nro: number
+          pago_id: string
+          proveedor: string
+        }[]
+      }
+      tarjeta_resumenes: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          cuenta_id: string
+          cuotas: number
+          importe: number
+          mes: string
+          tarjeta: string
+        }[]
       }
       tiene_acceso_compras: { Args: never; Returns: boolean }
       tiene_acceso_fabrica: { Args: never; Returns: boolean }

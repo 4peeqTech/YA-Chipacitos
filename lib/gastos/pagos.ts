@@ -12,6 +12,8 @@ export interface CuentaPago {
   unidad: string | null
   /** El último ajuste de saldo: un pago con fecha anterior cambia el saldo desde ahí. */
   ultimoAjuste: string | null
+  /** G8: día de cierre de una tarjeta (cuotas desde el mismo mes si se compra antes). */
+  diaCierre: number | null
 }
 
 export interface FormaPago {

@@ -104,7 +104,7 @@ export async function consultarCatalogosPago(supabase: Cliente): Promise<Catalog
     supabase.from('formas_pago').select('nombre, activo, tipo').order('nombre'),
   ])
   const fs = (formas ?? []).filter(f => f.activo !== false)
-  const cs = (cuentas ?? []).map(c => ({ id: c.id, nombre: c.nombre, tipo: c.tipo, unidad: c.unidad, ultimoAjuste: c.ultimo_ajuste }))
+  const cs = (cuentas ?? []).map(c => ({ id: c.id, nombre: c.nombre, tipo: c.tipo, unidad: c.unidad, ultimoAjuste: c.ultimo_ajuste, diaCierre: c.dia_cierre ?? null }))
   return {
     cajas: cs.map(c => c.nombre),
     // La forma prevista de un gasto: «Saldo a favor» se elige solo al pagar.

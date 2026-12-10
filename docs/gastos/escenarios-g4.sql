@@ -132,7 +132,8 @@ begin
   e := pg_temp.err(format($q$select movimientos_registrar('2026-12-05', %L, %L, 0, 'transferencia', null)$q$, v_banco, v_caja_f));
   insert into _r (caso, ok, detalle) values ('21 importe 0: rechazado', e like 'El importe tiene que ser mayor que cero%', e);
   e := pg_temp.err(format($q$select movimientos_registrar('2026-12-05', %L, %L, 1000, 'pago_tarjeta', null)$q$, v_banco, v_caja_f));
-  insert into _r (caso, ok, detalle) values ('22 pago de tarjeta: todavía no', e like 'El pago de la tarjeta se registra desde Tarjeta%', e);
+  -- Desde G8 el pago del resumen existe (escenarios-g8): acá, a una cuenta que no es tarjeta, se rechaza.
+  insert into _r (caso, ok, detalle) values ('22 pago de tarjeta a una cuenta que no es tarjeta: rechazado', e like 'El pago del resumen entra a una tarjeta%', e);
   e := pg_temp.err(format($q$select movimientos_registrar('2026-12-05', %L, %L, 1000, 'transferencia', null)$q$, v_banco, v_sin));
   insert into _r (caso, ok, detalle) values ('23 a una cuenta sin saldo inicial: rechazado', e like 'Cargá el saldo inicial de QA Esc Sin saldo%', e);
   e := pg_temp.err(format($q$select movimientos_registrar('2026-11-20', %L, %L, 1000, 'transferencia', null)$q$, v_banco, v_caja_f));

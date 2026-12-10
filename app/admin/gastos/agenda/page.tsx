@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { hoyISOArgentina } from '@/lib/fechas'
 import type { AgendaFila } from '@/lib/gastos/pagos'
 import AgendaClient from './AgendaClient'
+import type { CuentaOrigen, ResumenTarjeta } from './ResumenesTarjeta'
 import { consultarCatalogosPago, consultarEstadoFudo, generarRecurrentes } from '../datos'
 
 export const metadata = {
@@ -33,10 +34,13 @@ export default async function AgendaPage() {
   // Los que se repiten y ya tocan se crean antes de listar.
   await generarRecurrentes(supabase)
 
-  const [agenda, catalogos, fudo] = await Promise.all([
+  const [agenda, catalogos, fudo, resumenes, origenes] = await Promise.all([
     traerAgenda(supabase),
     consultarCatalogosPago(supabase),
     consultarEstadoFudo(supabase),
+    // G8: lo que se debe de cada tarjeta por mes, y desde dónde se puede pagar (cuentas con saldo inicial, no tarjetas).
+    supabase.rpc('tarjeta_resumenes'),
+    supabase.from('cajas').select('id, nombre, tipo, unidad, saldo_inicial_fecha, activo').not('saldo_inicial', 'is', null).neq('tipo', 'tarjeta').order('nombre'),
   ])
   const filas: AgendaFila[] = agenda.filas.map(r => ({
     gastoId: r.gasto_id,
@@ -67,6 +71,9 @@ export default async function AgendaPage() {
       cuentas={catalogos.cuentas}
       formas={catalogos.formas}
       fudo={fudo}
+      resumenes={(resumenes.data ?? []).map(r => ({ cuentaId: r.cuenta_id, tarjeta: r.tarjeta, mes: r.mes, cuotas: r.cuotas, importe: Number(r.importe) })) as ResumenTarjeta[]}
+      origenes={(origenes.data ?? []).filter(c => c.activo !== false && c.saldo_inicial_fecha)
+        .map(c => ({ id: c.id, nombre: c.nombre, tipo: c.tipo, unidad: c.unidad, saldoInicialFecha: c.saldo_inicial_fecha! })) as CuentaOrigen[]}
     />
   )
 }
