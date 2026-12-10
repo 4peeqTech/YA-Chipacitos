@@ -163,6 +163,7 @@ export const admin: SeccionManual = {
             { texto: '**Pagar con tarjeta**: en **Registrar pago** elegí **Tarjeta de credito**, la tarjeta y en cuántas **cuotas** (de 1 a 24). La app te muestra las cuotas: arrancan en el resumen del mes siguiente, o en el del mismo mes si la compra es antes del día de cierre. Si no da justo, la diferencia de centavos va en la última.' },
             { texto: 'El gasto queda **pagado** y **entero en su mes**; la deuda pasa a la tarjeta. En la ficha del gasto dice «Pagado con <tarjeta> en N cuotas», con cada cuota y si ya se pagó.' },
             { texto: '**Pagar el resumen**: en la **Agenda de pagos**, arriba, están los **Resúmenes de tarjeta** por mes. Tocá **Pagar resumen**, elegí de qué cuenta sale la plata y la fecha. Vienen tildadas las cuotas de ese mes; podés sumar o sacar. El pago es la suma de las cuotas elegidas: sale de la cuenta y baja lo que se debe de la tarjeta.' },
+            { texto: '**Deuda anterior**: lo que la tarjeta ya debía cuando la cargaste (la **Deuda inicial**) no tiene cuotas en el sistema. Aparece en la agenda como **Deuda anterior <tarjeta>** y en **Pagar resumen** hay un campo para pagar una parte o todo, junto con las cuotas del mes si querés. Cuando se termina de pagar, desaparece.' },
           ],
         },
         {
