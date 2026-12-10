@@ -29,6 +29,8 @@
   /* Tintes de fondo para badges/alertas de estado (EstadoBadge, KpiCard). */
   --color-accent-bg:    rgba(232,197,71,.12);
   --color-danger-bg:    rgba(232,66,16,.12);
+  /* G10: rojo para texto sobre el tinte (badges de estado): #e84210 daba 4,2:1 en oscuro; este 6:1. */
+  --color-danger:       #ff6a3d;
   --color-warning-bg:   rgba(240,168,73,.12);
   --color-info-bg:      rgba(79,195,247,.12);
 
@@ -316,6 +318,7 @@ html.light {
      (antes 1,85 y 3,6 sobre blanco). */
   --color-success: #166534;
   --color-brand-red: #b3360b;
+  --color-danger: #b3360b;
 }
 html.light body {
   background: #f0f2f5;

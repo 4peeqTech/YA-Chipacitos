@@ -401,7 +401,7 @@ export default function RolesClient({ rolesIniciales, historialInicial, puedeGes
                     ))}
                     {p.pierde.map(c => (
                       <li key={c} className="text-sm text-text flex items-center gap-2">
-                        <span className="text-3xs font-semibold px-1.5 py-0.5 rounded-full bg-danger-bg text-brand-red">pierde</span>{nombrePermiso(c)}
+                        <span className="text-3xs font-semibold px-1.5 py-0.5 rounded-full bg-danger-bg text-danger">pierde</span>{nombrePermiso(c)}
                       </li>
                     ))}
                   </ul>

@@ -68,7 +68,7 @@ export const CLAVE_SUPERVISOR = 'supervision:supervisor'
 export const textoDe = <T extends string>(opciones: { valor: T; texto: string }[], v: T) => opciones.find(o => o.valor === v)?.texto ?? v
 
 const COLOR_PRIORIDAD: Record<PrioridadRequerimiento, string> = {
-  urgente: 'bg-danger-bg text-brand-red',
+  urgente: 'bg-danger-bg text-danger',
   no_urgente: 'bg-accent-bg text-accent',
   cuando_se_pueda: 'bg-surface2 text-muted',
   reunion: 'bg-surface2 text-text',

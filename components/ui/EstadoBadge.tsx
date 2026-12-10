@@ -5,7 +5,7 @@ const TONO_CLASS: Record<Tono, string> = {
   neutro: 'text-muted bg-surface2',
   exito: 'text-success bg-green-bg',
   alerta: 'text-warning bg-warning-bg',
-  peligro: 'text-brand-red bg-danger-bg',
+  peligro: 'text-danger bg-danger-bg',
   info: 'text-info bg-info-bg',
 }
 
