@@ -8008,6 +8008,21 @@ export type Database = {
           tipo: string
         }[]
       }
+      cuentas_pagos_sin_cuenta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          cuenta: string
+          cuenta_id: string
+          fecha: string
+          forma_pago: string
+          gasto_id: string
+          local: string
+          monto: number
+          motivo: string
+          pago_id: string
+          proveedor: string
+        }[]
+      }
       cuentas_resumen: {
         Args: Record<PropertyKey, never>
         Returns: {

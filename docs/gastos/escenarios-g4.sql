@@ -157,6 +157,21 @@ begin
   insert into _r (caso, ok, detalle) values ('36 lo del mismo día del saldo inicial suma',
     cuentas_saldo(v_caja_f, '2026-12-01') = 1000, cuentas_saldo(v_caja_f, '2026-12-01')::text);
 
+  -- Pagos cuya forma no coincide con el tipo de la cuenta (Fudo pone la caja del local
+  -- también a débito y transferencia): no mueven nada y se listan «sin cuenta».
+  perform pg_temp.yo();
+  insert into gastos_pagos (gasto_id, fecha, monto, forma_pago, caja, origen) values
+    (v_g, '2026-12-06', 4000, 'Tarj. Débito', 'QA Esc Caja local', 'fudo'),
+    (v_g, '2026-12-06', 3000, 'Fudo', 'QA Esc Caja local', 'fudo'),
+    (v_g, '2026-12-06', 2000, 'Efectivo', 'QA Esc Caja local', 'fudo');
+  perform pg_temp.como('37794588-426a-4699-85df-889b6b828e07');
+  s := cuentas_saldo(v_caja_l, '2026-12-31');
+  insert into _r (caso, ok, detalle) values ('40 débito y forma desconocida en una caja no la mueven; el efectivo sí (29.000 − 2.000)', s = 27000, s::text);
+  select count(*) into n from cuentas_pagos_sin_cuenta() where cuenta = 'QA Esc Caja local';
+  insert into _r (caso, ok, detalle) values ('41 los dos quedan en «sin cuenta»', n = 2, n::text);
+  select count(*) into n from cuentas_pagos_sin_cuenta() where cuenta like 'QA Esc%' and forma_pago in ('Cheque', 'Cta. Cte.');
+  insert into _r (caso, ok, detalle) values ('42 cheque y cta. cte. no son «sin cuenta» (no mueven a propósito)', n = 0, n::text);
+
   -- Un movimiento anulado se describe igual que cuando estaba vivo.
   select descripcion into x from cuentas_movimientos(v_banco, null, null) where documento_id = v_mov;
   insert into _r (caso, ok, detalle) values ('37 anulado con la misma descripción', x.descripcion like 'Depósito desde QA Esc Caja local%', x.descripcion);

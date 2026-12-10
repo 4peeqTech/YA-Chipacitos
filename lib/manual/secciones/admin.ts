@@ -97,7 +97,7 @@ export const admin: SeccionManual = {
             { texto: 'Un movimiento o un ajuste mal cargado se **anula** desde el detalle de la cuenta (tocá **Anular** y contá por qué): deja de sumar, pero se sigue viendo tachado y queda en el historial.' },
           ],
         },
-        { tipo: 'parrafo', texto: 'Los pagos con **cheque** o en **cuenta corriente** no mueven ninguna cuenta al registrarse. La tarjeta muestra lo que se **debe**. Para ver Tesorería hace falta el permiso **Ver cuentas, saldos, cheques y cobros**; para mover plata, ajustar y editar cuentas, **Registrar cobros, movimientos, ajustes y cheques**.' },
+        { tipo: 'parrafo', texto: 'Un pago descuenta de su cuenta solo si la forma coincide con el tipo de la cuenta: efectivo de una caja; transferencia y débito automático de un banco o Mercado Pago; tarjeta de la tarjeta. Si no coincide (por ejemplo, un pago con débito que Fudo cargó en la caja del local), no descuenta de ninguna y arriba aparece el aviso **pagos no descuentan de ninguna cuenta**: tocá **Ver cuáles** para abrir cada gasto. Los pagos con **cheque** o en **cuenta corriente** no mueven ninguna cuenta al registrarse. La tarjeta muestra lo que se **debe**. Para ver Tesorería hace falta el permiso **Ver cuentas, saldos, cheques y cobros**; para mover plata, ajustar y editar cuentas, **Registrar cobros, movimientos, ajustes y cheques**.' },
         {
           tipo: 'queHagoSi',
           casos: [
