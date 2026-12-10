@@ -64,7 +64,7 @@ export default function Pestanas({
             {item.icon}
             {item.label}
             {item.contador != null && (
-              <span className={`ml-0.5 tabular-nums text-xs ${sel ? 'text-black/70' : 'text-faint'}`}>({item.contador})</span>
+              <span className={`ml-0.5 tabular-nums text-xs ${sel ? 'text-black/70' : 'text-muted'}`}>({item.contador})</span>
             )}
           </button>
         )
