@@ -37,6 +37,11 @@ export interface PermisoCatalogo {
   soloAdmin?: boolean
   /** Acción que va con una pantalla: en los editores se ve y vale solo con esa pantalla tildada. */
   pantalla?: string
+  /**
+   * G9: Admin no la tiene por ser Admin; se da por persona (nunca por rol) y solo
+   * quien la tiene la da o la saca. En el editor de usuarios va en un bloque aparte.
+   */
+  reservada?: boolean
 }
 
 /** Clave de la pantalla de un módulo de MODULOS. */
@@ -63,6 +68,7 @@ export const ACCIONES = {
   pagarGastos: 'gastos.pagar',
   anularGastos: 'gastos.anular',
   cerrarMesGastos: 'gastos.cerrar_mes',
+  reabrirMesGastos: 'gastos.reabrir_mes',
   verTesoreria: 'tesoreria.ver',
   gestionarTesoreria: 'tesoreria.gestionar',
 } as const
@@ -93,8 +99,13 @@ const LISTA_ACCIONES: PermisoCatalogo[] = [
     ayuda: 'Anular con motivo un gasto o un pago. Queda en el historial.', pantalla: 'pantalla:gastos',
   },
   {
-    clave: ACCIONES.cerrarMesGastos, tipo: 'accion', area: 'administracion', nombre: 'Cerrar y reabrir meses',
-    ayuda: 'Con un mes cerrado no se carga, edita ni paga nada de ese mes.', pantalla: 'pantalla:gastos',
+    clave: ACCIONES.cerrarMesGastos, tipo: 'accion', area: 'administracion', nombre: 'Cerrar meses',
+    ayuda: 'Cierra los meses y pide que se reabran. Viene con Admin y se le puede quitar a una persona.',
+    soloAdmin: true, reservada: true,
+  },
+  {
+    clave: ACCIONES.reabrirMesGastos, tipo: 'accion', area: 'administracion', nombre: 'Reabrir meses',
+    ayuda: 'Reabre un mes cerrado y responde los pedidos para reabrirlo. Es del dueño.', reservada: true,
   },
   {
     clave: ACCIONES.verTesoreria, tipo: 'accion', area: 'administracion', nombre: 'Ver cuentas, saldos, cheques y cobros',

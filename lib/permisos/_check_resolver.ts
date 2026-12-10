@@ -31,7 +31,14 @@ igual('acción de Fábrica sin el área no cuenta', permisos({ ...base, rolAreas
 igual('clave fuera del catálogo no cuenta', permisos({ ...base, rolAreas: ['administracion'], rolPermisos: ['pantalla:fudo'] }), [])
 igual('la persona no suma áreas', resolverAcceso({ ...base, rolAreas: ['locales'], ajustes: [{ permiso: p('gastos'), efecto: 'agregar' }] }).areas, ['locales'])
 const admin = resolverAcceso({ ...base, esAdmin: true, rolAreas: ['administracion', 'locales', 'deposito', 'fabrica'] })
-igual('admin: todo el catálogo', admin.permisos.size, CATALOGO.length)
+igual('admin: todo el catálogo menos las reservadas', admin.permisos.size, CATALOGO.filter(x => !x.reservada).length)
+// G9: las reservadas van como en cualquier rol, también para Admin.
+const adminRol = { ...base, esAdmin: true, rolAreas: ['administracion'] as EntradaAcceso['rolAreas'], rolPermisos: [ACCIONES.cerrarMesGastos] }
+igual('admin: «Cerrar meses» viene con el rol', resolverAcceso(adminRol).permisos.has(ACCIONES.cerrarMesGastos), true)
+igual('admin: «Reabrir meses» no viene por ser Admin', resolverAcceso(adminRol).permisos.has(ACCIONES.reabrirMesGastos), false)
+igual('admin: se le quita «Cerrar meses»', resolverAcceso({ ...adminRol, ajustes: [{ permiso: ACCIONES.cerrarMesGastos, efecto: 'quitar' }] }).permisos.has(ACCIONES.cerrarMesGastos), false)
+igual('admin: se le suma «Reabrir meses»', resolverAcceso({ ...adminRol, ajustes: [{ permiso: ACCIONES.reabrirMesGastos, efecto: 'agregar' }] }).permisos.has(ACCIONES.reabrirMesGastos), true)
+igual('otro rol: «Reabrir meses» por persona', permisos({ ...base, rolAreas: ['administracion'], ajustes: [{ permiso: ACCIONES.reabrirMesGastos, efecto: 'agregar' }] }), [ACCIONES.reabrirMesGastos])
 igual('admin: un "quitar" no lo afecta', resolverAcceso({ ...base, esAdmin: true, rolAreas: ['administracion'], ajustes: [{ permiso: p('gastos'), efecto: 'quitar' }] }).permisos.has(p('gastos')), true)
 
 // Ajustes mínimos: ida y vuelta

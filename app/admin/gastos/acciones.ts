@@ -6,6 +6,8 @@ import { createClientTipado } from '@/lib/supabase/server'
 import { ok, fallo, type Resultado } from '@/lib/acciones'
 import type { AdjuntoFila, PagoFila } from '@/lib/gastos/modelo'
 import type { ChequeFila } from '@/lib/gastos/cheques'
+import { nombrePeriodo } from '@/lib/gastos/periodos'
+import { enviarPush } from '@/lib/push/sendPush'
 
 export interface VencimientoSaldo { nro: number; fecha: string; importe: number; pagado: number; saldo: number }
 
@@ -471,17 +473,91 @@ export async function cerrarMes(periodo: string): Promise<Resultado<{ enEspera: 
   }
 }
 
+/** Los ids a avisar que devuelve una RPC de períodos ({ avisar: [...] }). */
+function idsAvisar(data: unknown): string[] {
+  const a = (data as { avisar?: unknown } | null)?.avisar
+  return Array.isArray(a) ? a.filter((x): x is string => typeof x === 'string' && x.length > 0) : []
+}
+
+/** Aviso de la campanita (y push) de los pedidos para reabrir: si falla, el pedido ya quedó. */
+async function avisarPeriodo(userIds: string[], title: string, body: string) {
+  if (userIds.length === 0) return
+  try {
+    await enviarPush({ userIds, title, body, url: '/admin/gastos/meses', tipo: 'periodo', tag: 'periodo' })
+  } catch (e) {
+    console.error('No se pudo avisar del pedido para reabrir', e)
+  }
+}
+
+async function miNombre(supabase: Awaited<ReturnType<typeof createClientTipado>>): Promise<string> {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return 'Alguien'
+  const { data } = await supabase.from('profiles').select('nombre').eq('id', user.id).maybeSingle()
+  return data?.nombre ?? 'Alguien'
+}
+
+/** Reabre un mes (solo quien tiene «Reabrir meses»). Si había un pedido, le avisa a quien lo hizo. */
 export async function reabrirMes(periodo: string, motivo: string): Promise<Resultado<null>> {
   if (!Periodo.safeParse(periodo).success) return fallo(null, 'El mes viene mal armado. Recargá la página.')
   if (!motivo.trim()) return fallo(null, 'Contá por qué se reabre el mes: queda en el historial.')
   try {
     const supabase = await createClientTipado()
-    const { error } = await supabase.rpc('periodos_reabrir', { p_periodo: periodo, p_motivo: motivo.trim() })
+    const { data, error } = await supabase.rpc('periodos_reabrir', { p_periodo: periodo, p_motivo: motivo.trim() })
     refresh()
     if (error) return fallo(error, 'No se pudo reabrir el mes.')
+    await avisarPeriodo(idsAvisar(data), `Se reabrió ${nombrePeriodo(periodo)}`, `${await miNombre(supabase)}: ${motivo.trim()}`)
     return ok(null)
   } catch (e) {
     return fallo(e, 'No se pudo reabrir el mes.')
+  }
+}
+
+/** Pide que reabran un mes (quien cierra meses). Les avisa a quienes pueden reabrir. */
+export async function pedirReabrirMes(periodo: string, motivo: string): Promise<Resultado<null>> {
+  if (!Periodo.safeParse(periodo).success) return fallo(null, 'El mes viene mal armado. Recargá la página.')
+  if (!motivo.trim()) return fallo(null, 'Contá por qué hay que reabrir el mes.')
+  try {
+    const supabase = await createClientTipado()
+    const { data, error } = await supabase.rpc('periodos_pedir_reabrir', { p_periodo: periodo, p_motivo: motivo.trim() })
+    refresh()
+    if (error) return fallo(error, 'No se pudo pedir que reabran el mes.')
+    await avisarPeriodo(idsAvisar(data), `Piden reabrir ${nombrePeriodo(periodo)}`, `${await miNombre(supabase)}: ${motivo.trim()}`)
+    return ok(null)
+  } catch (e) {
+    return fallo(e, 'No se pudo pedir que reabran el mes.')
+  }
+}
+
+export async function cancelarPedidoReabrir(id: string): Promise<Resultado<null>> {
+  if (!z.uuid().safeParse(id).success) return fallo(null, 'No encontramos el pedido. Recargá la página.')
+  try {
+    const supabase = await createClientTipado()
+    const { error } = await supabase.rpc('periodos_pedido_cancelar', { p_id: id })
+    refresh()
+    if (error) return fallo(error, 'No se pudo cancelar el pedido.')
+    return ok(null)
+  } catch (e) {
+    return fallo(e, 'No se pudo cancelar el pedido.')
+  }
+}
+
+/** Responde un pedido: reabre (con el motivo del pedido si no se escribe otro) o no, con motivo. */
+export async function responderPedidoReabrir(id: string, reabrir: boolean, motivo: string): Promise<Resultado<null>> {
+  if (!z.uuid().safeParse(id).success) return fallo(null, 'No encontramos el pedido. Recargá la página.')
+  if (!reabrir && !motivo.trim()) return fallo(null, 'Contá por qué no se reabre: le llega a quien lo pidió.')
+  try {
+    const supabase = await createClientTipado()
+    const { data, error } = await supabase.rpc('periodos_pedido_responder', { p_id: id, p_reabrir: reabrir, p_motivo: motivo.trim() })
+    refresh()
+    if (error) return fallo(error, reabrir ? 'No se pudo reabrir el mes.' : 'No se pudo responder el pedido.')
+    const periodo = String((data as { periodo?: unknown } | null)?.periodo ?? '')
+    const quien = await miNombre(supabase)
+    await avisarPeriodo(idsAvisar(data),
+      reabrir ? `${quien} reabrió ${nombrePeriodo(periodo)}` : `${quien} no reabre ${nombrePeriodo(periodo)}`,
+      reabrir ? 'Ya se puede corregir. Cuando termines, volvé a cerrarlo.' : motivo.trim())
+    return ok(null)
+  } catch (e) {
+    return fallo(e, reabrir ? 'No se pudo reabrir el mes.' : 'No se pudo responder el pedido.')
   }
 }
 

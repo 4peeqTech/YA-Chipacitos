@@ -15,10 +15,11 @@ import PageHeader from '@/components/ui/PageHeader'
 import AyudaLink from '@/components/ui/AyudaLink'
 import Modal from '@/components/ui/Modal'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
-import EditorPermisos, { AreasChips } from '@/components/permisos/EditorPermisos'
+import EditorPermisos, { AccionesReservadas, AreasChips } from '@/components/permisos/EditorPermisos'
+import { useAcceso } from '@/components/ui/AccesoModulos'
 import { AREAS, type Area } from '@/lib/permisos/catalogo'
 import { ajustesMinimos, resolverAcceso, type Efecto } from '@/lib/permisos/resolver'
-import { mismosElementos, nombrePermiso, normalizar, problemaAlGuardar } from '@/lib/permisos/editor'
+import { esReservada, mismosElementos, nombrePermiso, normalizar, problemaAlGuardar } from '@/lib/permisos/editor'
 import { fechaHora, listaDe } from '@/lib/permisos/historial'
 
 interface Usuario {
@@ -96,6 +97,9 @@ function nombreLocalDe(sucursal: string) {
 }
 
 export default function UsuariosClient({ datos, yo, soyAdmin, puedeGestionar }: Props) {
+  // G9: las acciones reservadas solo las da o las saca quien las tiene.
+  const acceso = useAcceso()
+  const misPermisos = useMemo(() => new Set(acceso?.permisos ?? []), [acceso])
   const supabase = useMemo(() => createClient(), [])
   const { confirmar, dialog } = useConfirm()
   const [usuarios, setUsuarios] = useState(datos.usuarios)
@@ -220,7 +224,10 @@ export default function UsuariosClient({ datos, yo, soyAdmin, puedeGestionar }: 
     if ((vincularLocal || esCuentaLocal) && sucEdit.length !== 1) { setError('Elegí la sucursal de esta cuenta de local.'); return }
     if (conLocales && !esCuentaLocal && sucEdit.length === 0) { setError('Elegí al menos una sucursal: su rol entra a Locales.'); return }
     setGuardando(true); setError(''); setAviso('')
-    const nuevosAjustes = rolEdit === 'admin' ? [] : ajustesMinimos([...referencia], normalizar(valor, areasEdit))
+    // Admin solo lleva ajustes de las acciones reservadas (G9).
+    const nuevosAjustes = rolEdit === 'admin'
+      ? ajustesMinimos((rolActual.permisos ?? []).filter(esReservada), [...valor].filter(esReservada))
+      : ajustesMinimos([...referencia], normalizar(valor, areasEdit))
     const pasados = pasarNueva ? conLaVieja.map(u => u.id) : []
     const { error: e } = await supabase.rpc('persona_guardar_acceso', {
       p_persona: elegido.id,
@@ -593,11 +600,13 @@ export default function UsuariosClient({ datos, yo, soyAdmin, puedeGestionar }: 
       {rolEdit === 'admin' ? (
         <div className="flex gap-2 items-start bg-info-bg text-info rounded-card px-3 py-2.5 text-sm">
           <IconInfoCircle size={18} className="shrink-0 mt-0.5" />
-          Admin tiene todo y no lleva ajustes.
+          Admin tiene todo, menos las acciones reservadas de abajo.
         </div>
       ) : (
         <EditorPermisos areas={areasEdit} valor={valor} onCambiar={setValor} referencia={referencia} soloLectura={!editable} />
       )}
+      <AccionesReservadas areas={areasEdit} valor={valor} esAdmin={rolEdit === 'admin'} misPermisos={misPermisos}
+        soloLectura={!editable} onCambiar={setValor} />
 
       <section className="space-y-2">
         <h3 className="text-sm font-semibold text-text">Historial</h3>

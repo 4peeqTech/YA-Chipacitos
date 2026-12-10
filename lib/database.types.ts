@@ -5411,6 +5411,7 @@ export type Database = {
           area: string | null
           clave: string
           nombre: string
+          reservada: boolean
           solo_admin: boolean
           tipo: string
         }
@@ -5418,6 +5419,7 @@ export type Database = {
           area?: string | null
           clave: string
           nombre: string
+          reservada?: boolean
           solo_admin?: boolean
           tipo: string
         }
@@ -5425,6 +5427,7 @@ export type Database = {
           area?: string | null
           clave?: string
           nombre?: string
+          reservada?: boolean
           solo_admin?: boolean
           tipo?: string
         }
@@ -5587,6 +5590,64 @@ export type Database = {
           {
             foreignKeyName: "periodos_reabierto_por_fkey"
             columns: ["reabierto_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      periodos_pedidos: {
+        Row: {
+          estado: string
+          id: string
+          motivo: string
+          pedido_en: string
+          pedido_por: string | null
+          periodo: string
+          respondido_en: string | null
+          respondido_por: string | null
+          respuesta: string | null
+        }
+        Insert: {
+          estado?: string
+          id?: string
+          motivo: string
+          pedido_en?: string
+          pedido_por?: string | null
+          periodo: string
+          respondido_en?: string | null
+          respondido_por?: string | null
+          respuesta?: string | null
+        }
+        Update: {
+          estado?: string
+          id?: string
+          motivo?: string
+          pedido_en?: string
+          pedido_por?: string | null
+          periodo?: string
+          respondido_en?: string | null
+          respondido_por?: string | null
+          respuesta?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "periodos_pedidos_pedido_por_fkey"
+            columns: ["pedido_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "periodos_pedidos_periodo_fkey"
+            columns: ["periodo"]
+            isOneToOne: false
+            referencedRelation: "periodos"
+            referencedColumns: ["periodo"]
+          },
+          {
+            foreignKeyName: "periodos_pedidos_respondido_por_fkey"
+            columns: ["respondido_por"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -8324,6 +8385,8 @@ export type Database = {
       _gastos_fudo_puede: { Args: never; Returns: boolean }
       _gastos_norm: { Args: { p: string }; Returns: string }
       _gastos_puede_sistema: { Args: never; Returns: boolean }
+      _puede_cerrar_mes: { Args: never; Returns: boolean }
+      _puede_reabrir_mes: { Args: never; Returns: boolean }
       _motivo: { Args: { p: string }; Returns: undefined }
       _nomenclador_mensaje_constraint: {
         Args: { p_constraint: string }
@@ -9364,6 +9427,15 @@ export type Database = {
       }
       pedidos_inicio_version: { Args: never; Returns: string }
       periodos_cerrar: { Args: { p_periodo: string }; Returns: Json }
+      periodos_pedido_cancelar: { Args: { p_id: string }; Returns: undefined }
+      periodos_pedido_responder: {
+        Args: { p_id: string; p_motivo: string; p_reabrir: boolean }
+        Returns: Json
+      }
+      periodos_pedir_reabrir: {
+        Args: { p_motivo: string; p_periodo: string }
+        Returns: Json
+      }
       periodos_listar: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -9374,6 +9446,15 @@ export type Database = {
           estado: string
           gastos: number
           motivo: string
+          pedido_en: string
+          pedido_estado: string
+          pedido_id: string
+          pedido_mio: boolean
+          pedido_motivo: string
+          pedido_por_nombre: string
+          pedido_respondido_en: string
+          pedido_respondido_por_nombre: string
+          pedido_respuesta: string
           periodo: string
           reabierto_en: string
           reabierto_por_nombre: string
@@ -9382,7 +9463,7 @@ export type Database = {
       }
       periodos_reabrir: {
         Args: { p_motivo: string; p_periodo: string }
-        Returns: undefined
+        Returns: Json
       }
       persona_guardar_acceso: {
         Args: {
