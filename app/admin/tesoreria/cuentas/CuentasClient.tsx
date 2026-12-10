@@ -196,11 +196,11 @@ function FilaCuenta({ c }: { c: CuentaResumen }) {
           <span className="block text-xs text-muted">
             {tipoCuenta(c.tipo)}{extra ? ` · ${extra}` : ''} · {c.ultimo_ajuste ? `Último ajuste ${fechaCorta(c.ultimo_ajuste)}` : 'Sin ajustes todavía'}
           </span>
+          {/* En el celular la etiqueta va debajo: a la derecha le comía el ancho al nombre. */}
+          {c.saldo == null && <EtiquetaSinSaldo className="mt-1.5 inline-block sm:hidden" />}
         </span>
         {c.saldo == null ? (
-          <span className="shrink-0 rounded-full border border-warning bg-warning-bg px-2.5 py-1 text-xs font-semibold text-warning">
-            Cargá el saldo inicial
-          </span>
+          <EtiquetaSinSaldo className="hidden shrink-0 sm:inline-block" />
         ) : (
           <span className="shrink-0 text-right">
             <span className={`block font-semibold tabular-nums ${c.saldo < 0 && c.tipo !== 'tarjeta' ? 'text-brand-red' : 'text-text'}`}>
@@ -211,6 +211,14 @@ function FilaCuenta({ c }: { c: CuentaResumen }) {
         )}
       </Link>
     </li>
+  )
+}
+
+function EtiquetaSinSaldo({ className }: { className: string }) {
+  return (
+    <span className={`rounded-full border border-warning bg-warning-bg px-2.5 py-1 text-xs font-semibold text-warning ${className}`}>
+      Cargá el saldo inicial
+    </span>
   )
 }
 
@@ -274,7 +282,7 @@ function Detalle({ cuenta, acciones, mes, mesHoy, lineas, errorLineas, gestiona 
             icon={<IconWallet size={18} aria-hidden />}
             label={cuenta.tipo === 'tarjeta' ? 'A pagar hoy' : 'Saldo de hoy'}
             value={formatearMonedaExacta(cuenta.tipo === 'tarjeta' ? -(cuenta.saldo ?? 0) : cuenta.saldo ?? 0)}
-            detalle={`desde el saldo inicial de ${formatearMonedaExacta(cuenta.saldo_inicial)} al ${fechaCorta(cuenta.saldo_inicial_fecha!)}`}
+            detalle={`inicial ${formatearMonedaExacta(cuenta.saldo_inicial)} · ${fechaCorta(cuenta.saldo_inicial_fecha!)}`}
           />
         </div>
       )}
@@ -288,17 +296,9 @@ function Detalle({ cuenta, acciones, mes, mesHoy, lineas, errorLineas, gestiona 
               onChange={setFiltro}
             />
             <nav aria-label="Mes" className="flex items-center gap-1">
-              {hayAnterior ? (
-                <Link href={href(anterior)} aria-label="Mes anterior" className="presionable flex h-11 w-11 items-center justify-center rounded-xl border border-border hover:bg-surface2">
-                  <IconChevronLeft size={18} aria-hidden />
-                </Link>
-              ) : <span className="h-11 w-11" />}
+              <FlechaMes href={hayAnterior ? href(anterior) : null} etiqueta="Mes anterior" ayuda="No hay movimientos antes del saldo inicial"><IconChevronLeft size={18} aria-hidden /></FlechaMes>
               <span className="min-w-36 text-center text-sm font-semibold text-text">{nombreMes(mes)}</span>
-              {siguiente <= mesHoy ? (
-                <Link href={href(siguiente)} aria-label="Mes siguiente" className="presionable flex h-11 w-11 items-center justify-center rounded-xl border border-border hover:bg-surface2">
-                  <IconChevronRight size={18} aria-hidden />
-                </Link>
-              ) : <span className="h-11 w-11" />}
+              <FlechaMes href={siguiente <= mesHoy ? href(siguiente) : null} etiqueta="Mes siguiente" ayuda="Es el mes en curso"><IconChevronRight size={18} aria-hidden /></FlechaMes>
             </nav>
           </div>
 
@@ -325,6 +325,14 @@ function Detalle({ cuenta, acciones, mes, mesHoy, lineas, errorLineas, gestiona 
       <ModalAnular linea={anulando} onClose={() => setAnulando(null)} />
     </>
   )
+}
+
+function FlechaMes({ href, etiqueta, ayuda, children }: { href: string | null; etiqueta: string; ayuda: string; children: React.ReactNode }) {
+  const clase = 'flex h-11 w-11 items-center justify-center rounded-xl border border-border'
+  if (!href) {
+    return <span role="link" aria-disabled="true" aria-label={`${etiqueta}: ${ayuda.toLowerCase()}`} title={ayuda} className={`${clase} text-faint opacity-40`}>{children}</span>
+  }
+  return <Link href={href} aria-label={etiqueta} className={`presionable ${clase} hover:bg-surface2`}>{children}</Link>
 }
 
 function FilaLinea({ l, esTarjeta, onAnular }: { l: LineaCuenta; esTarjeta: boolean; onAnular?: () => void }) {
