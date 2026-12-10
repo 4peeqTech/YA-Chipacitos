@@ -545,6 +545,10 @@ export interface PagoVista {
   origen: 'app' | 'fudo'
   registradoPor: string | null
   anulado: { en: string; por: string | null; motivo: string | null } | null
+  /** G5: un pago puede cubrir varios gastos; anularlo los afecta a todos. */
+  gastosDelPago: number
+  importePago: number
+  nota: string | null
 }
 
 /** Los vigentes primero (el más reciente arriba) y después los anulados. */
@@ -561,6 +565,9 @@ export function armarPagos(filas: PagoFila[]): PagoVista[] {
       origen: p.origen === 'fudo' ? 'fudo' as const : 'app' as const,
       registradoPor: p.registrado_por_nombre,
       anulado: p.anulado_en ? { en: p.anulado_en, por: p.anulado_por_nombre, motivo: p.anulado_motivo } : null,
+      gastosDelPago: Number(p.pago_gastos ?? 1),
+      importePago: Number(p.pago_importe ?? p.monto ?? 0),
+      nota: p.nota ?? null,
     }))
     .sort((a, b) => Number(!!a.anulado) - Number(!!b.anulado) || b.fecha.localeCompare(a.fecha))
 }
@@ -588,7 +595,12 @@ export interface PendienteVista {
 
 /** Una nota de crédito vigente: plata a favor con el proveedor, no se paga. Se muestra «A favor» en vez del estado. */
 export function esAFavor(g: Pick<GastoVista, 'signo' | 'estado'>): boolean {
-  return g.signo < 0 && g.estado !== 'Anulado'
+  return g.signo < 0 && (g.estado === 'Pendiente de pago' || g.estado === 'Parcial')
+}
+
+/** G5: una nota de crédito que ya se usó entera en un pago. */
+export function esNcAplicada(g: Pick<GastoVista, 'signo' | 'estado'>): boolean {
+  return g.signo < 0 && g.estado === 'Pagado'
 }
 
 /** Un gasto con pagos vigentes no se pasa a nota de crédito (la base también lo rechaza). */

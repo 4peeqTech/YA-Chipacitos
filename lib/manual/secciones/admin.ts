@@ -12,6 +12,7 @@ export const admin: SeccionManual = {
   actualizado: '2026-12-10',
   pendiente: 'Esta sección viene del manual anterior. Se revisa módulo por módulo en próximas entregas; Compras y Fábrica tienen sus propias secciones.',
   novedades: [
+    { fecha: '2026-12-10', texto: 'Nueva **Agenda de pagos** (reemplaza a Pendientes de pago): lo que hay que pagar ordenado por vencimiento. Elegí varios gastos del mismo proveedor, aunque sean de locales distintos, y pagalos juntos en un solo pago; la nota de crédito se descuenta sola. Si pagás una parte, se cubre de lo que vence antes a lo que vence después. Los débitos automáticos aparecen «a confirmar».' },
     { fecha: '2026-12-10', texto: 'Nuevo **Tesorería › Cuentas**: el saldo de cada caja, banco, Mercado Pago y tarjeta, calculado desde su saldo inicial. Desde ahí se registra **Mover plata** (incluido el efectivo que un local le rinde a la fábrica) y **Ajustar saldo** contra lo que hay de verdad. **Parámetros › Cajas** pasa a llamarse **Cuentas**, con tipo, unidad y saldo inicial, y cada **forma de pago** tiene un tipo. La forma «Mixto» ya no existe.' },
     { fecha: '2026-12-08', texto: 'En **Nuevo gasto**: proveedor obligatorio con **Dar de alta** rápido, comprobante y número, neto e IVA en la Factura A (la unidad responsable inscripta suma sin IVA), período, vencimientos en cuotas, reparto entre unidades y aviso de **Puede estar repetido**. Un gasto ya no se borra: se **anula** con motivo.' },
     { fecha: '2026-12-08', texto: 'Nuevo en **Parámetros**: **Unidades y razones sociales** (con qué CUIT factura cada unidad y si es responsable inscripta) y **Clientes**. En **Proveedores**, cada uno puede tener cuenta por defecto, plazo de pago y plazos en cuotas, y un **Historial de cambios**. Los montos se escriben con puntos de miles solos (1.500.000,00).' },
@@ -54,11 +55,11 @@ export const admin: SeccionManual = {
             { texto: 'Arriba de la lista elegís el período (por defecto, el mes actual), el estado, el local, el origen y la cuenta, y buscás por proveedor, cuenta, factura o pedido (sin importar las tildes). El link de la página guarda los filtros: lo podés compartir.' },
           ],
         },
-        { tipo: 'parrafo', texto: '**Pagos.** Abrí el gasto y tocá **Registrar pago**: fecha, caja, forma de pago, comprobante y monto. Si pagás una parte, cambiá el monto y el gasto queda **Parcial** con lo que falta. Cada pago queda en el historial del gasto; si uno está mal, tocá **Anular** (con un motivo, si querés): deja de sumar pero no se borra.' },
+        { tipo: 'parrafo', texto: '**Pagos.** Se pagan desde la **Agenda de pagos** (varios gastos juntos) o abriendo el gasto y tocando **Registrar pago**: forma de pago, la cuenta de la que sale la plata (solo las que corresponden: efectivo de una caja, transferencia de un banco o Mercado Pago), fecha, importe y comprobante. Si pagás una parte, el gasto queda **Parcial** con lo que falta, y en el gasto se ve qué cuota quedó pagada. Cada pago queda en el historial; si uno está mal, tocá **Anular** y contá por qué: deja de sumar pero no se borra. Si el pago cubría varios gastos, se anula entero.' },
         { tipo: 'parrafo', texto: '**Gastos de Fudo.** La app trae los gastos que los locales cargan en Fudo al abrir Gastos o Pendientes, con el botón **Actualizar** y una vez por día. Lo que en Fudo está en **Cta. Cte.** entra como pendiente de pago (es deuda con el proveedor); lo pagado en efectivo entra pagado con la caja del local. Entran **Sin clasificar**: abrilos y elegí la cuenta (arriba de la lista hay un aviso con los que faltan). Acá se clasifican y se pagan; el monto, la fecha y el proveedor se corrigen en Fudo. La app **nunca cambia nada en Fudo**: si pagás acá, en Fudo sigue figurando impago.' },
         { tipo: 'parrafo', texto: '**Gastos que se repiten** (alquiler, sueldos, servicios): en **Gastos › Que se repiten** cargás el gasto una vez, con el día del mes, y la app lo crea cada mes como pendiente de pago. Si el monto cambia todos los meses (luz, agua), nace con el monto del mes anterior y marcado **monto a confirmar** hasta que lo confirmes o lo corrijas. Si un mes no corresponde, eliminá ese gasto: queda anulado y no se vuelve a generar.' },
         { tipo: 'parrafo', texto: '**Anular.** Un gasto no se borra: abrilo, tocá **Anular gasto** y contá por qué. Deja de sumar y queda en el historial con quién, cuándo y el motivo. Si tiene pagos, primero anulá los pagos. Cambiar un gasto que ya tiene pagos también pide un motivo.' },
-        { tipo: 'parrafo', texto: 'En **Pendientes de pago** está lo que falta pagar, local por local y lo más viejo arriba. Lo atrasado se marca: por su vencimiento si tiene, o a los 30 días si no. Las notas de crédito aparecen en negativo como **a favor**: restan del total, pero no cuentan como gastos sin pagar ni como vencidos.' },
+        { tipo: 'parrafo', texto: '**Pendientes de pago** pasó a ser la **Agenda de pagos** (ver abajo).' },
         { tipo: 'parrafo', texto: 'En **Resumen por local** ves, por sucursal y período, los gastos por categoría y lo vendido según Fudo (ventas, ticket promedio y medio de pago). Lo que no es gasto no entra. Las ventas se ven en períodos de hasta 62 días.' },
         { tipo: 'parrafo', texto: '**Plan de cuentas.** Las cuentas son las del plan del negocio y no se cambian desde la app. En **Gastos › Plan de cuentas** está el plan completo, con lo que entra en cada cuenta y un buscador.' },
         {
@@ -80,6 +81,24 @@ export const admin: SeccionManual = {
             { situacion: 'No puedo eliminar un gasto', camino: 'Si salió de una factura, se anula la factura; si viene de Fudo, se anula en Fudo; si tiene pagos, primero anulalos.' },
           ],
         },
+      ],
+    },
+    {
+      ancla: 'gastos-agenda',
+      titulo: 'Agenda de pagos',
+      bloques: [
+        { tipo: 'parrafo', texto: 'En **Gastos › Agenda de pagos** está todo lo que falta pagar, un renglón por vencimiento: **Vencido**, **Vence esta semana**, **Más adelante** y, aparte, las notas de crédito **A favor**. Arriba, el total a pagar, lo vencido y lo que hay a favor. Filtrá por proveedor, local o forma de pago, o buscá por proveedor, cuenta o factura.' },
+        {
+          tipo: 'pasos',
+          pasos: [
+            { texto: 'Tildá los vencimientos que vas a pagar. Tienen que ser **del mismo proveedor** (pueden ser de locales distintos); un gasto sin proveedor se paga solo. Abajo aparece el total elegido.' },
+            { texto: 'Si el proveedor tiene una **nota de crédito**, tildala también: se descuenta entera de lo que pagás.' },
+            { texto: 'Tocá **Pagar**. Elegí la forma de pago y la cuenta; el importe viene con el total. En **Cómo se aplica** ves a qué gasto va cada peso: si pagás menos, se cubre de lo que vence antes a lo que vence después, y lo que falta queda pendiente. Con **Elegir cuánto a cada uno** lo repartís a mano.' },
+            { texto: 'Si el proveedor tiene **saldo a favor**, aparece **Usar … que el proveedor tiene a favor**: se descuenta del importe. También podés pagar solo con la forma **Saldo a favor**.' },
+            { texto: 'Si la cuenta tiene un **ajuste de saldo** posterior a la fecha del pago, te avisa: el pago cambia el saldo desde esa fecha.' },
+          ],
+        },
+        { tipo: 'parrafo', texto: '**Débito automático.** En **Gastos › Que se repiten**, un gasto con la forma **Débito automático** pide la cuenta de la que se debita. En la agenda aparece **Débito a confirmar**: cuando lo ves en el banco, tocá **Confirmar débito** (ya viene con la forma y la cuenta). Si rebotó, anulá ese pago desde el gasto.' },
       ],
     },
     {

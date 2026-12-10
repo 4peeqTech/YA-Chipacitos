@@ -65,6 +65,7 @@ export default async function GastosPage({
       proveedores={proveedores ?? []}
       cajas={catalogos.cajas}
       formasPago={catalogos.formasPago}
+      pagoCatalogos={{ cuentas: catalogos.cuentas, formas: catalogos.formas }}
       localesCarga={locales}
       pedidoDeFactura={await pedidosDeFacturas(supabase, filas)}
       gastoInicial={gastoParam}

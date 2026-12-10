@@ -15,13 +15,14 @@ export default async function RecurrentesPage() {
 
   await generarRecurrentes(supabase)
 
-  const [{ data: plantillas, error }, { data: proveedores }, catalogos, locales, cuentas] = await Promise.all([
+  const [{ data: plantillas, error }, { data: proveedores }, catalogos, locales, cuentas, { data: debitos }] = await Promise.all([
     // La vista pide es_admin(): otro rol recibe una lista vacía.
     supabase.from('v_gastos_recurrentes').select('*').order('activo', { ascending: false }).order('nombre'),
     supabase.from('proveedores').select('id, nombre, estado, cuenta, plazo_dias, plazos_cuotas').order('nombre'),
     consultarCatalogosPago(supabase),
     consultarLocales(supabase),
     consultarCuentasGastos(supabase),
+    supabase.from('gastos_recurrentes').select('id, cuenta_debito_id'),
   ])
 
   return (
@@ -33,6 +34,11 @@ export default async function RecurrentesPage() {
       formasPago={catalogos.formasPago}
       locales={locales}
       cuentas={cuentas}
+      debito={{
+        cuentas: catalogos.cuentas,
+        formas: catalogos.formas,
+        porPlantilla: Object.fromEntries((debitos ?? []).map(d => [d.id, d.cuenta_debito_id])),
+      }}
     />
   )
 }

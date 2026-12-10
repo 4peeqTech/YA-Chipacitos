@@ -20,7 +20,7 @@ export interface LineaCuenta {
   orden: number
   fecha: string
   tipo: 'saldo_inicial' | 'movimiento' | 'pago' | 'ajuste'
-  documento: 'cajas' | 'movimientos_cuentas' | 'gastos_pagos' | 'ajustes_saldo'
+  documento: 'cajas' | 'movimientos_cuentas' | 'pagos' | 'ajustes_saldo'
   documento_id: string
   descripcion: string
   importe: number

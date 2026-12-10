@@ -24,12 +24,13 @@ import {
 import { ajustarAlMonto, conDesglose, repartoParaGuardar, vencimientosPorPlazo } from '@/lib/gastos/carga'
 import {
   agregarAdjuntoGasto, anularGasto, anularPagoGasto, detalleGasto, guardarGasto, posiblesDuplicados, quitarAdjuntoGasto,
-  registrarPagoGasto, type PosibleDuplicado,
+  type PosibleDuplicado, type VencimientoSaldo,
 } from './acciones'
 import { CampoPeriodo, CampoProveedor, SeccionComprobante, SeccionReparto, SeccionVencimientos } from './CamposCarga'
 import EstadoGasto from './EstadoGasto'
 import { MAX_MB_ARCHIVO, TIPOS_ARCHIVO, abrirArchivoGasto, borrarArchivoGasto, subirArchivoGasto } from './archivos'
-import PagoModal, { type DatosPago } from './PagoModal'
+import RegistrarPago from './RegistrarPago'
+import type { CuentaPago, FormaPago } from '@/lib/gastos/pagos'
 import CampoCuenta from './CampoCuenta'
 
 const botonPrimario = 'presionable min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-black hover:opacity-90 disabled:opacity-50'
@@ -68,8 +69,13 @@ function FilaPago({ pago, ocupado, onAnular }: { pago: PagoVista; ocupado: boole
             <span className="text-muted"> · {pago.fecha ? formatearFecha(pago.fecha) : 'sin fecha'}</span>
           </p>
           <p className="text-xs text-muted">
-            {[pago.formaPago, pago.caja && `caja ${pago.caja}`, pago.origen === 'fudo' ? 'desde Fudo' : pago.registradoPor && `por ${pago.registradoPor}`].filter(Boolean).join(' · ')}
+            {[pago.formaPago, pago.caja && `desde ${pago.caja}`, pago.origen === 'fudo' ? 'desde Fudo' : pago.registradoPor && `por ${pago.registradoPor}`].filter(Boolean).join(' · ')}
           </p>
+          {pago.gastosDelPago > 1 && (
+            <p className="text-xs text-muted">Parte de un pago de {formatearMonedaExacta(pago.importePago)} que cubre {pago.gastosDelPago} gastos</p>
+          )}
+          {pago.monto < 0 && <p className="text-xs text-success">Nota de crédito aplicada en un pago</p>}
+          {pago.nota && <p className="text-xs text-muted">{pago.nota}</p>}
           {anulado && (
             <p className="text-xs text-muted">
               Anulado {formatearFechaHora(anulado.en)}{anulado.por && <> por {anulado.por}</>}{anulado.motivo && <>: {anulado.motivo}</>}
@@ -88,13 +94,17 @@ function FilaPago({ pago, ocupado, onAnular }: { pago: PagoVista; ocupado: boole
       {/* Al anularse, el pago se queda en la lista: el panel se cierra solo. */}
       {anulando && !anulado && (
         <div className="space-y-2 rounded-xl border border-border bg-surface px-3 py-3">
-          <p className="text-sm text-text">El pago deja de sumar y el gasto vuelve a quedar pendiente por ese monto. Queda en el historial.</p>
+          <p className="text-sm text-text">
+            {pago.gastosDelPago > 1
+              ? `El pago entero (${formatearMonedaExacta(pago.importePago)}) deja de sumar y sus ${pago.gastosDelPago} gastos vuelven a quedar pendientes. Queda en el historial.`
+              : 'El pago deja de sumar y el gasto vuelve a quedar pendiente por ese monto. Queda en el historial.'}
+          </p>
           <input
             aria-label="Motivo de la anulación"
             value={motivo}
             onChange={e => setMotivo(e.target.value)}
             maxLength={300}
-            placeholder="Motivo (opcional): por ejemplo, se cargó dos veces"
+            placeholder="Motivo: por ejemplo, se cargó dos veces"
             className={`${controlClass} min-h-11`}
           />
           <div className="flex flex-wrap justify-end gap-2">
@@ -102,7 +112,7 @@ function FilaPago({ pago, ocupado, onAnular }: { pago: PagoVista; ocupado: boole
             <button
               type="button"
               onClick={() => onAnular(motivo)}
-              disabled={ocupado}
+              disabled={ocupado || !motivo.trim()}
               className="presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl bg-brand-red px-4 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
             >
               {ocupado ? <Puntos /> : <IconCircleX size={15} aria-hidden />} Anular pago
@@ -114,12 +124,19 @@ function FilaPago({ pago, ocupado, onAnular }: { pago: PagoVista; ocupado: boole
   )
 }
 
+/** El primer vencimiento con saldo (para ordenar y mostrar el pago). */
+function proximoVencimiento(vs: VencimientoSaldo[] | undefined): string | null {
+  return vs?.find(v => v.saldo > 0)?.fecha ?? null
+}
+
 /** Estado del pago, botón para registrar y el historial. */
 function SeccionPagos({
-  gasto, pagos, cargando, ocupado, conCambios, onPagar, onAnular,
+  gasto, pagos, vencimientos, cargando, ocupado, conCambios, onPagar, onAnular,
 }: {
   gasto: GastoVista
   pagos: PagoVista[] | null
+  /** Lo pagado repartido entre los vencimientos, del más viejo al más nuevo. */
+  vencimientos: VencimientoSaldo[] | null
   cargando: boolean
   ocupado: boolean
   /** Hay cambios sin guardar: pagar los mezclaría con un monto viejo. */
@@ -139,7 +156,7 @@ function SeccionPagos({
             {gasto.estado === 'Anulado'
               ? (gasto.fudo ? 'Se anuló en Fudo: no suma en ningún total.' : 'Anulado: no suma en ningún total.')
               : esNC
-                ? <>Nota de crédito: <span className="font-semibold tabular-nums text-success">{formatearMonedaExacta(gasto.monto)}</span> a favor con el proveedor. No se paga: se descuenta al pagarle una factura.</>
+                ? <>Nota de crédito: <span className="font-semibold tabular-nums text-success">{formatearMonedaExacta(gasto.saldo)}</span> a favor con el proveedor. No se paga: se descuenta al pagarle una factura desde la Agenda de pagos.</>
               : gasto.estado === 'Pagado'
                 ? <>Pagado entero: <span className="font-semibold tabular-nums text-text">{formatearMonedaExacta(gasto.monto)}</span></>
                 : gasto.pagado > 0
@@ -159,6 +176,21 @@ function SeccionPagos({
           </button>
         )}
       </div>
+      {!esNC && gasto.estado !== 'Anulado' && vencimientos && vencimientos.length > 1 && (
+        <ul className="divide-y divide-border border-t border-border bg-surface text-sm" aria-label="Vencimientos">
+          {vencimientos.map(v => (
+            <li key={v.nro} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2">
+              <span className="text-text">Cuota {v.nro} · vence el {formatearFecha(v.fecha)}</span>
+              <span className="tabular-nums">
+                <span className="text-text">{formatearMonedaExacta(v.importe)}</span>
+                <span className={`ml-2 text-xs ${v.saldo <= 0 ? 'text-success' : v.pagado > 0 ? 'text-warning' : 'text-muted'}`}>
+                  {v.saldo <= 0 ? 'pagada' : v.pagado > 0 ? `faltan ${formatearMonedaExacta(v.saldo)}` : 'sin pagar'}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       {cargando && !pagos ? (
         <p className="flex items-center gap-2 border-t border-border px-4 py-3 text-sm text-muted"><Puntos /> Trayendo los pagos</p>
       ) : pagos && pagos.length > 0 && (
@@ -232,6 +264,8 @@ export default function GastoForm({
   proveedores,
   cajas,
   formasPago,
+  pagoCatalogos,
+  hoy,
   locales,
   cuentas,
   onCambios,
@@ -246,6 +280,9 @@ export default function GastoForm({
   proveedores: ProveedorGasto[]
   cajas: string[]
   formasPago: string[]
+  /** G5: para Registrar pago. */
+  pagoCatalogos: { cuentas: CuentaPago[]; formas: FormaPago[] }
+  hoy: string
   /** Activos (locales_config); el del gasto se muestra aunque esté inactivo. */
   locales: string[]
   onCambios: (hay: boolean) => void
@@ -263,7 +300,7 @@ export default function GastoForm({
   const [intento, setIntento] = useState(false)
   const [pagando, setPagando] = useState(false)
   const [subiendo, setSubiendo] = useState(false)
-  const [detalle, setDetalle] = useState<{ pagos: PagoVista[]; adjuntos: AdjuntoFila[] } | null>(null)
+  const [detalle, setDetalle] = useState<{ pagos: PagoVista[]; adjuntos: AdjuntoFila[]; vencimientos: VencimientoSaldo[] } | null>(null)
   const [cargandoDetalle, setCargandoDetalle] = useState(false)
   const [errorDetalle, setErrorDetalle] = useState<string | null>(null)
   const [enEspera, setEnEspera] = useState<File[]>([])
@@ -300,7 +337,7 @@ export default function GastoForm({
     setCargandoDetalle(false)
     if (!r.ok) { setErrorDetalle(r.error); return }
     setErrorDetalle(null)
-    setDetalle({ pagos: armarPagos(r.data.pagos), adjuntos: r.data.adjuntos })
+    setDetalle({ pagos: armarPagos(r.data.pagos), adjuntos: r.data.adjuntos, vencimientos: r.data.vencimientos })
   }, [gastoId])
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void cargarDetalle() }, [cargarDetalle, gasto?.pagado, gasto?.pagos, gasto?.adjuntos])
@@ -441,20 +478,9 @@ export default function GastoForm({
     })
   }
 
-  async function pagar(datos: DatosPago): Promise<boolean> {
-    if (!gasto) return false
-    return await new Promise(resolve => startTransition(async () => {
-      const r = await registrarPagoGasto({ id: gasto.id, ...datos })
-      if (!r.ok) { toast.error(r.error); resolve(false); return }
-      toast.success(`Pago registrado · ${formatearMonedaExacta(datos.monto ?? gasto.saldo)}`)
-      setPagando(false)
-      resolve(true)
-    }))
-  }
-
   function anularPago(pagoId: string, motivo: string) {
     startTransition(async () => {
-      const r = await anularPagoGasto(pagoId, motivo.trim() || null)
+      const r = await anularPagoGasto(pagoId, motivo)
       if (!r.ok) { toast.error(r.error); return }
       toast.success('Pago anulado: quedó en el historial')
     })
@@ -489,6 +515,7 @@ export default function GastoForm({
         <SeccionPagos
           gasto={gasto}
           pagos={detalle?.pagos ?? null}
+          vencimientos={detalle?.vencimientos ?? null}
           cargando={cargandoDetalle}
           ocupado={ocupado}
           conCambios={conCambios}
@@ -844,24 +871,28 @@ export default function GastoForm({
         </div>
       </div>
 
-      {gasto && pagando && (
-        <PagoModal
-          gasto={{
-            clave: gasto.id,
+      {gasto && (
+        <RegistrarPago
+          open={pagando}
+          proveedor={gasto.proveedor ?? gasto.titulo}
+          proveedorId={gasto.proveedorId}
+          items={[{
+            gastoId: gasto.id,
+            esNc: false,
+            saldo: gasto.saldo,
+            vence: proximoVencimiento(detalle?.vencimientos) ?? gasto.fechaVencimiento ?? gasto.fecha,
+            fecha: gasto.fecha,
             titulo: gasto.titulo,
             detalle: gasto.subtitulo || null,
-            deFudo,
             local: gasto.local,
-            fecha: gasto.fecha,
-            monto: gasto.saldo,
-            montoTotal: gasto.monto,
-          }}
-          formaPagoInicial={gasto.formaPago}
-          cajas={cajas}
-          formasPago={formasPago}
-          pendiente={isPending}
-          onConfirmar={pagar}
+            deFudo,
+          }]}
+          cuentas={pagoCatalogos.cuentas}
+          formas={pagoCatalogos.formas}
+          formaInicial={gasto.formaPago}
+          hoy={hoy}
           onCerrar={() => setPagando(false)}
+          onListo={() => { void cargarDetalle() }}
         />
       )}
     </div>
