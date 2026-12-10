@@ -171,6 +171,7 @@ export default function MesesClient({ meses, errorCarga, puedeCerrar, puedeReabr
           Podés ver qué meses están cerrados. Para cerrar hace falta «Cerrar meses»; para reabrir, «Reabrir meses».
         </p>
       )}
+      {puedeCerrar && !puedeReabrir && <AvisosPedidos meses={meses} actual={actual} />}
       {puedeReabrir && pedidos.length > 0 && (
         <p role="status" className="flex items-center gap-2 rounded-xl border border-warning bg-warning-bg px-4 py-3 text-sm font-semibold text-warning">
           <IconMessageQuestion size={18} className="shrink-0" aria-hidden />
@@ -185,7 +186,7 @@ export default function MesesClient({ meses, errorCarga, puedeCerrar, puedeReabr
           const pendiente = m.pedido_estado === 'pendiente' && !!m.pedido_id
           const rechazado = m.pedido_estado === 'rechazado' && cerrado
           return (
-            <li key={m.periodo} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:justify-between">
+            <li key={m.periodo} id={`mes-${m.periodo}`} className="flex scroll-mt-24 flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0 space-y-1">
                 <p className="flex flex-wrap items-center gap-2 font-semibold text-text">
                   {mayuscula(nombrePeriodo(m.periodo))}
@@ -233,6 +234,46 @@ export default function MesesClient({ meses, errorCarga, puedeCerrar, puedeReabr
       </ul>
 
       <ModalMotivo motivo={motivo} onClose={() => setMotivo(null)} />
+    </div>
+  )
+}
+
+/**
+ * Para quien cierra y pide: lo que pasó con sus pedidos, arriba (el mes puede
+ * quedar varias filas abajo). Reabiertos para volver a cerrar, los que no se
+ * reabrieron con el motivo, y los que esperan respuesta.
+ */
+function AvisosPedidos({ meses, actual }: { meses: MesFila[]; actual: string }) {
+  const reabiertos = meses.filter(m => m.estado !== 'cerrado' && m.reabierto_en && m.periodo < actual)
+  const rechazados = meses.filter(m => m.estado === 'cerrado' && m.pedido_estado === 'rechazado' && m.pedido_mio)
+  const esperando = meses.filter(m => m.pedido_estado === 'pendiente' && m.pedido_mio)
+  if (reabiertos.length + rechazados.length + esperando.length === 0) return null
+  const ver = (m: MesFila) => (
+    <a href={`#mes-${m.periodo}`} className="presionable ml-auto inline-flex min-h-11 shrink-0 items-center font-semibold underline decoration-2 underline-offset-4">Ver</a>
+  )
+  return (
+    <div className="space-y-2" role="status">
+      {reabiertos.map(m => (
+        <p key={`r${m.periodo}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-warning bg-warning-bg px-4 py-2 text-sm font-medium text-warning">
+          <IconLockOpen size={16} className="shrink-0" aria-hidden />
+          <span className="min-w-48 flex-1">{m.reabierto_por_nombre ?? 'Alguien'} reabrió {nombrePeriodo(m.periodo)}. Cuando termines de corregir, volvé a cerrarlo.</span>
+          {ver(m)}
+        </p>
+      ))}
+      {rechazados.map(m => (
+        <p key={`n${m.periodo}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border bg-surface px-4 py-2 text-sm text-text">
+          <IconLock size={16} className="shrink-0 text-muted" aria-hidden />
+          <span className="min-w-48 flex-1">{m.pedido_respondido_por_nombre ?? 'Alguien'} no reabrió {nombrePeriodo(m.periodo)}: «{m.pedido_respuesta}».</span>
+          {ver(m)}
+        </p>
+      ))}
+      {esperando.map(m => (
+        <p key={`e${m.periodo}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border bg-surface px-4 py-2 text-sm text-muted">
+          <IconMessageQuestion size={16} className="shrink-0" aria-hidden />
+          <span className="min-w-48 flex-1">Pediste reabrir {nombrePeriodo(m.periodo)}: esperando respuesta.</span>
+          {ver(m)}
+        </p>
+      ))}
     </div>
   )
 }
