@@ -37,7 +37,7 @@ export const MODULOS: Modulo[] = [
   { key: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={16} />, href: '/admin/dashboard' },
 
   { key: 'gastos',            label: 'Gastos',             icon: <Wallet size={16} />, href: '/admin/gastos',            section: 'Gastos' },
-  { key: 'gastos_pendientes', label: 'Pendientes de pago', icon: <Clock size={16} />, href: '/admin/gastos/pendientes', section: 'Gastos' },
+  { key: 'gastos_pendientes', label: 'Agenda de pagos', icon: <Clock size={16} />, href: '/admin/gastos/agenda', section: 'Gastos' },
   { key: 'gastos_recurrentes', label: 'Que se repiten',    icon: <IconRepeat size={16} />, href: '/admin/gastos/recurrentes', section: 'Gastos', soloAdmin: true },
   { key: 'gastos_clasificar', label: 'Clasificar Fudo',    icon: <IconTags size={16} />, href: '/admin/gastos/clasificar', section: 'Gastos', soloAdmin: true },
   { key: 'tesoreria_cuentas', label: 'Cuentas',            icon: <IconBuildingBank size={16} />, href: '/admin/tesoreria/cuentas', section: 'Tesorería', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },

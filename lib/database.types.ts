@@ -3999,61 +3999,31 @@ export type Database = {
       }
       gastos_pagos: {
         Row: {
-          anulado_en: string | null
-          anulado_motivo: string | null
-          anulado_por: string | null
-          caja: string | null
-          comprobante_url: string | null
+          cheque_id: string | null
           created_at: string
-          fecha: string
-          forma_pago: string
-          fudo_payment_id: string | null
           gasto_id: string
           id: string
           monto: number
-          origen: string
-          registrado_por: string | null
+          pago_id: string
         }
+        ComputedFields: never
         Insert: {
-          anulado_en?: string | null
-          anulado_motivo?: string | null
-          anulado_por?: string | null
-          caja?: string | null
-          comprobante_url?: string | null
+          cheque_id?: string | null
           created_at?: string
-          fecha: string
-          forma_pago: string
-          fudo_payment_id?: string | null
           gasto_id: string
           id?: string
           monto: number
-          origen?: string
-          registrado_por?: string | null
+          pago_id: string
         }
         Update: {
-          anulado_en?: string | null
-          anulado_motivo?: string | null
-          anulado_por?: string | null
-          caja?: string | null
-          comprobante_url?: string | null
+          cheque_id?: string | null
           created_at?: string
-          fecha?: string
-          forma_pago?: string
-          fudo_payment_id?: string | null
           gasto_id?: string
           id?: string
           monto?: number
-          origen?: string
-          registrado_por?: string | null
+          pago_id?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "gastos_pagos_anulado_por_fkey"
-            columns: ["anulado_por"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "gastos_pagos_gasto_id_fkey"
             columns: ["gasto_id"]
@@ -4069,10 +4039,94 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "gastos_pagos_registrado_por_fkey"
-            columns: ["registrado_por"]
+            foreignKeyName: "gastos_pagos_gasto_id_fkey"
+            columns: ["gasto_id"]
             isOneToOne: false
-            referencedRelation: "profiles"
+            referencedRelation: "v_gastos_costo_unidad"
+            referencedColumns: ["gasto_id"]
+          },
+          {
+            foreignKeyName: "gastos_pagos_pago_id_fkey"
+            columns: ["pago_id"]
+            isOneToOne: false
+            referencedRelation: "pagos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gastos_pagos_pago_id_fkey"
+            columns: ["pago_id"]
+            isOneToOne: false
+            referencedRelation: "v_gastos_pagos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pagos: {
+        Row: {
+          anulado_en: string | null
+          anulado_motivo: string | null
+          anulado_por: string | null
+          comprobante_url: string | null
+          created_at: string
+          cuenta_id: string | null
+          fecha: string
+          forma_pago: string | null
+          fudo_payment_id: string | null
+          id: string
+          importe: number
+          nota: string | null
+          origen: string
+          proveedor_id: string | null
+          registrado_por: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          anulado_en?: string | null
+          anulado_motivo?: string | null
+          anulado_por?: string | null
+          comprobante_url?: string | null
+          created_at?: string
+          cuenta_id?: string | null
+          fecha: string
+          forma_pago?: string | null
+          fudo_payment_id?: string | null
+          id?: string
+          importe: number
+          nota?: string | null
+          origen?: string
+          proveedor_id?: string | null
+          registrado_por?: string | null
+        }
+        Update: {
+          anulado_en?: string | null
+          anulado_motivo?: string | null
+          anulado_por?: string | null
+          comprobante_url?: string | null
+          created_at?: string
+          cuenta_id?: string | null
+          fecha?: string
+          forma_pago?: string | null
+          fudo_payment_id?: string | null
+          id?: string
+          importe?: number
+          nota?: string | null
+          origen?: string
+          proveedor_id?: string | null
+          registrado_por?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pagos_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cajas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pagos_proveedor_id_fkey"
+            columns: ["proveedor_id"]
+            isOneToOne: false
+            referencedRelation: "proveedores"
             referencedColumns: ["id"]
           },
         ]
@@ -4083,6 +4137,7 @@ export type Database = {
           creado_por: string | null
           created_at: string
           cuenta: string
+          cuenta_debito_id: string | null
           desde: string
           dia_del_mes: number
           dias_para_vencer: number | null
@@ -4097,11 +4152,13 @@ export type Database = {
           proveedor_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           creado_por?: string | null
           created_at?: string
           cuenta: string
+          cuenta_debito_id?: string | null
           desde: string
           dia_del_mes: number
           dias_para_vencer?: number | null
@@ -4121,6 +4178,7 @@ export type Database = {
           creado_por?: string | null
           created_at?: string
           cuenta?: string
+          cuenta_debito_id?: string | null
           desde?: string
           dia_del_mes?: number
           dias_para_vencer?: number | null
@@ -4141,6 +4199,13 @@ export type Database = {
             columns: ["creado_por"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gastos_recurrentes_cuenta_debito_id_fkey"
+            columns: ["cuenta_debito_id"]
+            isOneToOne: false
+            referencedRelation: "cajas"
             referencedColumns: ["id"]
           },
           {
@@ -7272,27 +7337,26 @@ export type Database = {
           anulado_motivo: string | null
           anulado_por: string | null
           anulado_por_nombre: string | null
+          aplicacion_id: string | null
           caja: string | null
           comprobante_url: string | null
           created_at: string | null
+          cuenta_id: string | null
           fecha: string | null
           forma_pago: string | null
           fudo_payment_id: string | null
           gasto_id: string | null
           id: string | null
           monto: number | null
+          nota: string | null
           origen: string | null
+          pago_gastos: number | null
+          pago_importe: number | null
           registrado_por: string | null
           registrado_por_nombre: string | null
         }
+        ComputedFields: never
         Relationships: [
-          {
-            foreignKeyName: "gastos_pagos_anulado_por_fkey"
-            columns: ["anulado_por"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "gastos_pagos_gasto_id_fkey"
             columns: ["gasto_id"]
@@ -7308,10 +7372,17 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "gastos_pagos_registrado_por_fkey"
-            columns: ["registrado_por"]
+            foreignKeyName: "gastos_pagos_gasto_id_fkey"
+            columns: ["gasto_id"]
             isOneToOne: false
-            referencedRelation: "profiles"
+            referencedRelation: "v_gastos_costo_unidad"
+            referencedColumns: ["gasto_id"]
+          },
+          {
+            foreignKeyName: "pagos_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cajas"
             referencedColumns: ["id"]
           },
         ]
@@ -8007,6 +8078,65 @@ export type Database = {
           orden: number
           tipo: string
         }[]
+      }
+      cuentas_para_pagar: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          nombre: string
+          tipo: string
+          ultimo_ajuste: string
+          unidad: string
+        }[]
+      }
+      gastos_agenda: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          comprobante: string
+          debito_cuenta: string
+          debito_cuenta_id: string
+          es_nc: boolean
+          estado: string
+          fecha: string
+          forma_pago: string
+          gasto_id: string
+          importe: number
+          local: string
+          nro: number
+          origen: string
+          proveedor: string
+          proveedor_id: string
+          saldo_gasto: number
+          titulo: string
+          vence: string
+          vencido: boolean
+        }[]
+      }
+      gastos_recurrente_cuenta_debito: {
+        Args: { p_cuenta_id: string; p_id: string }
+        Returns: undefined
+      }
+      gastos_vencimientos_saldo: {
+        Args: { p_gasto: string }
+        Returns: {
+          fecha: string
+          importe: number
+          nro: number
+          pagado: number
+          saldo: number
+        }[]
+      }
+      pagos_anular: {
+        Args: { p_id: string; p_motivo: string }
+        Returns: undefined
+      }
+      pagos_registrar: {
+        Args: { p_aplicaciones: Json; p_pago: Json }
+        Returns: string
+      }
+      proveedores_saldo_favor: {
+        Args: { p_proveedor: string }
+        Returns: number
       }
       cuentas_pagos_sin_cuenta: {
         Args: Record<PropertyKey, never>

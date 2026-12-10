@@ -12,6 +12,7 @@ import PageHeader from '@/components/ui/PageHeader'
 import AyudaLink from '@/components/ui/AyudaLink'
 import Modal from '@/components/ui/Modal'
 import KpiCard from '@/components/ui/KpiCard'
+import type { CuentaPago, FormaPago } from '@/lib/gastos/pagos'
 import EmptyState from '@/components/ui/EmptyState'
 import EstadoGasto from './EstadoGasto'
 import DataTable, { type Columna } from '@/components/ui/DataTable'
@@ -137,6 +138,7 @@ export default function GastosClient({
   proveedores,
   cajas,
   formasPago,
+  pagoCatalogos,
   localesCarga,
   pedidoDeFactura,
   gastoInicial,
@@ -160,6 +162,8 @@ export default function GastosClient({
   proveedores: ProveedorGasto[]
   cajas: string[]
   formasPago: string[]
+  /** G5: cuentas con tipo y formas con tipo, para Registrar pago. */
+  pagoCatalogos: { cuentas: CuentaPago[]; formas: FormaPago[] }
   /** Los locales activos para cargar un gasto (locales_config). */
   localesCarga: string[]
   pedidoDeFactura: Record<string, string>
@@ -477,6 +481,8 @@ export default function GastosClient({
             proveedores={proveedores}
             cajas={cajas}
             formasPago={formasPago}
+            pagoCatalogos={pagoCatalogos}
+            hoy={hoy}
             locales={localesCarga}
             cuentas={cuentas}
             onCambios={setConCambios}

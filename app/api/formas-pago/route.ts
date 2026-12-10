@@ -20,7 +20,7 @@ const esTipo = (t: unknown): t is TipoForma => typeof t === 'string' && t in TIP
 async function enUso(supabase: Awaited<ReturnType<typeof createClient>>, nombre: string): Promise<boolean> {
   const [g, p] = await Promise.all([
     supabase.from('gastos').select('id', { count: 'exact', head: true }).eq('forma_pago', nombre),
-    supabase.from('gastos_pagos').select('id', { count: 'exact', head: true }).eq('forma_pago', nombre),
+    supabase.from('pagos').select('id', { count: 'exact', head: true }).eq('forma_pago', nombre),
   ])
   return (g.count ?? 0) + (p.count ?? 0) > 0
 }

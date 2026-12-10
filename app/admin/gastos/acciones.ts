@@ -4,8 +4,9 @@ import { refresh } from 'next/cache'
 import { z } from 'zod'
 import { createClientTipado } from '@/lib/supabase/server'
 import { ok, fallo, type Resultado } from '@/lib/acciones'
-import type { AdjuntoFila, GastoFila, PagoFila } from '@/lib/gastos/modelo'
-import { pendientesDeLocal } from './datos'
+import type { AdjuntoFila, PagoFila } from '@/lib/gastos/modelo'
+
+export interface VencimientoSaldo { nro: number; fecha: string; importe: number; pagado: number; saldo: number }
 
 // Acciones de la sección Gastos. La autorización y las reglas (un gasto que
 // salió de una factura no cambia monto ni proveedor, ni se elimina) viven en
@@ -93,44 +94,86 @@ export async function guardarGasto(entrada: z.input<typeof GuardarGasto>): Promi
   }
 }
 
-/** monto null = lo que falta pagar (la base no deja pagar de más). */
-export async function registrarPagoGasto(
-  entrada: z.input<typeof Pago> & { id: string; monto?: number | null },
-): Promise<Resultado<null>> {
-  const p = Pago.extend({ id: z.uuid(), monto: z.number().positive().nullable().optional() }).safeParse(entrada)
-  if (!p.success) return fallo(null, 'Revisá el pago: hacen falta la fecha, la forma de pago, la caja y un monto mayor a $ 0.')
+const RegistrarPago = z.object({
+  fecha: z.iso.date(),
+  forma: Texto,
+  /** Nula solo con la forma «Saldo a favor». */
+  cuentaId: z.uuid().nullable(),
+  importe: z.number().nonnegative(),
+  usarAFavor: z.number().nonnegative(),
+  comprobanteUrl: z.string().trim().min(1).max(500).nullable(),
+  nota: z.string().trim().max(300).nullable(),
+  /** Sin montos, la base reparte sola (NC primero, después de lo que vence antes). */
+  aplicaciones: z.array(z.object({ gastoId: z.uuid(), monto: z.number().nullable() })).min(1).max(200),
+})
+
+/** G5: un pago de uno o varios gastos del mismo proveedor (pagos_registrar valida todo). */
+export async function registrarPago(entrada: z.input<typeof RegistrarPago>): Promise<Resultado<string>> {
+  const p = RegistrarPago.safeParse(entrada)
+  if (!p.success) return fallo(null, 'Revisá el pago: hacen falta la fecha, la forma, la cuenta y el importe.')
+  const d = p.data
   try {
     const supabase = await createClientTipado()
-    const { error } = await supabase.rpc('gastos_registrar_pago', {
-      p_id: p.data.id,
-      p_fecha_pago: p.data.fechaPago,
-      p_forma_pago: p.data.formaPago,
-      p_caja: p.data.caja,
-      p_comprobante_url: p.data.comprobanteUrl ?? undefined,
-      p_monto: p.data.monto ?? undefined,
+    const { data, error } = await supabase.rpc('pagos_registrar', {
+      p_pago: {
+        fecha: d.fecha, forma: d.forma, cuenta_id: d.cuentaId ?? '', importe: d.importe, usar_a_favor: d.usarAFavor,
+        comprobante_url: d.comprobanteUrl ?? '', nota: d.nota ?? '',
+      },
+      p_aplicaciones: d.aplicaciones.map(a => (a.monto == null ? { gasto_id: a.gastoId } : { gasto_id: a.gastoId, monto: a.monto })),
     })
     refresh()
     if (error) return fallo(error, 'No se pudo registrar el pago.')
-    return ok(null)
+    return ok(data as string)
   } catch (e) {
     return fallo(e, 'No se pudo registrar el pago.')
   }
 }
 
-/** Anula un pago: deja de sumar, pero queda en el historial con quién, cuándo y por qué. */
-export async function anularPagoGasto(pagoId: string, motivo: string | null): Promise<Resultado<null>> {
+/** Anula un pago entero (todos sus gastos): deja de sumar, pero queda en el historial con quién, cuándo y por qué. */
+export async function anularPagoGasto(pagoId: string, motivo: string): Promise<Resultado<null>> {
   if (!z.uuid().safeParse(pagoId).success) return fallo(null, 'No encontramos ese pago. Recargá la página.')
+  if (!motivo.trim()) return fallo(null, 'Contá por qué se anula el pago.')
   try {
     const supabase = await createClientTipado()
-    const { error } = await supabase.rpc('gastos_anular_pago', {
-      p_pago_id: pagoId,
-      p_motivo: motivo?.trim().slice(0, 300) || undefined,
-    })
+    const { error } = await supabase.rpc('pagos_anular', { p_id: pagoId, p_motivo: motivo.trim().slice(0, 300) })
     refresh()
     if (error) return fallo(error, 'No se pudo anular el pago.')
     return ok(null)
   } catch (e) {
     return fallo(e, 'No se pudo anular el pago.')
+  }
+}
+
+/** Lo que el proveedor tiene a favor (pagos con sobrante). Solo lectura. */
+export async function saldoFavorProveedor(proveedorId: string): Promise<Resultado<number>> {
+  if (!z.uuid().safeParse(proveedorId).success) return ok(0)
+  try {
+    const supabase = await createClientTipado()
+    const { data, error } = await supabase.rpc('proveedores_saldo_favor', { p_proveedor: proveedorId })
+    if (error) return fallo(error, 'No pudimos ver el saldo a favor del proveedor.')
+    return ok(Number(data ?? 0))
+  } catch (e) {
+    return fallo(e, 'No pudimos ver el saldo a favor del proveedor.')
+  }
+}
+
+/** Cuenta del débito automático de un gasto que se repite (null la saca). */
+export async function cuentaDebitoRecurrente(id: string, cuentaId: string | null): Promise<Resultado<null>> {
+  if (!z.uuid().safeParse(id).success || (cuentaId != null && !z.uuid().safeParse(cuentaId).success)) {
+    return fallo(null, 'Elegí la cuenta del débito.')
+  }
+  try {
+    const supabase = await createClientTipado()
+    const { error } = await supabase.rpc('gastos_recurrente_cuenta_debito', {
+      p_id: id,
+      // null saca la cuenta (la función lo acepta; el tipo generado no lo dice).
+      p_cuenta_id: cuentaId as string,
+    })
+    refresh()
+    if (error) return fallo(error, 'No se pudo guardar la cuenta del débito.')
+    return ok(null)
+  } catch (e) {
+    return fallo(e, 'No se pudo guardar la cuenta del débito.')
   }
 }
 
@@ -178,45 +221,22 @@ export async function quitarAdjuntoGasto(id: string): Promise<Resultado<string |
 }
 
 /** Pagos (vigentes y anulados) y adjuntos de un gasto, para su formulario. */
-export async function detalleGasto(id: string): Promise<Resultado<{ pagos: PagoFila[]; adjuntos: AdjuntoFila[] }>> {
+export async function detalleGasto(id: string): Promise<Resultado<{ pagos: PagoFila[]; adjuntos: AdjuntoFila[]; vencimientos: VencimientoSaldo[] }>> {
   if (!z.uuid().safeParse(id).success) return fallo(null, 'No encontramos el gasto. Recargá la página.')
   try {
     const supabase = await createClientTipado()
-    const [pagos, adjuntos] = await Promise.all([
+    const [pagos, adjuntos, vencimientos] = await Promise.all([
       supabase.from('v_gastos_pagos').select('*').eq('gasto_id', id).order('fecha', { ascending: false }),
       supabase.from('gastos_adjuntos').select('*').eq('gasto_id', id).order('created_at'),
+      supabase.rpc('gastos_vencimientos_saldo', { p_gasto: id }),
     ])
     if (pagos.error || adjuntos.error) return fallo(pagos.error ?? adjuntos.error, 'No pudimos traer los pagos y archivos del gasto.')
-    return ok({ pagos: pagos.data ?? [], adjuntos: adjuntos.data ?? [] })
+    return ok({ pagos: pagos.data ?? [], adjuntos: adjuntos.data ?? [], vencimientos: (vencimientos.data ?? []) as VencimientoSaldo[] })
   } catch (e) {
     return fallo(e, 'No pudimos traer los pagos y archivos del gasto.')
   }
 }
 
-const MasPendientes = z.object({
-  local: Texto,
-  desde: z.union([z.iso.date(), z.literal('')]),
-  hasta: z.union([z.iso.date(), z.literal('')]),
-  q: z.string().max(100),
-  orden: z.enum(['viejos', 'nuevos']),
-  offset: z.number().int().nonnegative(),
-  cuantos: z.number().int().min(1).max(100),
-})
-
-/** "Ver más" de un local en Pendientes: la siguiente tanda, filtrada por la base. */
-export async function masPendientes(entrada: z.input<typeof MasPendientes>): Promise<Resultado<GastoFila[]>> {
-  const p = MasPendientes.safeParse(entrada)
-  if (!p.success) return fallo(null, 'No se pudieron traer más gastos. Recargá la página.')
-  try {
-    const supabase = await createClientTipado()
-    const { local, offset, cuantos, ...f } = p.data
-    const { data, error } = await pendientesDeLocal(supabase, { ...f, local: '' }, local, offset, cuantos)
-    if (error) return fallo(error, 'No se pudieron traer más gastos.')
-    return ok(data ?? [])
-  } catch (e) {
-    return fallo(e, 'No se pudieron traer más gastos.')
-  }
-}
 
 /** G3 (D4): un gasto no se borra, se anula con motivo y queda en el historial. */
 export async function anularGasto(id: string, motivo: string): Promise<Resultado<null>> {

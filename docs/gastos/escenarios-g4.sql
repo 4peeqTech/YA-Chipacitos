@@ -3,7 +3,7 @@
 --
 --   npx supabase db query --remote=fafckqysyvtlslfnpzrh -f docs/gastos/escenarios-g4.sql
 --
--- Antes de aplicar la migración: "begin;" + 20261209180000_gastos_cuentas.sql + este archivo sin su "begin;".
+-- Desde G5 (20261210120000) los pagos son documentos: este archivo corre sobre ese modelo.
 -- Usuarios: qa-admin 37794588-426a-4699-85df-889b6b828e07, qa-local 93b4b0a1-a7c2-4932-a17e-9be77de9dc60 (sin tesorería).
 begin;
 create temp table _r (n serial, caso text, ok boolean, detalle text);
@@ -34,7 +34,7 @@ end $$;
 -- Datos de la migración (como postgres).
 insert into _r (caso, ok, detalle) values
   ('01 «Mixto» ya no existe', not exists (select 1 from formas_pago where nombre = 'Mixto')
-     and not exists (select 1 from gastos_pagos where forma_pago = 'Mixto'), null),
+     and not exists (select 1 from pagos where forma_pago = 'Mixto'), null),
   ('02 todas las formas tienen tipo', not exists (select 1 from formas_pago where tipo is null),
      (select string_agg(nombre, ', ') from formas_pago where tipo is null)),
   ('03 Cta. Cte. y Tarj. Débito están como formas',
@@ -72,14 +72,13 @@ begin
   v_prov := proveedores_alta_rapida('QA Esc Prov', '20-99999991-4', '5.1.01.01');
   v_g := gastos_guardar(null, '2026-11-28', 'YA! FABRICA', '5.1.01.01', v_prov, 100000, 'Transferencia', 'QA G4',
     null, null, '{"tipo": "sin_factura", "motivo": "QA G4"}'::jsonb);
-  perform pg_temp.yo();  -- los pagos se insertan directo (en G5 pasan a RPC)
-  insert into gastos_pagos (gasto_id, fecha, monto, forma_pago, caja, origen) values
-    (v_g, '2026-12-03', 20000, 'Transferencia', 'QA Esc Banco', 'app'),
-    (v_g, '2026-11-30', 5000, 'Transferencia', 'QA Esc Banco', 'app'),
-    (v_g, '2026-12-04', 7000, 'Cheque', 'QA Esc Banco', 'app'),
-    (v_g, '2026-12-04', 8000, 'Cta. Cte.', 'QA Esc Banco', 'app');
-  insert into gastos_pagos (gasto_id, fecha, monto, forma_pago, caja, origen, anulado_en, anulado_motivo)
-  values (v_g, '2026-12-04', 9000, 'Transferencia', 'QA Esc Banco', 'app', now(), 'QA G4');
+  perform pg_temp.yo();  -- los pagos se crean directo, sin las validaciones de pagos_registrar (G5)
+  perform _pago_crear('2026-12-03', v_prov, 'Transferencia', v_banco, 20000, null, 'app', null, v_g, 20000);
+  perform _pago_crear('2026-11-30', v_prov, 'Transferencia', v_banco, 5000, null, 'app', null, v_g, 5000);
+  perform _pago_crear('2026-12-04', v_prov, 'Cheque', v_banco, 7000, null, 'app', null, v_g, 7000);
+  perform _pago_crear('2026-12-04', v_prov, 'Cta. Cte.', v_banco, 8000, null, 'app', null, v_g, 8000);
+  v_aj := _pago_crear('2026-12-04', v_prov, 'Transferencia', v_banco, 9000, null, 'app', null, v_g, 9000);
+  update pagos set anulado_en = now(), anulado_motivo = 'QA G4' where id = v_aj;
   perform pg_temp.como('37794588-426a-4699-85df-889b6b828e07');
 
   s := cuentas_saldo(v_banco, '2026-12-31');
@@ -144,12 +143,11 @@ begin
   e := pg_temp.err(format($q$select cuentas_ajustar_saldo(%L, '2026-11-15', 1, 'x')$q$, v_banco));
   insert into _r (caso, ok, detalle) values ('28 ajuste anterior al saldo inicial: rechazado', e like 'La fecha es anterior al saldo inicial%', e);
 
-  -- Renombrar la cuenta no le cambia el saldo (los pagos la nombran por texto).
+  -- Renombrar la cuenta no le cambia el saldo (desde G5 los pagos la nombran por id).
   perform cuentas_guardar(v_banco, '{"nombre": "QA Esc Banco renombrado"}'::jsonb);
   s := cuentas_saldo(v_banco, '2026-12-31');
-  insert into _r (caso, ok, detalle) values ('29 renombrar la cuenta mantiene sus pagos', s = 80000
-    and not exists (select 1 from gastos_pagos where caja = 'QA Esc Banco'), s::text);
-  select count(*) into n from historial_cambios where tabla = 'gastos_pagos' and registro_id in (select id::text from gastos_pagos where gasto_id = v_g) and accion = 'edicion';
+  insert into _r (caso, ok, detalle) values ('29 renombrar la cuenta mantiene sus pagos', s = 80000, s::text);
+  select count(*) into n from historial_cambios where tabla = 'pagos' and registro_id in (select pago_id::text from gastos_pagos where gasto_id = v_g) and accion = 'edicion';
   insert into _r (caso, ok, detalle) values ('30 renombrar no llena el historial de pagos', n = 0, n::text);
 
   -- El saldo inicial es lo que había al empezar ese día: lo del mismo día suma.
@@ -160,10 +158,9 @@ begin
   -- Pagos cuya forma no coincide con el tipo de la cuenta (Fudo pone la caja del local
   -- también a débito y transferencia): no mueven nada y se listan «sin cuenta».
   perform pg_temp.yo();
-  insert into gastos_pagos (gasto_id, fecha, monto, forma_pago, caja, origen) values
-    (v_g, '2026-12-06', 4000, 'Tarj. Débito', 'QA Esc Caja local', 'fudo'),
-    (v_g, '2026-12-06', 3000, 'Fudo', 'QA Esc Caja local', 'fudo'),
-    (v_g, '2026-12-06', 2000, 'Efectivo', 'QA Esc Caja local', 'fudo');
+  perform _pago_crear('2026-12-06', v_prov, 'Tarj. Débito', v_caja_l, 4000, null, 'fudo', 'QA-1', v_g, 4000);
+  perform _pago_crear('2026-12-06', v_prov, 'Fudo', v_caja_l, 3000, null, 'fudo', 'QA-2', v_g, 3000);
+  perform _pago_crear('2026-12-06', v_prov, 'Efectivo', v_caja_l, 2000, null, 'fudo', 'QA-3', v_g, 2000);
   perform pg_temp.como('37794588-426a-4699-85df-889b6b828e07');
   s := cuentas_saldo(v_caja_l, '2026-12-31');
   insert into _r (caso, ok, detalle) values ('40 débito y forma desconocida en una caja no la mueven; el efectivo sí (29.000 − 2.000)', s = 27000, s::text);

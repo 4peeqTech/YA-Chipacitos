@@ -80,7 +80,7 @@ function armarTarjetas(r: ResumenTablero, verPlata: boolean): Tarjeta[] {
       sub: aFavor < 0
         ? `A favor ${formatearMoneda(aFavor)} · Neto ${formatearMoneda(r.deuda_pendiente + aFavor)}`
         : 'Facturas con el gasto sin pagar',
-      href: '/admin/gastos/pendientes',
+      href: '/admin/gastos/agenda',
     })
   }
   if (verPlata && r.nc_pendientes != null) {

@@ -119,7 +119,7 @@ begin
     null, null, '{"tipo": "NC", "numero": "1-9", "neto": 10000, "iva_21": 2100}'::jsonb);
   select * into g from v_gastos where id = v_nc;
   insert into _r (caso, ok, detalle) values ('22 nota de crédito: signo y costo negativos', g.signo = -1 and g.costo = -10000, g.costo::text);
-  e := pg_temp.err(format($q$select gastos_registrar_pago(%L, '2026-11-20', 'Transferencia', 'Paraguay', null, 100)$q$, v_nc));
+  e := pg_temp.err(format($q$select gastos_registrar_pago(%L, '2026-11-20', 'Efectivo', 'Paraguay', null, 100)$q$, v_nc));
   insert into _r (caso, ok, detalle) values ('22b una NC no se paga', e like 'Una nota de crédito no se paga%', e);
   e := pg_temp.err(format($q$select gastos_guardar(null, '2026-11-13', 'YA! PARAGUAY', '5.1.01.01', %L, 500, 'Transferencia', null,
     '{"fecha_pago": "2026-11-13", "caja": "Paraguay"}'::jsonb, null, '{"tipo": "NC", "numero": "1-10"}'::jsonb)$q$, v_prov));
@@ -140,7 +140,8 @@ begin
   insert into _r (caso, ok, detalle) values ('22e factura sin pagos: sí se pasa a NC', e is null and x.comprobante_tipo = 'NC', coalesce(e, x.comprobante_tipo));
 
   -- Editar con pagos pide motivo; anular
-  perform gastos_registrar_pago(v_g, '2026-11-20', 'Transferencia', 'Paraguay', null, 1000);
+  -- Desde G5 la forma tiene que coincidir con la cuenta: Paraguay es una caja de efectivo.
+  perform gastos_registrar_pago(v_g, '2026-11-20', 'Efectivo', 'Paraguay', null, 1000);
   e := pg_temp.err(format($q$select gastos_guardar(%L, '2026-11-10', 'YA! PARAGUAY', '5.1.01.01', %L, 121000, 'Transferencia', 'otro texto',
     null, null, '{"tipo": "A", "numero": "1-555", "neto": 100000, "iva_21": 21000}'::jsonb)$q$, v_g, v_prov));
   insert into _r (caso, ok, detalle) values ('23 editar con pagos sin motivo: rechazado', e like 'Este gasto ya tiene pagos%', e);

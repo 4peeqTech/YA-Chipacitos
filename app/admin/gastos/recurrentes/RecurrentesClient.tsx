@@ -24,7 +24,16 @@ import {
   formRecurrenteInicial, textoDia, validarRecurrente,
   type CampoRecurrente, type FormRecurrente, type ProveedorGasto, type RecurrenteFila,
 } from '@/lib/gastos/modelo'
-import { activarRecurrente, eliminarRecurrente, guardarRecurrente } from '../acciones'
+import { activarRecurrente, cuentaDebitoRecurrente, eliminarRecurrente, guardarRecurrente } from '../acciones'
+import type { CuentaPago, FormaPago } from '@/lib/gastos/pagos'
+
+/** G5: el débito automático sale de una cuenta y la agenda lo muestra «a confirmar». */
+export interface DatosDebito {
+  cuentas: CuentaPago[]
+  formas: FormaPago[]
+  /** Cuenta del débito de cada gasto que se repite. */
+  porPlantilla: Record<string, string | null>
+}
 import CampoCuenta from '../CampoCuenta'
 
 const botonPrimario = 'presionable min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-black hover:opacity-90 disabled:opacity-50'
@@ -33,9 +42,10 @@ const botonSecundario = 'presionable min-h-11 inline-flex items-center justify-c
 type Proveedor = ProveedorGasto
 
 function FormRecurrente({
-  plantilla, hoy, proveedores, formasPago, locales, cuentas, onListo, onCancelar,
+  plantilla, hoy, proveedores, formasPago, locales, cuentas, debito, onListo, onCancelar,
 }: {
   plantilla: RecurrenteFila | null
+  debito: DatosDebito
   cuentas: CuentaPlan[]
   hoy: string
   proveedores: Proveedor[]
@@ -53,6 +63,9 @@ function FormRecurrente({
   const problema = validarRecurrente(form)
   const marca = (c: CampoRecurrente) => (intento && problema?.campo === c ? 'border-brand-red' : '')
   const esNueva = plantilla == null
+  const esDebito = debito.formas.find(f => f.nombre === form.formaPago)?.tipo === 'debito_automatico'
+  const cuentasDebito = debito.cuentas.filter(c => c.tipo === 'banco' || c.tipo === 'mercado_pago' || c.tipo === 'otra')
+  const [cuentaDebito, setCuentaDebito] = useState(plantilla?.id ? debito.porPlantilla[plantilla.id] ?? '' : '')
 
   function cambiar(parcial: Partial<FormRecurrente>) {
     setForm(f => ({ ...f, ...parcial }))
@@ -70,6 +83,7 @@ function FormRecurrente({
   function guardar() {
     setIntento(true)
     if (problema) { toast.error(problema.mensaje); return }
+    if (esDebito && !cuentaDebito) { toast.error('Elegí de qué cuenta sale el débito automático.'); return }
     startTransition(async () => {
       const r = await guardarRecurrente({
         id: plantilla?.id ?? null,
@@ -87,6 +101,12 @@ function FormRecurrente({
         observaciones: form.observaciones || null,
       })
       if (!r.ok) { toast.error(r.error); return }
+      const actual = plantilla?.id ? debito.porPlantilla[plantilla.id] ?? null : null
+      const nueva = esDebito ? cuentaDebito || null : null
+      if (r.data && nueva !== actual) {
+        const d = await cuentaDebitoRecurrente(r.data, nueva)
+        if (!d.ok) { toast.error(d.error); return }
+      }
       toast.success(esNueva ? 'Listo: se va a cargar solo cada mes' : 'Cambios guardados: valen para los meses que vienen')
       onListo()
     })
@@ -212,6 +232,14 @@ function FormRecurrente({
       <Field label="Forma de pago" obligatorio>
         <ChipGroup opciones={formasPago.map(f => ({ value: f, label: f }))} value={form.formaPago} onChange={formaPago => cambiar({ formaPago })} />
       </Field>
+      {esDebito && (
+        <Field label="Cuenta del débito" obligatorio ayuda="En la Agenda de pagos aparece «Débito a confirmar» en cada vencimiento: confirmalo cuando lo veas en el banco.">
+          <select aria-label="Cuenta del débito" value={cuentaDebito} onChange={e => setCuentaDebito(e.target.value)} className={`${controlClass} min-h-11`}>
+            <option value="">Elegí la cuenta…</option>
+            {cuentasDebito.map(c => <option key={c.id} value={c.id}>{c.nombre}{c.unidad ? ` · ${c.unidad}` : ''}</option>)}
+          </select>
+        </Field>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label="Desde" obligatorio>
@@ -280,8 +308,10 @@ export default function RecurrentesClient({
   formasPago,
   locales,
   cuentas,
+  debito,
 }: {
   plantillas: RecurrenteFila[]
+  debito: DatosDebito
   cuentas: CuentaPlan[]
   error: boolean
   hoy: string
@@ -393,6 +423,7 @@ export default function RecurrentesClient({
             proveedores={proveedores}
             formasPago={formasPago}
             locales={locales}
+            debito={debito}
             onListo={() => setAbierta(null)}
             onCancelar={() => setAbierta(null)}
           />
