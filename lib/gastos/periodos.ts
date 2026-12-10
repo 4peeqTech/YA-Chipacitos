@@ -54,6 +54,20 @@ export function mesPropuesto(hoy: string, mesFudo: string, cerrados: readonly st
   return opciones[0] ?? ''
 }
 
+/**
+ * El mes que toca cerrar, el único con el botón principal: uno reabierto (hay
+ * que volver a cerrarlo, el más viejo); si no, el primero abierto después del
+ * último cerrado; si no hay ninguno cerrado, el anterior al actual.
+ */
+export function mesQueSigue(meses: readonly { periodo: string; estado: string; reabierto_en?: string | null }[], actual: string): string | null {
+  const orden = [...meses].sort((a, b) => a.periodo.localeCompare(b.periodo))
+  const reabierto = orden.find(m => m.estado !== 'cerrado' && m.reabierto_en && m.periodo < actual)
+  if (reabierto) return reabierto.periodo
+  const ultimoCerrado = orden.filter(m => m.estado === 'cerrado').at(-1)?.periodo
+  if (ultimoCerrado) return orden.find(m => m.estado !== 'cerrado' && m.periodo > ultimoCerrado)?.periodo ?? null
+  return orden.filter(m => m.estado !== 'cerrado' && m.periodo < actual).at(-1)?.periodo ?? null
+}
+
 function capitalizar(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }

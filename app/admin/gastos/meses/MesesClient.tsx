@@ -11,7 +11,7 @@ import Modal from '@/components/ui/Modal'
 import { Field, controlClass } from '@/components/ui/Field'
 import { useConfirmar, useToast } from '@/components/ui/ProveedorUI'
 import { formatearFecha } from '@/lib/formato'
-import { nombrePeriodo, periodoDe } from '@/lib/gastos/periodos'
+import { mesQueSigue, nombrePeriodo, periodoDe } from '@/lib/gastos/periodos'
 import { cerrarMes, reabrirMes } from '../acciones'
 import { olvidarMesesCerrados } from '../AvisoMesCerrado'
 
@@ -58,6 +58,7 @@ export default function MesesClient({ meses, errorCarga, puedeCerrar, hoy }: {
   const [ocupado, setOcupado] = useState<string | null>(null)
   const [reabrir, setReabrir] = useState<MesFila | null>(null)
   const actual = periodoDe(hoy)
+  const siguiente = mesQueSigue(meses, actual)
 
   function pedirCierre(m: MesFila) {
     const p = pendientes(m)
@@ -153,7 +154,8 @@ export default function MesesClient({ meses, errorCarga, puedeCerrar, hoy }: {
                     </button>
                   ) : (
                     <button type="button" onClick={() => pedirCierre(m)} disabled={ocupado != null}
-                      className="presionable inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-semibold text-black hover:opacity-90 disabled:opacity-40 sm:w-auto">
+                      className={`presionable inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-semibold disabled:opacity-40 sm:w-auto ${
+                        m.periodo === siguiente ? 'bg-accent text-black hover:opacity-90' : 'border border-border text-text hover:bg-surface2'}`}>
                       <IconLock size={16} aria-hidden /> {ocupado === m.periodo ? 'Cerrando…' : 'Cerrar mes'}
                     </button>
                   )}
