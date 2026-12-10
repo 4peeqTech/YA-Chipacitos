@@ -1,5 +1,6 @@
 'use client'
 
+import AvisoMesCerrado from '../../gastos/AvisoMesCerrado'
 import { useEffect, useState, useTransition } from 'react'
 import Modal from '@/components/ui/Modal'
 import DatePicker from '@/components/ui/DatePicker'
@@ -99,6 +100,7 @@ function Cuerpo({ onClose, cuentas, hoy, cuentaSugerida }: Props) {
           <Field label="Fecha del conteo" obligatorio>
             <DatePicker value={fecha} onChange={setFecha} max={hoy} min={c?.saldo_inicial_fecha ?? undefined} ariaLabel="Fecha del conteo" />
           </Field>
+          <AvisoMesCerrado fecha={fecha} className="sm:col-span-2" />
           <div>
             <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-accent-fg">Según el sistema</p>
             <p className="flex min-h-10 items-center text-lg font-semibold tabular-nums text-text">

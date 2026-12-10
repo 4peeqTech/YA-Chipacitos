@@ -298,3 +298,18 @@ export async function pagarResumenTarjeta(entrada: z.input<typeof PagoResumen>):
     return fallo(e, 'No se pudo registrar el pago del resumen.')
   }
 }
+
+/** G9: «Entendido» en el aviso de cobros de Fudo de un mes cerrado. */
+export async function avisoCobrosMesCerradoVisto(ids: string[]): Promise<Resultado<null>> {
+  const validos = ids.filter(id => z.uuid().safeParse(id).success)
+  if (validos.length === 0) return ok(null)
+  try {
+    const supabase = await createClientTipado()
+    const { error } = await supabase.rpc('fudo_cobros_aviso_visto', { p_ids: validos })
+    refresh()
+    if (error) return fallo(error, 'No se pudo marcar el aviso como visto.')
+    return ok(null)
+  } catch (e) {
+    return fallo(e, 'No se pudo marcar el aviso como visto.')
+  }
+}

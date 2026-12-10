@@ -64,6 +64,11 @@ export const ESTADOS = {
     // Solo de pantalla: una nota de crédito ya usada en un pago (en la base, «Pagado»). G5.
     'Aplicada':            { label: 'Aplicada',          tono: 'neutro' },
   },
+  // G9: tabla periodos. Un mes sin fila está abierto.
+  periodos: {
+    abierto: { label: 'Abierto', tono: 'exito' },
+    cerrado: { label: 'Cerrado', tono: 'neutro' },
+  },
   // G6: tabla cheques. Propios: entregado → debitado | rechazado | anulado. Terceros: en_cartera → endosado | depositado | rechazado | anulado.
   cheques: {
     entregado:  { label: 'Entregado',  tono: 'info' },

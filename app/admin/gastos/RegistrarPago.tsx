@@ -1,5 +1,6 @@
 'use client'
 
+import AvisoMesCerrado from './AvisoMesCerrado'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { IconAlertTriangle, IconCircleCheck, IconFileText, IconPaperclip, IconPlus, IconX } from '@tabler/icons-react'
 import Modal from '@/components/ui/Modal'
@@ -240,6 +241,7 @@ function Cuerpo({ proveedorId, items, cuentas, formas, formaInicial, cuentaInici
         <Field label="Fecha del pago" obligatorio>
           <DatePicker ariaLabel="Fecha del pago" value={fecha} max={hoy} onChange={setFecha} className={`${controlClass} min-h-11`} />
         </Field>
+        <AvisoMesCerrado fecha={fecha} className="sm:col-span-2" />
         {llevaCuenta && !esPropio && (
           <Field label="Importe" obligatorio ayuda={total !== importeEfectivo + usar ? 'Si pagás una parte, lo que falta queda pendiente.' : undefined}>
             <CampoImporte

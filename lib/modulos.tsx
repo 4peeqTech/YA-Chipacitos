@@ -5,7 +5,7 @@ import {
   Package, Link2, Users, Shield, ClipboardList, CreditCard, Factory,
   Truck, ShoppingBasket, ListTodo, Boxes, ReceiptText, BellRing, Building2, Handshake,
 } from 'lucide-react'
-import { IconBooks, IconBuildingBank, IconClipboardCheck, IconFileDollar, IconReceipt2, IconPlugConnected, IconRepeat, IconTags, IconTruckDelivery } from '@tabler/icons-react'
+import { IconLock, IconBooks, IconBuildingBank, IconClipboardCheck, IconFileDollar, IconReceipt2, IconPlugConnected, IconRepeat, IconTags, IconTruckDelivery } from '@tabler/icons-react'
 
 export interface Modulo {
   key: string
@@ -40,6 +40,7 @@ export const MODULOS: Modulo[] = [
   { key: 'gastos_pendientes', label: 'Agenda de pagos', icon: <Clock size={16} />, href: '/admin/gastos/agenda', section: 'Gastos' },
   { key: 'gastos_recurrentes', label: 'Que se repiten',    icon: <IconRepeat size={16} />, href: '/admin/gastos/recurrentes', section: 'Gastos', soloAdmin: true },
   { key: 'gastos_clasificar', label: 'Clasificar Fudo',    icon: <IconTags size={16} />, href: '/admin/gastos/clasificar', section: 'Gastos', soloAdmin: true },
+  { key: 'gastos_meses',     label: 'Cerrar mes',         icon: <IconLock size={16} />, href: '/admin/gastos/meses', section: 'Gastos', permisos: ['gastos.cerrar_mes'] },
   { key: 'tesoreria_cuentas', label: 'Cuentas',            icon: <IconBuildingBank size={16} />, href: '/admin/tesoreria/cuentas', section: 'Tesorería', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },
   { key: 'tesoreria_cheques', label: 'Cheques',            icon: <IconFileDollar size={16} />, href: '/admin/tesoreria/cheques', section: 'Tesorería', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },
   { key: 'tesoreria_cobros', label: 'Cobros',              icon: <IconReceipt2 size={16} />, href: '/admin/tesoreria/cobros', section: 'Tesorería', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },

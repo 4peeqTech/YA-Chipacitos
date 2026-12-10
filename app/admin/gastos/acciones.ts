@@ -450,3 +450,52 @@ export async function cuotasPendientesTarjeta(cuentaId: string): Promise<Resulta
     return fallo(e, 'No pudimos traer las cuotas de la tarjeta.')
   }
 }
+
+// ---------------------------------------------------------------------------
+// G9 · Mes cerrado
+
+const Periodo = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+
+/** Cierra un mes. Devuelve cuántos gastos de Fudo de ese mes quedaron en espera. */
+export async function cerrarMes(periodo: string): Promise<Resultado<{ enEspera: number }>> {
+  if (!Periodo.safeParse(periodo).success) return fallo(null, 'El mes viene mal armado. Recargá la página.')
+  try {
+    const supabase = await createClientTipado()
+    const { data, error } = await supabase.rpc('periodos_cerrar', { p_periodo: periodo })
+    refresh()
+    if (error) return fallo(error, 'No se pudo cerrar el mes.')
+    const enEspera = Number((data as { en_espera?: unknown } | null)?.en_espera ?? 0)
+    return ok({ enEspera: Number.isFinite(enEspera) ? enEspera : 0 })
+  } catch (e) {
+    return fallo(e, 'No se pudo cerrar el mes.')
+  }
+}
+
+export async function reabrirMes(periodo: string, motivo: string): Promise<Resultado<null>> {
+  if (!Periodo.safeParse(periodo).success) return fallo(null, 'El mes viene mal armado. Recargá la página.')
+  if (!motivo.trim()) return fallo(null, 'Contá por qué se reabre el mes: queda en el historial.')
+  try {
+    const supabase = await createClientTipado()
+    const { error } = await supabase.rpc('periodos_reabrir', { p_periodo: periodo, p_motivo: motivo.trim() })
+    refresh()
+    if (error) return fallo(error, 'No se pudo reabrir el mes.')
+    return ok(null)
+  } catch (e) {
+    return fallo(e, 'No se pudo reabrir el mes.')
+  }
+}
+
+/** Un gasto de Fudo en espera va al mes elegido; ahí se crean sus pagos. */
+export async function resolverEspera(id: string, periodo: string): Promise<Resultado<null>> {
+  if (!z.uuid().safeParse(id).success) return fallo(null, 'No encontramos el gasto. Recargá la página.')
+  if (!Periodo.safeParse(periodo).success) return fallo(null, 'Elegí el mes al que va el gasto.')
+  try {
+    const supabase = await createClientTipado()
+    const { error } = await supabase.rpc('gastos_espera_resolver', { p_id: id, p_periodo: periodo })
+    refresh()
+    if (error) return fallo(error, 'No se pudo pasar el gasto a ese mes.')
+    return ok(null)
+  } catch (e) {
+    return fallo(e, 'No se pudo pasar el gasto a ese mes.')
+  }
+}

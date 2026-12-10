@@ -1,0 +1,58 @@
+// G9 · Mes cerrado. La regla vale en la base (triggers de 20261210200000):
+// esto solo sirve para avisar en los formularios antes de guardar.
+
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+
+/** '2026-10' → 'octubre 2026'. Lo que no es un período vuelve igual. */
+export function nombrePeriodo(periodo: string): string {
+  const m = /^(\d{4})-(\d{2})$/.exec(periodo)
+  if (!m) return periodo
+  const mes = MESES[Number(m[2]) - 1]
+  return mes ? `${mes} ${m[1]}` : periodo
+}
+
+/** El período (AAAA-MM) de una fecha ISO; '' si no hay fecha. */
+export function periodoDe(fecha: string | null | undefined): string {
+  return fecha && /^\d{4}-\d{2}/.test(fecha) ? fecha.slice(0, 7) : ''
+}
+
+/**
+ * El aviso de un formulario cuando la fecha (o el período de un gasto) cae en
+ * un mes cerrado; null si está abierto.
+ */
+export function avisoMesCerrado(fechaOPeriodo: string | null | undefined, cerrados: readonly string[]): string | null {
+  const periodo = periodoDe(fechaOPeriodo)
+  if (!periodo || !cerrados.includes(periodo)) return null
+  return `${capitalizar(nombrePeriodo(periodo))} está cerrado: no se va a poder guardar. Para cambiar algo de ese mes hay que reabrirlo en Gastos › Cerrar mes.`
+}
+
+/**
+ * Los meses a los que puede ir un gasto de Fudo en espera: el suyo (aunque
+ * esté cerrado, para mostrarlo) y los abiertos de los últimos 12 hasta el actual,
+ * del más nuevo al más viejo.
+ */
+export function mesesParaElegir(hoy: string, mesFudo: string, cerrados: readonly string[]): { periodo: string; cerrado: boolean }[] {
+  const actual = periodoDe(hoy)
+  if (!actual) return []
+  const [a, m] = actual.split('-').map(Number)
+  const lista: string[] = []
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(Date.UTC(a, m - 1 - i, 1))
+    lista.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`)
+  }
+  if (mesFudo && mesFudo <= actual && !lista.includes(mesFudo)) lista.push(mesFudo)
+  return lista
+    .filter(p => p === mesFudo || !cerrados.includes(p))
+    .sort((x, y) => y.localeCompare(x))
+    .map(p => ({ periodo: p, cerrado: cerrados.includes(p) }))
+}
+
+/** El mes que se propone para un gasto en espera: el primero abierto después del suyo, o el actual. */
+export function mesPropuesto(hoy: string, mesFudo: string, cerrados: readonly string[]): string {
+  const opciones = mesesParaElegir(hoy, mesFudo, cerrados).filter(o => !o.cerrado).map(o => o.periodo).sort()
+  return opciones.find(p => p > mesFudo) ?? opciones[opciones.length - 1] ?? periodoDe(hoy)
+}
+
+function capitalizar(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}

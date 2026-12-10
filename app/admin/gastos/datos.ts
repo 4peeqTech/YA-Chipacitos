@@ -71,10 +71,10 @@ export async function consultarEstadoFudo(supabase: Cliente) {
   }
 }
 
-/** Un gasto suelto (el que pide ?gasto= y no está en la página). */
+/** Un gasto suelto (el que pide ?gasto= y no está en la página). Incluye los en espera (G9). */
 export async function consultarGasto(supabase: Cliente, id: string): Promise<GastoFila | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null
-  const { data } = await supabase.from('v_gastos').select('*').eq('id', id).maybeSingle()
+  const { data } = await supabase.from('v_gastos_todos').select('*').eq('id', id).maybeSingle()
   return data
 }
 

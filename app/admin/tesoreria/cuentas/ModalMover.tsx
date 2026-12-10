@@ -1,5 +1,6 @@
 'use client'
 
+import AvisoMesCerrado from '../../gastos/AvisoMesCerrado'
 import { useState, useTransition } from 'react'
 import Modal from '@/components/ui/Modal'
 import DatePicker from '@/components/ui/DatePicker'
@@ -119,6 +120,7 @@ function Cuerpo({ onClose, cuentas, hoy, origenSugerido }: Props) {
           <Field label="Fecha" obligatorio>
             <DatePicker value={fecha} onChange={setFecha} max={hoy} ariaLabel="Fecha del movimiento" />
           </Field>
+          <AvisoMesCerrado fecha={fecha} className="sm:col-span-2" />
         </div>
         <Field label="Detalle" ayuda="Opcional. Por ejemplo: «rendición del viernes» o «para pagar a GLOBAL».">
           <input className={controlClass} value={motivo} onChange={e => setMotivo(e.target.value)} maxLength={300} aria-label="Detalle" />

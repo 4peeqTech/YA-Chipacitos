@@ -27,12 +27,15 @@ export default async function CuentasPage({
   const mesParam = typeof params.mes === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(params.mes) ? params.mes : mesHoy
   const mes = mesParam > mesHoy ? mesHoy : mesParam
 
-  const [resumen, { data: unidades }, sinCuenta, sinMapear, { data: log }] = await Promise.all([
+  const [resumen, { data: unidades }, sinCuenta, sinMapear, { data: log }, { data: avisos }] = await Promise.all([
     supabase.rpc('cuentas_resumen'),
     supabase.from('locales_config').select('sucursal, orden').order('orden'),
     supabase.rpc('cuentas_pagos_sin_cuenta'),
     supabase.rpc('cuentas_fudo_sin_mapear'),
     supabase.from('fudo_cobros_sync').select('local, creado_en, ok, error').order('creado_en', { ascending: false }).limit(200),
+    // G9: cobros de Fudo que cambiaron un mes cerrado.
+    supabase.from('fudo_cobros_sync').select('id, local, meses_cerrados')
+      .not('meses_cerrados', 'is', null).is('aviso_visto_en', null).order('creado_en', { ascending: false }).limit(50),
   ])
   // G7: el último intento de cada local (bien o con error) y el último bueno.
   const ultimo = new Map<string, { ok: boolean; error: string | null }>()
@@ -45,6 +48,13 @@ export default async function CuentasPage({
     sinMapear: (sinMapear.data ?? []).map(s => ({ local: s.local, medio: s.medio, importe: Number(s.importe) })),
     ultimaOk,
     conError: [...ultimo.entries()].filter(([, u]) => !u.ok).map(([local]) => local),
+    mesCerrado: avisos && avisos.length > 0
+      ? {
+          ids: avisos.map(a => a.id),
+          locales: [...new Set(avisos.map(a => a.local))].sort(),
+          meses: [...new Set(avisos.flatMap(a => a.meses_cerrados ?? []))].sort(),
+        }
+      : null,
   }
 
   let lineas: LineaCuenta[] | null = null

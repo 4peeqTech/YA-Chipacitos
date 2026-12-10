@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import {
+import { IconLock,
   IconAlertTriangle, IconArrowLeft, IconArrowsExchange, IconBuildingBank, IconBuildingStore, IconCash, IconChevronLeft,
   IconChevronRight, IconCreditCard, IconRefresh, IconScale, IconWallet,
 } from '@tabler/icons-react'
@@ -19,7 +19,8 @@ import { useToast } from '@/components/ui/ProveedorUI'
 import { puede } from '@/lib/permisos/acceso'
 import { formatearFecha, formatearFechaHora, formatearMonedaExacta } from '@/lib/formato'
 import { TIPOS_CUENTA, type TipoCuenta } from '@/lib/gastos/formas'
-import { anularDocumento } from '../acciones'
+import { anularDocumento, avisoCobrosMesCerradoVisto } from '../acciones'
+import { nombrePeriodo } from '@/lib/gastos/periodos'
 import ModalMover from './ModalMover'
 import ModalAjuste from './ModalAjuste'
 import { TIPOS_LINEA, type CobrosFudoEstado, type CuentaResumen, type LineaCuenta, type PagoSinCuenta } from './tipos'
@@ -525,7 +526,7 @@ function CobrosFudo({ estado }: { estado: CobrosFudoEstado }) {
     void traer(true)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!activo && estado.sinMapear.length === 0) return null
+  if (!activo && estado.sinMapear.length === 0 && !estado.mesCerrado) return null
   const total = estado.sinMapear.reduce((s, m) => s + m.importe, 0)
   return (
     <div className="space-y-3">
@@ -541,6 +542,7 @@ function CobrosFudo({ estado }: { estado: CobrosFudoEstado }) {
           </button>
         </div>
       )}
+      {estado.mesCerrado && <AvisoCobrosMesCerrado aviso={estado.mesCerrado} />}
       {estado.sinMapear.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-warning bg-warning-bg px-4 py-2 text-sm font-medium text-warning">
           <IconAlertTriangle size={16} className="shrink-0" aria-hidden />
@@ -552,6 +554,35 @@ function CobrosFudo({ estado }: { estado: CobrosFudoEstado }) {
             Elegir la cuenta en Parámetros › Medios de Fudo
           </Link>
         </div>
+      )}
+    </div>
+  )
+}
+
+/** G9: Fudo trajo cobros que cambian un mes cerrado. Se guardan igual (es un dato externo); se avisa para revisar los saldos. */
+function AvisoCobrosMesCerrado({ aviso }: { aviso: NonNullable<CobrosFudoEstado['mesCerrado']> }) {
+  const toast = useToast()
+  const acceso = useAcceso()
+  const gestiona = !!acceso && (acceso.esAdmin || puede(acceso, 'tesoreria.gestionar'))
+  const [pendiente, startTransition] = useTransition()
+  const meses = aviso.meses.map(nombrePeriodo).join(', ')
+  function visto() {
+    startTransition(async () => {
+      const r = await avisoCobrosMesCerradoVisto(aviso.ids)
+      if (!r.ok) toast.error(r.error)
+    })
+  }
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-warning bg-warning-bg px-4 py-2 text-sm font-medium text-warning">
+      <IconLock size={16} className="shrink-0" aria-hidden />
+      <span className="min-w-48 flex-1">
+        Se importaron cobros de un mes cerrado ({meses}) en {aviso.locales.join(', ')}. Se guardaron igual porque vienen de Fudo: revisá los saldos de esas cuentas en ese mes.
+      </span>
+      {gestiona && (
+        <button type="button" onClick={visto} disabled={pendiente}
+          className="presionable inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4 disabled:opacity-50">
+          {pendiente ? 'Guardando…' : 'Entendido'}
+        </button>
       )}
     </div>
   )
