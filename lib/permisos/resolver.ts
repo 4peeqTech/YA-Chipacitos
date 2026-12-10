@@ -4,7 +4,8 @@
 // - Áreas: las de su rol. La persona no suma ni saca áreas.
 // - Permisos: los del rol + los "agregar" de la persona − los "quitar".
 //   Una pantalla o acción de un área que la persona no tiene no cuenta.
-// - Admin: todos los permisos del catálogo, en las áreas de su rol.
+// - Admin: todos los permisos del catálogo, en las áreas de su rol, menos las
+//   acciones reservadas (G9), que van como en cualquier rol.
 
 import { CATALOGO, permisoDelCatalogo, type Area } from './catalogo'
 
@@ -38,16 +39,16 @@ export function resolverAcceso(e: EntradaAcceso): Acceso {
     return !!p && (p.area == null || areas.includes(p.area))
   }
 
-  if (e.esAdmin) {
-    return { esAdmin: true, areas, permisos: new Set(CATALOGO.map(p => p.clave).filter(enSusAreas)), sucursales: [...e.sucursales] }
-  }
-
-  const permisos = new Set(e.rolPermisos)
-  for (const a of e.ajustes) if (a.efecto === 'agregar') permisos.add(a.permiso)
-  for (const a of e.ajustes) if (a.efecto === 'quitar') permisos.delete(a.permiso)
+  const reservada = (clave: string) => permisoDelCatalogo(clave)?.reservada === true
+  const permisos = new Set(e.esAdmin ? CATALOGO.filter(p => !p.reservada).map(p => p.clave) : [])
+  for (const p of e.rolPermisos) if (!e.esAdmin || reservada(p)) permisos.add(p)
+  // Admin solo lleva ajustes de reservadas.
+  const ajustes = e.esAdmin ? e.ajustes.filter(a => reservada(a.permiso)) : e.ajustes
+  for (const a of ajustes) if (a.efecto === 'agregar') permisos.add(a.permiso)
+  for (const a of ajustes) if (a.efecto === 'quitar') permisos.delete(a.permiso)
   for (const p of [...permisos]) if (!enSusAreas(p)) permisos.delete(p)
 
-  return { esAdmin: false, areas, permisos, sucursales: [...e.sucursales] }
+  return { esAdmin: e.esAdmin, areas, permisos, sucursales: [...e.sucursales] }
 }
 
 /** Ajustes mínimos para que una persona tenga `deseados` partiendo de los defaults de su rol. */

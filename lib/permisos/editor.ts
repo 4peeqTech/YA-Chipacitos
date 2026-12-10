@@ -39,8 +39,18 @@ export function seccionesPantallas(areas: Area[]): SeccionPantallas[] {
  * con una pantalla, solo si `valor` la tiene (sin `valor`, todas las del área).
  */
 export function accionesVisibles(areas: Area[], valor?: ReadonlySet<string>): PermisoCatalogo[] {
-  return CATALOGO.filter(p => p.tipo === 'accion' && (p.area == null || areas.includes(p.area))
+  // Las reservadas (G9) no van en el editor de pantallas y acciones: se dan por persona, en su bloque.
+  return CATALOGO.filter(p => p.tipo === 'accion' && !p.reservada && (p.area == null || areas.includes(p.area))
     && (!valor || !p.pantalla || valor.has(p.pantalla)))
+}
+
+/** G9: las acciones reservadas de estas áreas (bloque aparte en el editor de usuarios). */
+export function accionesReservadas(areas: Area[]): PermisoCatalogo[] {
+  return CATALOGO.filter(p => p.reservada && (p.area == null || areas.includes(p.area)))
+}
+
+export function esReservada(clave: string): boolean {
+  return permisoDelCatalogo(clave)?.reservada === true
 }
 
 /** Acciones que dependen de esta pantalla (se van con ella). */
@@ -49,7 +59,8 @@ function accionesDePantalla(pantalla: string): string[] {
 }
 
 export function tildable(p: PermisoCatalogo): boolean {
-  return !p.soloAdmin
+  // Una reservada solo de Admin («Cerrar meses») se tilda en el bloque de reservadas de un Admin.
+  return !p.soloAdmin || p.reservada === true
 }
 
 /**

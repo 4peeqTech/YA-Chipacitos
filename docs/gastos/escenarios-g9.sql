@@ -67,6 +67,10 @@ insert into _r (caso, ok, detalle) values
      and (select count(*) from pg_trigger where tgname like '%zz_periodo' or tgname = 'gastos_pagos_zz_espera') = 8,
    (select count(*) from pg_trigger where tgname like '%zz_periodo' or tgname = 'gastos_pagos_zz_espera')::text);
 
+-- Desde 20261210220000 reabrir exige «Reabrir meses» (no viene con Admin): se le da a qa-admin para estos escenarios.
+insert into persona_permisos (persona_id, permiso, efecto)
+values ('37794588-426a-4699-85df-889b6b828e07', 'gastos.reabrir_mes', 'agregar') on conflict do nothing;
+
 -- Sin permiso.
 select pg_temp.como('93b4b0a1-a7c2-4932-a17e-9be77de9dc60');
 do $$
@@ -75,7 +79,7 @@ begin
   e := pg_temp.err($q$select periodos_cerrar('2026-10')$q$);
   insert into _r (caso, ok, detalle) values ('02 sin gastos.cerrar_mes no se cierra', e like 'No tenés permiso%', e);
   e := pg_temp.err($q$select periodos_reabrir('2026-10', 'x')$q$);
-  insert into _r (caso, ok, detalle) values ('03 sin gastos.cerrar_mes no se reabre', e like 'No tenés permiso%', e);
+  insert into _r (caso, ok, detalle) values ('03 sin «Reabrir meses» no se reabre', e like 'Solo quien tiene «Reabrir meses»%', e);
 end $$;
 
 select pg_temp.como('37794588-426a-4699-85df-889b6b828e07');

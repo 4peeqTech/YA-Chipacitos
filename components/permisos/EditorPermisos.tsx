@@ -10,7 +10,7 @@ import {
   IconPlugConnected, IconSettings, IconShoppingCart, IconTruck, IconTruckDelivery, IconWallet,
 } from '@tabler/icons-react'
 import { AREAS, type Area, type PermisoCatalogo } from '@/lib/permisos/catalogo'
-import { accionesVisibles, alternar, seccionesPantallas, tildable, type SeccionPantallas } from '@/lib/permisos/editor'
+import { accionesReservadas, accionesVisibles, alternar, seccionesPantallas, tildable, type SeccionPantallas } from '@/lib/permisos/editor'
 
 type Icono = ComponentType<{ size?: number | string; className?: string }>
 
@@ -73,6 +73,57 @@ function Tilde({ marcado, deshabilitado }: { marcado: boolean; deshabilitado?: b
 
 export function MarcaSoloAdmin() {
   return <span className="shrink-0 text-3xs font-semibold px-2 py-0.5 rounded-full bg-surface2 text-muted border border-border">solo Admin</span>
+}
+
+/**
+ * G9: acciones reservadas («Cerrar meses», «Reabrir meses»). Se dan por persona:
+ * no vienen con el rol (salvo «Cerrar meses» con Admin) y solo quien la tiene la
+ * da o la saca. La base valida lo mismo.
+ */
+export function AccionesReservadas({ areas, valor, esAdmin, misPermisos, soloLectura, onCambiar }: {
+  areas: Area[]
+  valor: ReadonlySet<string>
+  /** La persona que se edita es Admin. */
+  esAdmin: boolean
+  /** Lo que tiene quien edita. */
+  misPermisos: ReadonlySet<string>
+  soloLectura?: boolean
+  onCambiar: (v: Set<string>) => void
+}) {
+  const lista = accionesReservadas(areas)
+  if (lista.length === 0) return null
+  return (
+    <section className="space-y-2 rounded-card border border-border bg-surface px-3 py-3" aria-label="Acciones reservadas">
+      <div>
+        <h3 className="text-sm font-semibold text-text">Acciones reservadas</h3>
+        <p className="text-xs text-muted mt-0.5">Se dan a cada persona, no al rol. Solo quien tiene una la puede dar o sacar.</p>
+      </div>
+      {lista.map(p => {
+        const marcado = valor.has(p.clave)
+        const marca = p.soloAdmin && !esAdmin ? 'solo Admin' : !misPermisos.has(p.clave) ? 'no la tenés' : null
+        const bloqueado = soloLectura || marca != null
+        return (
+          <div key={p.clave} className="flex items-center gap-2 min-h-11">
+            <button type="button" role="checkbox" aria-checked={marcado} disabled={bloqueado}
+              onClick={() => {
+                const nuevo = new Set(valor)
+                if (marcado) nuevo.delete(p.clave)
+                else nuevo.add(p.clave)
+                onCambiar(nuevo)
+              }}
+              className={`flex-1 min-w-0 flex items-start gap-3 text-left py-1 ${bloqueado ? 'cursor-default' : 'presionable'}`}>
+              <Tilde marcado={marcado} deshabilitado={marca != null && !soloLectura} />
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-text">{p.nombre}</span>
+                {p.ayuda && <span className="block text-xs text-muted mt-0.5">{p.ayuda}</span>}
+              </span>
+            </button>
+            {marca && <span className="shrink-0 text-3xs font-semibold px-2 py-0.5 rounded-full bg-surface2 text-muted border border-border">{marca}</span>}
+          </div>
+        )
+      })}
+    </section>
+  )
 }
 
 interface PropsFila {

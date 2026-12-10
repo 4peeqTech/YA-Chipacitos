@@ -181,12 +181,13 @@ export const admin: SeccionManual = {
       ancla: 'gastos-cerrar-mes',
       titulo: 'Cerrar mes',
       bloques: [
-        { tipo: 'parrafo', texto: 'En **Gastos › Cerrar mes** están los últimos meses con su estado. Cuando un mes está **cerrado**, nadie carga, cambia, anula ni paga un gasto de ese mes, y no se registra ni anula ningún pago, cobro, movimiento, ajuste o cheque con fecha en ese mes. Así los números que ya se pasaron al contador no cambian solos. Para cerrar y reabrir hace falta el permiso **Cerrar y reabrir meses**.' },
+        { tipo: 'parrafo', texto: 'En **Gastos › Cerrar mes** están los últimos meses con su estado. Cuando un mes está **cerrado**, nadie carga, cambia, anula ni paga un gasto de ese mes, y no se registra ni anula ningún pago, cobro, movimiento, ajuste o cheque con fecha en ese mes. Así los números que ya se pasaron al contador no cambian solos. Cerrar es de **Cerrar meses**, que viene con Admin; reabrir es de **Reabrir meses**, que es del dueño. Las dos son **acciones reservadas**: se dan o se quitan a cada persona en **Usuarios** (no al rol) y solo quien tiene una la puede dar o sacar.' },
         {
           tipo: 'pasos',
           pasos: [
             { texto: '**Cerrar**: tocá **Cerrar mes** en el mes. Si quedan cosas por revisar (gastos de Fudo en espera, gastos sin cuenta), te lo avisa; podés cerrar igual. Queda quién y cuándo lo cerró.' },
-            { texto: '**Reabrir**: tocá **Reabrir** y contá por qué. Queda en el historial del mes. Mientras esté abierto se puede corregir; después volvé a cerrarlo.' },
+            { texto: '**Pedir que lo reabran**: en un mes cerrado tocá **Pedir que lo reabran** y contá por qué. Le llega a quien tiene **Reabrir meses** (campanita y aviso en el celular). Mientras espera, podés **Cancelar el pedido**. La respuesta te llega a la campanita.' },
+            { texto: '**Responder un pedido** (quien tiene **Reabrir meses**): arriba aparecen los pedidos. **Reabrir** lo reabre con el motivo del pedido; **No reabrir** pide por qué y se lo avisa a quien lo pidió. También se puede reabrir un mes sin pedido, con **Reabrir** y el motivo. Todo queda en el historial del mes; después de corregir, se vuelve a cerrar.' },
             { texto: 'En un gasto vale su **período** (el mes al que se imputa), no la fecha: un gasto con fecha 30/10 imputado a noviembre se puede cargar con octubre cerrado. Un gasto de octubre sí se puede **pagar en diciembre**: el pago es de diciembre.' },
             { texto: 'Los formularios avisan antes de guardar si la fecha cae en un mes cerrado.' },
           ],
@@ -196,8 +197,9 @@ export const admin: SeccionManual = {
           tipo: 'queHagoSi',
           casos: [
             { situacion: 'Me dice «El mes … está cerrado» al guardar', camino: 'La fecha (o el período del gasto) cae en un mes cerrado. Si de verdad va en ese mes, pedí que lo reabran en **Gastos › Cerrar mes**; si no, cambiá la fecha.' },
-            { situacion: 'Un gasto de Fudo quedó en espera y va en su mes', camino: 'Reabrí ese mes, abrí el gasto y elegí el mismo mes. Después volvé a cerrarlo.' },
-            { situacion: 'Llegó tarde una factura de un mes ya cerrado', camino: 'Cargala imputada al mes abierto que corresponda, o reabrí el mes con el motivo si tiene que ir ahí.' },
+            { situacion: 'Un gasto de Fudo quedó en espera y va en su mes', camino: 'Pedí que reabran ese mes; cuando esté abierto, abrí el gasto y elegí el mismo mes. Después volvé a cerrarlo.' },
+            { situacion: 'Llegó tarde una factura de un mes ya cerrado', camino: 'Cargala imputada al mes abierto que corresponda, o pedí que reabran el mes si tiene que ir ahí.' },
+            { situacion: 'Una persona no tiene que cerrar meses', camino: 'En **Usuarios**, abrí su ficha y destildá **Cerrar meses** en **Acciones reservadas**. Solo lo puede hacer alguien que cierra meses.' },
           ],
         },
       ],
