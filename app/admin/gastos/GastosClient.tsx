@@ -26,6 +26,7 @@ import { useConfirmar, useToast } from '@/components/ui/ProveedorUI'
 import LinkEntidad from '@/components/ui/LinkEntidad'
 import { useAlCambiarParam, useQuitarParams } from '@/components/ui/useParamDeepLink'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
+import { etiquetaDeRango } from '@/lib/fechas'
 import {
   POR_PAGINA, armarGastos, hayFiltros, mesDe, paramsDeFiltros,
   type FiltroEstadoGasto, type FiltrosLista, type GastoFila, type GastoVista, type OrigenGasto, type ProveedorGasto, type ResumenGastos,
@@ -232,6 +233,8 @@ export default function GastosClient({
 
   // G9: los en espera más los cambios de Fudo pendientes (el filtro muestra los dos).
   const enEspera = resumen.esperaCount + resumen.cambiosEsperaCount
+  // Con «En espera» no se ve el selector de fechas: las tarjetas del período dicen de qué período son.
+  const periodoKpi = filtros.estado === 'espera' && filtros.desde && filtros.hasta ? ` · ${etiquetaDeRango(filtros.desde, filtros.hasta)}` : ''
 
   const gastoAbierto = abierto && abierto !== 'nuevo'
     ? gastos.find(g => g.id === abierto.id) ?? (suelto?.id === abierto.id ? suelto : null)
@@ -356,7 +359,7 @@ export default function GastosClient({
           icon={<IconCoin size={18} aria-hidden />}
           label="Pagado en el período"
           value={formatearMonedaExacta(resumen.pagadoPeriodo)}
-          detalle="por fecha de pago"
+          detalle={`por fecha de pago${periodoKpi}`}
         />
         <div className="sm:col-span-2 xl:col-span-1">
         <KpiCard
@@ -364,8 +367,8 @@ export default function GastosClient({
           label="Gastado en el período"
           value={formatearMonedaExacta(resumen.totalPeriodo)}
           detalle={resumen.otrosCount > 0
-            ? `${plural(resumen.gastosPeriodo, 'gasto', 'gastos')} · aparte, ${formatearMonedaExacta(resumen.otrosPeriodo)} que no son gasto`
-            : `${plural(resumen.gastosPeriodo, 'gasto', 'gastos')}, por fecha del gasto`}
+            ? `${plural(resumen.gastosPeriodo, 'gasto', 'gastos')} · aparte, ${formatearMonedaExacta(resumen.otrosPeriodo)} que no son gasto${periodoKpi}`
+            : `${plural(resumen.gastosPeriodo, 'gasto', 'gastos')}, por fecha del gasto${periodoKpi}`}
         />
         </div>
       </div>

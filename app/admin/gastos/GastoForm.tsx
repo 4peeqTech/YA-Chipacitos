@@ -178,8 +178,9 @@ function SeccionPagos({
 }) {
   // Una nota de crédito no se paga: queda a favor y se descuenta al pagarle una factura (G5).
   const esNC = gasto.signo < 0
+  const sePuedePagar = gasto.saldo > 0 && gasto.estado !== 'Anulado' && !esNC
   // G9: uno de Fudo en espera no se paga hasta elegir el mes (la base también lo rechaza).
-  const sePuedePagar = gasto.saldo > 0 && gasto.estado !== 'Anulado' && !esNC && gasto.espera?.tipo !== 'gasto'
+  const enEspera = gasto.espera?.tipo === 'gasto'
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-surface2" aria-label="Pagos del gasto">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -201,9 +202,10 @@ function SeccionPagos({
               </span>
             )}
           </p>
-          {sePuedePagar && conCambios && <p className="text-xs text-muted">Guardá los cambios antes de registrar un pago.</p>}
+          {sePuedePagar && !enEspera && conCambios && <p className="text-xs text-muted">Guardá los cambios antes de registrar un pago.</p>}
+          {sePuedePagar && enEspera && <p className="text-xs text-muted">Elegí el mes arriba para poder pagarlo.</p>}
         </div>
-        {sePuedePagar && (
+        {sePuedePagar && !enEspera && (
           <button type="button" onClick={onPagar} disabled={ocupado || conCambios} className={botonPrimario}>
             <IconWallet size={16} aria-hidden /> Registrar pago
           </button>
