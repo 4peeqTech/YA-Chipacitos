@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { IconAlertTriangle, IconCircleCheck, IconCircleX, IconFileDollar, IconPlus, IconBuildingBank, IconTrash } from '@tabler/icons-react'
 import PageHeader from '@/components/ui/PageHeader'
 import AyudaLink from '@/components/ui/AyudaLink'
@@ -9,7 +9,8 @@ import EmptyState from '@/components/ui/EmptyState'
 import EstadoBadge from '@/components/ui/EstadoBadge'
 import HistorialCambios from '@/components/ui/HistorialCambios'
 import Pestanas, { panelDe } from '@/components/ui/Pestanas'
-import { ChipGroup } from '@/components/ui/Chip'
+import { Chip } from '@/components/ui/Chip'
+import { ESTADOS } from '@/lib/estados'
 import { useAcceso } from '@/components/ui/AccesoModulos'
 import { puede } from '@/lib/permisos/acceso'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
@@ -58,6 +59,26 @@ export default function ChequesClient({ cheques, errorCarga, bancos, hoy, pestan
   const aVencer = propios.filter(c => c.estado === 'entregado')
   const enCartera = terceros.filter(c => c.estado === 'en_cartera')
 
+  // El historial guarda ids y claves: se muestran con su nombre.
+  const valores = useMemo(() => {
+    const cuentas = new Map<string, string>(bancos.map(b => [b.id, b.nombre]))
+    const pagos = new Map<string, string>()
+    for (const c of lista) {
+      if (c.cuenta_id && c.cuenta_nombre) cuentas.set(c.cuenta_id, c.cuenta_nombre)
+      if (c.deposito_cuenta_id && c.deposito_cuenta_nombre) cuentas.set(c.deposito_cuenta_id, c.deposito_cuenta_nombre)
+      if (c.pago_id) pagos.set(c.pago_id, `pago a ${c.proveedor_nombre ?? 'un gasto sin proveedor'} del ${fecha(c.pago_fecha)}`)
+    }
+    const estados = ESTADOS.cheques as Record<string, { label: string }>
+    const cuenta = (v: string) => cuentas.get(v) ?? 'otra cuenta'
+    return {
+      // Un cheque cambia de pago solo si el pago se anuló y volvió a la cartera.
+      pago_id: (v: string) => pagos.get(v) ?? 'un pago anulado',
+      cuenta_id: cuenta,
+      deposito_cuenta_id: cuenta,
+      estado: (v: string) => estados[v]?.label ?? v,
+    }
+  }, [lista, bancos])
+
   function cambiar(p: string) {
     const nueva = p === 'terceros' ? 'terceros' : 'propios'
     setPestana(nueva)
@@ -102,8 +123,8 @@ export default function ChequesClient({ cheques, errorCarga, bancos, hoy, pestan
 
       <div {...panelDe('cheques', pestana)} className="space-y-6">
         {pestana === 'propios'
-          ? <Propios propios={propios} hoy={hoy} gestiona={gestiona} onAccion={setAccion} />
-          : <Terceros terceros={terceros} hoy={hoy} gestiona={gestiona} onAccion={setAccion} />}
+          ? <Propios propios={propios} hoy={hoy} gestiona={gestiona} onAccion={setAccion} valores={valores} />
+          : <Terceros terceros={terceros} hoy={hoy} gestiona={gestiona} onAccion={setAccion} valores={valores} />}
       </div>
 
       {gestiona && (
@@ -118,22 +139,40 @@ export default function ChequesClient({ cheques, errorCarga, bancos, hoy, pestan
 
 // ---------------------------------------------------------------------------- propios
 
-function Propios({ propios, hoy, gestiona, onAccion }: {
-  propios: Cheque[]; hoy: string; gestiona: boolean; onAccion: (a: AccionCheque) => void
+function Propios({ propios, hoy, gestiona, onAccion, valores }: {
+  propios: Cheque[]; hoy: string; gestiona: boolean; onAccion: (a: AccionCheque) => void; valores: Valores
 }) {
-  const vivos = propios.filter(c => c.estado === 'entregado')
+  const [banco, setBanco] = useState<string>('todos')
+  const todosVivos = propios.filter(c => c.estado === 'entregado')
+  const porBanco = agruparPropios(todosVivos, hoy).porCuenta
+  // Con un solo banco emisor no hay nada que filtrar.
+  const filtroBanco = porBanco.length > 1 && porBanco.some(([c]) => c === banco) ? banco : 'todos'
+  const delBanco = (c: Cheque) => filtroBanco === 'todos' || (c.cuenta_nombre ?? '—') === filtroBanco
+  const vivos = todosVivos.filter(delBanco)
   const g = agruparPropios(vivos, hoy)
-  const resueltos = propios.filter(c => c.estado !== 'entregado')
+  const resueltos = propios.filter(c => c.estado !== 'entregado' && delBanco(c))
     .sort((a, b) => (b.updated_at ?? '').localeCompare(a.updated_at ?? '')).slice(0, 30)
+  const fila = (c: Cheque) => <FilaCheque key={c.id} c={c} hoy={hoy} gestiona={gestiona} onAccion={onAccion} valores={valores} />
 
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <KpiCard icon={<IconFileDollar size={18} aria-hidden />} label="A vencer" value={formatearMonedaExacta(g.total)}
-          detalle={g.porCuenta.length ? `sale de ${g.porCuenta.map(([c, t]) => `${c} ${formatearMonedaExacta(t)}`).join(' · ')}` : 'ningún cheque por debitarse'} />
-        <KpiCard icon={<IconAlertTriangle size={18} aria-hidden />} label="Próximos 7 días" value={formatearMonedaExacta(g.totalPronto)}
-          detalle={g.pronto.length === 1 ? '1 cheque' : `${g.pronto.length} cheques`} tono={g.totalPronto > 0 ? 'alerta' : 'neutro'} />
-      </div>
+      <Resumen datos={[
+        { icono: <IconFileDollar size={18} aria-hidden />, label: 'A vencer', valor: formatearMonedaExacta(g.total),
+          detalle: vivos.length === 1 ? '1 cheque por debitarse' : `${vivos.length} cheques por debitarse` },
+        { icono: <IconAlertTriangle size={18} aria-hidden />, label: 'Próximos 7 días', valor: formatearMonedaExacta(g.totalPronto),
+          detalle: g.pronto.length === 1 ? '1 cheque' : `${g.pronto.length} cheques`, alerta: g.totalPronto > 0 },
+      ]} />
+
+      {porBanco.length > 1 && (
+        <FilaChips etiqueta="Filtrar por banco">
+          <Chip active={filtroBanco === 'todos'} onClick={() => setBanco('todos')}>Todos los bancos</Chip>
+          {porBanco.map(([nombre, total]) => (
+            <Chip key={nombre} active={filtroBanco === nombre} onClick={() => setBanco(nombre)}>
+              {nombre} · {formatearMonedaExacta(total)}
+            </Chip>
+          ))}
+        </FilaChips>
+      )}
 
       {vivos.length === 0 ? (
         <EmptyState icono={IconFileDollar} titulo="No hay cheques propios por debitarse"
@@ -142,12 +181,12 @@ function Propios({ propios, hoy, gestiona, onAccion }: {
         <div className="space-y-5">
           {g.pronto.length > 0 && (
             <Grupo titulo="En los próximos 7 días" total={g.totalPronto}>
-              {g.pronto.map(c => <FilaCheque key={c.id} c={c} hoy={hoy} gestiona={gestiona} onAccion={onAccion} />)}
+              {g.pronto.map(fila)}
             </Grupo>
           )}
           {g.dias.map(d => (
             <Grupo key={d.fecha} titulo={`Se cobran el ${formatearFecha(d.fecha, 'larga')}`} total={d.total}>
-              {d.cheques.map(c => <FilaCheque key={c.id} c={c} hoy={hoy} gestiona={gestiona} onAccion={onAccion} />)}
+              {d.cheques.map(fila)}
             </Grupo>
           ))}
         </div>
@@ -159,7 +198,7 @@ function Propios({ propios, hoy, gestiona, onAccion }: {
             Ya resueltos ({resueltos.length}): debitados, rechazados y anulados
           </summary>
           <ul className="mt-2 divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
-            {resueltos.map(c => <FilaCheque key={c.id} c={c} hoy={hoy} gestiona={gestiona} onAccion={onAccion} />)}
+            {resueltos.map(fila)}
           </ul>
         </details>
       )}
@@ -183,8 +222,8 @@ const FILTROS: { value: FiltroTerceros; label: string }[] = [
   { value: 'todos', label: 'Todos' },
 ]
 
-function Terceros({ terceros, hoy, gestiona, onAccion }: {
-  terceros: Cheque[]; hoy: string; gestiona: boolean; onAccion: (a: AccionCheque) => void
+function Terceros({ terceros, hoy, gestiona, onAccion, valores }: {
+  terceros: Cheque[]; hoy: string; gestiona: boolean; onAccion: (a: AccionCheque) => void; valores: Valores
 }) {
   const [filtro, setFiltro] = useState<FiltroTerceros>('en_cartera')
   const enCartera = terceros.filter(c => c.estado === 'en_cartera')
@@ -194,19 +233,19 @@ function Terceros({ terceros, hoy, gestiona, onAccion }: {
 
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <KpiCard icon={<IconFileDollar size={18} aria-hidden />} label="En cartera" value={formatearMonedaExacta(totalCheques(enCartera))}
-          detalle={enCartera.length === 1 ? '1 cheque para pagar o depositar' : `${enCartera.length} cheques para pagar o depositar`} />
-        <KpiCard icon={<IconAlertTriangle size={18} aria-hidden />} label="Vencidos en cartera"
-          value={formatearMonedaExacta(totalCheques(enCartera.filter(c => c.fecha_cobro < hoy)))}
-          detalle="ya se pueden depositar" tono={enCartera.some(c => c.fecha_cobro < hoy) ? 'alerta' : 'neutro'} />
-      </div>
+      <Resumen datos={[
+        { icono: <IconFileDollar size={18} aria-hidden />, label: 'En cartera', valor: formatearMonedaExacta(totalCheques(enCartera)),
+          detalle: enCartera.length === 1 ? '1 cheque para pagar o depositar' : `${enCartera.length} cheques para pagar o depositar` },
+        { icono: <IconAlertTriangle size={18} aria-hidden />, label: 'Vencidos en cartera',
+          valor: formatearMonedaExacta(totalCheques(enCartera.filter(c => c.fecha_cobro < hoy))),
+          detalle: 'ya se pueden depositar', alerta: enCartera.some(c => c.fecha_cobro < hoy) },
+      ]} />
 
-      <ChipGroup
-        opciones={FILTROS.map(f => ({ value: f.value, label: `${f.label} (${cuenta(f.value)})` }))}
-        value={filtro}
-        onChange={setFiltro}
-      />
+      <FilaChips etiqueta="Filtrar por estado">
+        {FILTROS.map(f => (
+          <Chip key={f.value} active={filtro === f.value} onClick={() => setFiltro(f.value)}>{f.label} ({cuenta(f.value)})</Chip>
+        ))}
+      </FilaChips>
 
       {vistos.length === 0 ? (
         <EmptyState icono={IconFileDollar}
@@ -216,7 +255,7 @@ function Terceros({ terceros, hoy, gestiona, onAccion }: {
             : 'Probá con otro filtro.'} />
       ) : (
         <Grupo titulo={FILTROS.find(f => f.value === filtro)?.label ?? ''} total={total}>
-          {vistos.map(c => <FilaCheque key={c.id} c={c} hoy={hoy} gestiona={gestiona} onAccion={onAccion} />)}
+          {vistos.map(c => <FilaCheque key={c.id} c={c} hoy={hoy} gestiona={gestiona} onAccion={onAccion} valores={valores} />)}
         </Grupo>
       )}
 
@@ -229,6 +268,40 @@ function Terceros({ terceros, hoy, gestiona, onAccion }: {
 }
 
 // ---------------------------------------------------------------------------- filas
+
+type Valores = Record<string, (v: string) => string>
+
+/**
+ * Los totales de arriba. En el celular, una sola tarjeta de dos columnas (dos
+ * KpiCard lado a lado no entran a 375 px); desde sm, las KpiCard de siempre.
+ */
+function Resumen({ datos }: { datos: { icono: ReactNode; label: string; valor: string; detalle: string; alerta?: boolean }[] }) {
+  return (
+    <>
+      <div className="grid grid-cols-2 divide-x divide-border rounded-2xl border border-border bg-surface sm:hidden">
+        {datos.map(d => (
+          <div key={d.label} className="min-w-0 px-3 py-2.5">
+            <p className="truncate text-xs uppercase tracking-wider text-muted">{d.label}</p>
+            <p className={`text-base font-bold tabular-nums ${d.alerta ? 'text-warning' : 'text-text'}`}>{d.valor}</p>
+            <p className="text-xs leading-snug text-muted">{d.detalle}</p>
+          </div>
+        ))}
+      </div>
+      <div className="hidden gap-3 sm:grid sm:grid-cols-2">
+        {datos.map(d => <KpiCard key={d.label} icon={d.icono} label={d.label} value={d.valor} detalle={d.detalle} tono={d.alerta ? 'alerta' : 'neutro'} />)}
+      </div>
+    </>
+  )
+}
+
+/** Chips de filtro: en el celular, una fila que se desliza; desde sm, envuelven. */
+function FilaChips({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
+  return (
+    <div role="group" aria-label={etiqueta} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&>*]:shrink-0">
+      {children}
+    </div>
+  )
+}
 
 function Grupo({ titulo, total, children }: { titulo: string; total: number; children: React.ReactNode }) {
   return (
@@ -267,7 +340,9 @@ function queLePaso(c: Cheque): string | null {
   }
 }
 
-function FilaCheque({ c, hoy, gestiona, onAccion }: { c: Cheque; hoy: string; gestiona: boolean; onAccion: (a: AccionCheque) => void }) {
+function FilaCheque({ c, hoy, gestiona, onAccion, valores }: {
+  c: Cheque; hoy: string; gestiona: boolean; onAccion: (a: AccionCheque) => void; valores: Valores
+}) {
   const propio = esPropio(c.tipo)
   const atrasado = c.fecha_cobro < hoy && (c.estado === 'entregado' || c.estado === 'en_cartera')
   const nota = queLePaso(c)
@@ -319,7 +394,7 @@ function FilaCheque({ c, hoy, gestiona, onAccion }: { c: Cheque; hoy: string; ge
           ))}
         </div>
       )}
-      <HistorialCambios tabla="cheques" registroId={c.id} etiquetas={ETIQUETAS_HISTORIAL} />
+      <HistorialCambios tabla="cheques" registroId={c.id} etiquetas={ETIQUETAS_HISTORIAL} valores={valores} />
     </li>
   )
 }
