@@ -721,7 +721,7 @@ export default function GastoForm({
         </div>
         <CampoPeriodo periodo={form.periodo} fecha={form.fecha} onCambio={periodo => cambiar({ periodo })} invalido={marca('periodo') !== ''} />
         {/* G9: un gasto en espera no suma, así que se puede editar aunque su mes esté cerrado. */}
-        {!gasto?.espera && (
+        {gasto?.espera?.tipo !== 'gasto' && (
           <div className="sm:col-span-2 empty:hidden">
             <AvisoMesCerrado fecha={form.periodo || form.fecha} />
             {gasto && (gasto.periodo || gasto.fecha) && (form.periodo || form.fecha).slice(0, 7) !== (gasto.periodo || gasto.fecha).slice(0, 7) && (

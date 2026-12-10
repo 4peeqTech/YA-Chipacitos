@@ -8,16 +8,21 @@ import { avisoMesCerrado } from '@/lib/gastos/periodos'
 // G9: los formularios avisan antes de guardar si la fecha cae en un mes
 // cerrado. La base lo valida igual; esto es solo para no llegar al error.
 
+// Se vuelven a leer al minuto: otra persona puede cerrar un mes mientras la página está abierta.
+const VIGENCIA_MS = 60_000
 let cache: Promise<string[]> | null = null
+let leido = 0
 
 function leerCerrados(): Promise<string[]> {
+  if (cache && Date.now() - leido > VIGENCIA_MS) cache = null
+  if (!cache) leido = Date.now()
   cache ??= Promise.resolve(
     createClientTipado().from('periodos').select('periodo').eq('estado', 'cerrado'),
   ).then(({ data }) => (data ?? []).map(p => p.periodo)).catch(() => [])
   return cache
 }
 
-/** Los meses cerrados (AAAA-MM). Se leen una vez por carga de la página. */
+/** Los meses cerrados (AAAA-MM), leídos al montar el formulario (con un minuto de caché). */
 export function useMesesCerrados(): string[] {
   const [cerrados, setCerrados] = useState<string[]>([])
   useEffect(() => {

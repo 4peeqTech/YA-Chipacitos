@@ -230,6 +230,9 @@ export default function GastosClient({
     })
   }
 
+  // G9: los en espera más los cambios de Fudo pendientes (el filtro muestra los dos).
+  const enEspera = resumen.esperaCount + resumen.cambiosEsperaCount
+
   const gastoAbierto = abierto && abierto !== 'nuevo'
     ? gastos.find(g => g.id === abierto.id) ?? (suelto?.id === abierto.id ? suelto : null)
     : null
@@ -381,11 +384,13 @@ export default function GastosClient({
         </div>
       )}
 
-      {resumen.esperaCount > 0 && filtros.estado !== 'espera' && (
+      {enEspera > 0 && filtros.estado !== 'espera' && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-warning bg-warning-bg px-4 py-2 text-sm font-medium text-warning">
           <IconLock size={16} className="shrink-0" aria-hidden />
           <span className="min-w-48 flex-1">
-            {plural(resumen.esperaCount, 'gasto de Fudo', 'gastos de Fudo')} de un mes cerrado {resumen.esperaCount === 1 ? 'espera' : 'esperan'} que elijas a qué mes {resumen.esperaCount === 1 ? 'va' : 'van'}. No suman hasta entonces.
+            {resumen.esperaCount > 0 && <>{plural(resumen.esperaCount, 'gasto de Fudo', 'gastos de Fudo')} de un mes cerrado {resumen.esperaCount === 1 ? 'espera' : 'esperan'} que elijas a qué mes {resumen.esperaCount === 1 ? 'va: no suma' : 'van: no suman'} hasta entonces.</>}
+            {resumen.esperaCount > 0 && resumen.cambiosEsperaCount > 0 && ' '}
+            {resumen.cambiosEsperaCount > 0 && <>{plural(resumen.cambiosEsperaCount, 'cambio de Fudo', 'cambios de Fudo')} a gastos de un mes cerrado sin aplicar: se {resumen.cambiosEsperaCount === 1 ? 'aplica' : 'aplican'} al reabrir el mes.</>}
           </span>
           <button type="button" onClick={() => ir({ estado: 'espera' })} className="presionable inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4">
             Ver cuáles
@@ -395,8 +400,8 @@ export default function GastosClient({
 
       <div className="space-y-3">
         <ChipGroup
-          opciones={resumen.esperaCount > 0 || filtros.estado === 'espera'
-            ? [...FILTROS, { value: 'espera', label: `En espera (${resumen.esperaCount})` }]
+          opciones={enEspera > 0 || filtros.estado === 'espera'
+            ? [...FILTROS, { value: 'espera', label: `En espera (${enEspera})` }]
             : FILTROS}
           value={filtros.estado === 'anulados' ? 'todos' : filtros.estado}
           onChange={estado => ir({ estado })}
