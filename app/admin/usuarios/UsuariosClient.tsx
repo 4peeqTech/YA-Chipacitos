@@ -17,7 +17,7 @@ import Modal from '@/components/ui/Modal'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import EditorPermisos, { AccionesReservadas, AreasChips } from '@/components/permisos/EditorPermisos'
 import { useAcceso } from '@/components/ui/AccesoModulos'
-import { AREAS, type Area } from '@/lib/permisos/catalogo'
+import { permisoDelCatalogo, AREAS, type Area } from '@/lib/permisos/catalogo'
 import { ajustesMinimos, resolverAcceso, type Efecto } from '@/lib/permisos/resolver'
 import { esReservada, mismosElementos, nombrePermiso, normalizar, problemaAlGuardar } from '@/lib/permisos/editor'
 import { fechaHora, listaDe } from '@/lib/permisos/historial'
@@ -210,10 +210,14 @@ export default function UsuariosClient({ datos, yo, soyAdmin, puedeGestionar }: 
   }
 
   function cambiarRol(key: string) {
-    // Con otro rol, los tildes vuelven a los del rol nuevo.
+    // Con otro rol, los tildes vuelven a los del rol nuevo. Las acciones reservadas
+    // que tenía se conservan si el rol nuevo las admite (G9): sacarlas es otra decisión.
     const rol = rolPor.get(key)
+    const areas = rol?.areas ?? []
+    const conservar = [...valor].filter(c => esReservada(c) && normalizar([c], areas).length > 0
+      && (key === 'admin' || !permisoDelCatalogo(c)?.soloAdmin))
     setRolEdit(key)
-    setValor(new Set(normalizar(rol?.permisos ?? [], rol?.areas ?? [])))
+    setValor(new Set([...normalizar(rol?.permisos ?? [], areas), ...conservar]))
     if (key === 'local' && elegido && !cuentaDe.has(elegido.id)) setSucEdit([])
   }
 

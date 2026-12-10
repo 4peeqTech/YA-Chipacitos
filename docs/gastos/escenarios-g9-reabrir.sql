@@ -3,7 +3,8 @@
 --
 --   npx supabase db query --remote=fafckqysyvtlslfnpzrh --yes -f docs/gastos/escenarios-g9-reabrir.sql
 --
--- Antes de aplicar la migración: "begin;" + 20261210220000_gastos_reabrir_pedido.sql + este archivo sin su "begin;".
+-- Antes de aplicar las migraciones: "begin;" + 20261210220000_gastos_reabrir_pedido.sql + 20261210230000_gastos_reabrir_pedido_qa.sql
+-- + este archivo sin su "begin;".
 -- Personas: qa-admin 37794588 (Admin), Gerencia Directiva QA 77e9f130 (hace de dueño: se le da «Reabrir meses»),
 -- Gerencia Operativa QA 7ac373f7, Marcos Acosta 370a010b (otro Admin).
 begin;
@@ -195,6 +196,14 @@ begin
          pg_temp.ajustes_mas('7ac373f7-c014-4314-878e-c963f545b8b4', 'gastos.reabrir_mes', 'agregar')));
   insert into _r (caso, ok, detalle) values ('28 el dueño da «Reabrir meses»',
     e is null and persona_tiene_permiso('7ac373f7-c014-4314-878e-c963f545b8b4', 'gastos.reabrir_mes'), e);
+end $$;
+
+-- Un pedido cancelado no se responde (20261210230000).
+do $$
+declare e text;
+begin
+  e := pg_temp.err(format($q$select periodos_pedido_responder(%L, false, 'tarde')$q$, (select id from _ids where k = 'p2')));
+  insert into _r (caso, ok, detalle) values ('29 un pedido cancelado no se responde', e like 'El pedido ya no está pendiente%' and (pg_temp.ped('p2')).estado = 'cancelado', e);
 end $$;
 
 select n, case when ok then 'OK' else 'FALLA' end as r, caso, detalle from _r order by n;

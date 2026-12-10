@@ -23,7 +23,7 @@ export function periodoDe(fecha: string | null | undefined): string {
 export function avisoMesCerrado(fechaOPeriodo: string | null | undefined, cerrados: readonly string[]): string | null {
   const periodo = periodoDe(fechaOPeriodo)
   if (!periodo || !cerrados.includes(periodo)) return null
-  return `${capitalizar(nombrePeriodo(periodo))} está cerrado: no se va a poder guardar. Para cambiar algo de ese mes, pedí que lo reabran en Gastos › Cerrar mes.`
+  return `${capitalizar(nombrePeriodo(periodo))} está cerrado: no se va a poder guardar. Para cambiar algo de ese mes hay que reabrirlo (lo pide quien cierra los meses, en Gastos › Cerrar mes).`
 }
 
 /**
