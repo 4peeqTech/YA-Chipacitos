@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from 'react'
 import { IconCircleCheck, IconCreditCard } from '@tabler/icons-react'
 import Modal from '@/components/ui/Modal'
 import DatePicker from '@/components/ui/DatePicker'
+import CampoImporte from '@/components/ui/CampoImporte'
 import { Puntos } from '@/components/ui/Cargando'
 import { Field, controlClass } from '@/components/ui/Field'
 import { useAcceso } from '@/components/ui/AccesoModulos'
@@ -12,14 +13,15 @@ import { puede } from '@/lib/permisos/acceso'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
 import { TIPOS_CUENTA, type TipoCuenta } from '@/lib/gastos/formas'
 import { nombreMesCorto } from '@/lib/gastos/tarjeta'
-import { cuotasPendientesTarjeta } from '../acciones'
+import { cuotasPendientesTarjeta, deudaAnteriorTarjeta } from '../acciones'
 import { pagarResumenTarjeta } from '../../tesoreria/acciones'
 
 /** tarjeta_resumenes: lo que se debe de cada tarjeta en un mes. */
 export interface ResumenTarjeta {
   cuentaId: string
   tarjeta: string
-  mes: string
+  /** Null: la deuda que la tarjeta tenía al cargarla (sin cuotas). */
+  mes: string | null
   cuotas: number
   importe: number
 }
@@ -55,12 +57,12 @@ export default function ResumenesTarjeta({ resumenes, origenes, hoy }: { resumen
       </h2>
       <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
         {resumenes.map(r => (
-          <li key={`${r.cuentaId}-${r.mes}`} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3">
+          <li key={`${r.cuentaId}-${r.mes ?? 'deuda'}`} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3">
             <div className="min-w-0 flex-1 basis-48">
-              <p className="font-medium text-text">Resumen {r.tarjeta} {nombreMesCorto(r.mes)}</p>
+              <p className="font-medium text-text">{r.mes ? `Resumen ${r.tarjeta} ${nombreMesCorto(r.mes)}` : `Deuda anterior ${r.tarjeta}`}</p>
               <p className="text-xs text-muted">
-                {r.cuotas === 1 ? '1 cuota' : `${r.cuotas} cuotas`}
-                {r.mes < mesHoy && <span className="text-warning"> · de un mes que ya pasó</span>}
+                {r.mes ? (r.cuotas === 1 ? '1 cuota' : `${r.cuotas} cuotas`) : 'lo que la tarjeta debía al cargarla en el sistema'}
+                {r.mes && r.mes < mesHoy && <span className="text-warning"> · de un mes que ya pasó</span>}
               </p>
             </div>
             <p className="shrink-0 font-semibold tabular-nums text-text">{formatearMonedaExacta(r.importe)}</p>
@@ -90,12 +92,15 @@ function Cuerpo({ resumen, origenes, hoy, onClose }: { resumen: ResumenTarjeta; 
   const toast = useToast()
   const [pendiente, startTransition] = useTransition()
   const [cuotas, setCuotas] = useState<Cuota[] | null>(null)
+  const [queda, setQueda] = useState<number | null>(null)
+  const [deuda, setDeuda] = useState<number | null>(null)
   const [elegidas, setElegidas] = useState<Set<string>>(new Set())
   const [origen, setOrigen] = useState(origenes.length === 1 ? origenes[0].id : '')
   const [fecha, setFecha] = useState(hoy)
   const [intento, setIntento] = useState(false)
 
-  // Las cuotas pendientes de la tarjeta; vienen tildadas las del mes elegido.
+  // Las cuotas pendientes de la tarjeta (vienen tildadas las del mes elegido) y lo que queda de la deuda anterior
+  // (viene entera si se abrió desde «Deuda anterior»).
   useEffect(() => {
     let vigente = true
     void cuotasPendientesTarjeta(resumen.cuentaId).then(r => {
@@ -104,17 +109,25 @@ function Cuerpo({ resumen, origenes, hoy, onClose }: { resumen: ResumenTarjeta; 
       setCuotas(r.data)
       setElegidas(new Set(r.data.filter(c => c.mes === resumen.mes).map(c => c.id)))
     })
+    void deudaAnteriorTarjeta(resumen.cuentaId).then(r => {
+      if (!vigente) return
+      const q = r.ok ? r.data : 0
+      setQueda(q)
+      if (resumen.mes == null && q > 0) setDeuda(q)
+    })
     return () => { vigente = false }
   }, [resumen.cuentaId, resumen.mes, toast])
 
   const cuenta = origenes.find(o => o.id === origen) ?? null
-  const total = Math.round((cuotas ?? []).filter(c => elegidas.has(c.id)).reduce((s, c) => s + c.importe, 0) * 100) / 100
+  const deCuotas = Math.round((cuotas ?? []).filter(c => elegidas.has(c.id)).reduce((s, c) => s + c.importe, 0) * 100) / 100
+  const total = Math.round((deCuotas + (deuda ?? 0)) * 100) / 100
   const meses = [...new Set((cuotas ?? []).map(c => c.mes))]
   const error =
     !cuenta ? 'Elegí de qué cuenta sale la plata.'
     : !fecha ? 'Elegí la fecha del pago.'
     : fecha < cuenta.saldoInicialFecha ? `La fecha es anterior al saldo inicial de ${cuenta.nombre}.`
-    : elegidas.size === 0 ? 'Elegí las cuotas que paga el resumen.'
+    : deuda != null && queda != null && deuda > queda + 0.004 ? `De la deuda anterior quedan ${formatearMonedaExacta(queda)}.`
+    : total <= 0 ? 'Elegí las cuotas que paga el resumen (o la deuda anterior).'
     : null
 
   function alternar(id: string) {
@@ -125,7 +138,7 @@ function Cuerpo({ resumen, origenes, hoy, onClose }: { resumen: ResumenTarjeta; 
     setIntento(true)
     if (error || !cuenta) return
     startTransition(async () => {
-      const r = await pagarResumenTarjeta({ fecha, origen: cuenta.id, tarjeta: resumen.cuentaId, importe: total, cuotas: [...elegidas] })
+      const r = await pagarResumenTarjeta({ fecha, origen: cuenta.id, tarjeta: resumen.cuentaId, importe: total, cuotas: [...elegidas], deudaAnterior: deuda ?? 0 })
       if (!r.ok) { toast.error(r.error); return }
       toast.success(`Resumen pagado · ${formatearMonedaExacta(total)} de ${cuenta.nombre} a ${resumen.tarjeta}`)
       onClose()
@@ -150,7 +163,7 @@ function Cuerpo({ resumen, origenes, hoy, onClose }: { resumen: ResumenTarjeta; 
       <section aria-label="Cuotas que paga" className="space-y-2">
         <p className="text-xs font-semibold uppercase tracking-wider text-accent-fg">Cuotas que paga</p>
         {cuotas == null ? <p className="flex min-h-11 items-center"><Puntos /></p> : cuotas.length === 0 ? (
-          <p className="text-sm text-muted">Esta tarjeta no tiene cuotas sin pagar.</p>
+          <p className="text-sm text-muted">Esta tarjeta no tiene cuotas sin pagar.{queda ? ' Abajo podés pagar su deuda anterior.' : ''}</p>
         ) : meses.map(mes => (
           <div key={mes} className="space-y-1">
             <p className="text-sm font-semibold text-muted">{nombreMesCorto(mes)}</p>
@@ -170,8 +183,16 @@ function Cuerpo({ resumen, origenes, hoy, onClose }: { resumen: ResumenTarjeta; 
             </ul>
           </div>
         ))}
+        {queda != null && queda > 0 && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Deuda anterior que paga" ayuda={`Lo que la tarjeta debía al cargarla y no tiene cuotas: quedan ${formatearMonedaExacta(queda)}.`}>
+              <CampoImporte value={deuda} onChange={setDeuda} ariaLabel="Deuda anterior que paga" placeholder="0,00"
+                className={`${controlClass} min-h-11 text-right font-semibold tabular-nums ${intento && deuda != null && deuda > queda + 0.004 ? 'border-brand-red' : ''}`} />
+            </Field>
+          </div>
+        )}
         <p className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-surface2 px-4 py-3 text-sm">
-          <span className="text-muted">El pago es la suma de las cuotas elegidas</span>
+          <span className="text-muted">{deuda ? 'El pago es las cuotas elegidas más la deuda anterior' : 'El pago es la suma de las cuotas elegidas'}</span>
           <span className="font-semibold tabular-nums text-text">{formatearMonedaExacta(total)}</span>
         </p>
         <p className="text-xs text-muted">

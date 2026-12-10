@@ -4769,6 +4769,7 @@ export type Database = {
           created_at: string
           cuenta_destino: string
           cuenta_origen: string
+          deuda_anterior: number
           fecha: string
           id: string
           importe: number
@@ -4784,6 +4785,7 @@ export type Database = {
           created_at?: string
           cuenta_destino: string
           cuenta_origen: string
+          deuda_anterior?: number
           fecha: string
           id?: string
           importe: number
@@ -4798,6 +4800,7 @@ export type Database = {
           created_at?: string
           cuenta_destino?: string
           cuenta_origen?: string
+          deuda_anterior?: number
           fecha?: string
           id?: string
           importe?: number
@@ -9109,6 +9112,7 @@ export type Database = {
         Args: {
           p_cuotas?: string[]
           p_destino: string
+          p_deuda_anterior?: number
           p_fecha: string
           p_importe: number
           p_motivo?: string
@@ -9308,6 +9312,7 @@ export type Database = {
           proveedor: string
         }[]
       }
+      tarjeta_deuda_anterior: { Args: { p_cuenta: string }; Returns: number }
       tarjeta_resumenes: {
         Args: Record<PropertyKey, never>
         Returns: {

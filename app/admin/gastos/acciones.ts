@@ -421,6 +421,19 @@ export async function eliminarRecurrente(id: string): Promise<Resultado<null>> {
   }
 }
 
+/** QA de G8: lo que queda de la deuda que la tarjeta tenía al cargarla (sin cuotas). Solo lectura. */
+export async function deudaAnteriorTarjeta(cuentaId: string): Promise<Resultado<number>> {
+  if (!z.uuid().safeParse(cuentaId).success) return ok(0)
+  try {
+    const supabase = await createClientTipado()
+    const { data, error } = await supabase.rpc('tarjeta_deuda_anterior', { p_cuenta: cuentaId })
+    if (error) return fallo(error, 'No pudimos ver la deuda anterior de la tarjeta.')
+    return ok(Number(data ?? 0))
+  } catch (e) {
+    return fallo(e, 'No pudimos ver la deuda anterior de la tarjeta.')
+  }
+}
+
 /** G8: las cuotas sin pagar de una tarjeta, para «Pagar resumen». Solo lectura. */
 export async function cuotasPendientesTarjeta(cuentaId: string): Promise<Resultado<{
   id: string; nro: number; de: number; mes: string; importe: number; fechaCompra: string; proveedor: string; detalle: string | null

@@ -275,18 +275,21 @@ const PagoResumen = z.object({
   origen: z.uuid(),
   tarjeta: z.uuid(),
   importe: z.number().positive(),
-  cuotas: z.array(z.uuid()).min(1).max(500),
+  cuotas: z.array(z.uuid()).max(500),
+  /** QA de G8: la parte que paga deuda que la tarjeta tenía al cargarla (sin cuotas). */
+  deudaAnterior: z.number().nonnegative(),
 })
 
 /** Pagar el resumen de una tarjeta: un movimiento de la cuenta a la tarjeta que paga esas cuotas (movimientos_registrar valida). */
 export async function pagarResumenTarjeta(entrada: z.input<typeof PagoResumen>): Promise<Resultado<string>> {
   const p = PagoResumen.safeParse(entrada)
-  if (!p.success) return fallo(null, 'Elegí la cuenta, la fecha y las cuotas que paga el resumen.')
+  if (!p.success) return fallo(null, 'Elegí la cuenta, la fecha y las cuotas (o la deuda anterior) que paga el resumen.')
   const d = p.data
   try {
     const supabase = await createClientTipado()
     const { data, error } = await supabase.rpc('movimientos_registrar', {
       p_fecha: d.fecha, p_origen: d.origen, p_destino: d.tarjeta, p_importe: d.importe, p_tipo: 'pago_tarjeta', p_cuotas: d.cuotas,
+      p_deuda_anterior: d.deudaAnterior,
     })
     refresh()
     if (error) return fallo(error, 'No se pudo registrar el pago del resumen.')
