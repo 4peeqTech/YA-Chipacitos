@@ -374,7 +374,7 @@ drop trigger if exists rol_permisos_reservadas on public.rol_permisos;
 drop function if exists public._rol_permisos_reservadas();
 
 delete from public.persona_permisos where permiso = 'gastos.reabrir_mes';
-delete from public.rol_permisos where permiso in ('gastos.reabrir_mes', 'gastos.cerrar_mes');
+delete from public.rol_permisos where permiso = 'gastos.reabrir_mes' or (permiso = 'gastos.cerrar_mes' and rol_key = 'admin');
 delete from public.permisos_catalogo where clave = 'gastos.reabrir_mes';
 update public.permisos_catalogo set nombre = 'Cerrar y reabrir meses', solo_admin = false where clave = 'gastos.cerrar_mes';
 alter table public.permisos_catalogo drop column if exists reservada;
