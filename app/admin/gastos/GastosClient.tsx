@@ -407,12 +407,17 @@ export default function GastosClient({
           onChange={estado => ir({ estado })}
         />
         <div className="flex flex-wrap items-center gap-3">
-          <DateRangePicker
-            desde={filtros.desde}
-            hasta={filtros.hasta}
-            onChange={(desde, hasta) => ir({ desde, hasta })}
-            ariaLabel="Período de los gastos"
-          />
+          {/* G9: «En espera» no mira las fechas (los de Fudo en espera son de meses cerrados, cualquiera). */}
+          {filtros.estado === 'espera' ? (
+            <span className="inline-flex min-h-11 items-center text-sm text-muted">De cualquier fecha</span>
+          ) : (
+            <DateRangePicker
+              desde={filtros.desde}
+              hasta={filtros.hasta}
+              onChange={(desde, hasta) => ir({ desde, hasta })}
+              ariaLabel="Período de los gastos"
+            />
+          )}
           <select
             aria-label="Filtrar por local"
             value={filtros.local}
