@@ -90,7 +90,7 @@ export const admin: SeccionManual = {
         {
           tipo: 'pasos',
           pasos: [
-            { texto: 'Primero, cada cuenta necesita su **saldo inicial** con la fecha del conteo: se carga en **Parámetros › Cuentas**. Hasta que lo tenga, en Tesorería dice **Cargá el saldo inicial** y no suma.' },
+            { texto: 'Primero, cada cuenta necesita su **saldo inicial**: lo que había **al empezar** un día, con esa fecha. Se carga en **Parámetros › Cuentas**. Desde ese día suma todo (también lo de ese mismo día); lo anterior, no. Hasta que lo tenga, en Tesorería dice **Cargá el saldo inicial**.' },
             { texto: 'Tocá una cuenta para ver sus movimientos del mes, con lo que **queda** después de cada uno. Filtrá por tipo (pagos, movimientos, ajustes) y cambiá de mes con las flechas.' },
             { texto: '**Mover plata**: elegí qué es (**Rendición de efectivo** de un local a la fábrica, **Transferencia**, **Depósito** de una caja al banco o **Extracción**), de qué cuenta sale, en cuál entra, el importe y la fecha. Antes de guardar te muestra cómo quedan las dos cuentas.' },
             { texto: '**Ajustar saldo**: contá la caja o mirá el home banking, elegí la cuenta y la fecha del conteo y poné el **saldo real**. La app te muestra cuánto dice el sistema y la diferencia; con el motivo, el saldo pasa a ser el real. Si coincide, guardalo igual: queda como control y la cuenta muestra la fecha del **último ajuste**.' },

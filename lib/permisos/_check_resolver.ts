@@ -17,7 +17,7 @@ const permisos = (e: EntradaAcceso) => [...resolverAcceso(e).permisos].sort()
 
 // Catálogo
 igual('catálogo sin claves repetidas', new Set(CATALOGO.map(x => x.clave)).size, CATALOGO.length)
-igual('cada módulo de MODULOS es una pantalla', MODULOS.filter(m => !m.permiso).every(m => CATALOGO.some(x => x.clave === p(m.key))), true)
+igual('cada módulo de MODULOS es una pantalla', MODULOS.filter(m => !m.permisos).every(m => CATALOGO.some(x => x.clave === p(m.key))), true)
 igual('acciones del catálogo', CATALOGO.filter(x => x.tipo === 'accion').map(x => x.clave).sort(), Object.values(ACCIONES).sort())
 
 // Resolver

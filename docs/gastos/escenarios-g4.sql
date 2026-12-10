@@ -7,8 +7,8 @@
 -- Usuarios: qa-admin 37794588-426a-4699-85df-889b6b828e07, qa-local 93b4b0a1-a7c2-4932-a17e-9be77de9dc60 (sin tesorería).
 begin;
 create temp table _r (n serial, caso text, ok boolean, detalle text);
-grant all on _r to authenticated, service_role;
-grant usage on sequence _r_n_seq to authenticated, service_role;
+grant all on _r to authenticated, service_role, anon;
+grant usage on sequence _r_n_seq to authenticated, service_role, anon;
 
 create function pg_temp.como(p uuid) returns void language plpgsql as $$
 begin
@@ -54,14 +54,14 @@ declare
   v_prov uuid; v_g uuid; v_mov uuid; v_rend uuid; v_aj uuid; e text; s numeric; x record; n int;
 begin
   -- Cuentas de prueba: banco con saldo inicial 100.000 al 01/12, caja de local 50.000, caja de fábrica 0, una sin saldo.
-  v_banco  := cuentas_guardar(null, '{"nombre": "QA Banco G4", "tipo": "banco", "unidad": "YA! FABRICA", "saldo_inicial": 100000, "saldo_inicial_fecha": "2026-12-01"}'::jsonb);
-  v_caja_l := cuentas_guardar(null, '{"nombre": "QA Caja local G4", "tipo": "efectivo", "unidad": "YA! PARAGUAY", "saldo_inicial": 50000, "saldo_inicial_fecha": "2026-12-01"}'::jsonb);
-  v_caja_f := cuentas_guardar(null, '{"nombre": "QA Caja fábrica G4", "tipo": "efectivo", "unidad": "YA! FABRICA", "saldo_inicial": 0, "saldo_inicial_fecha": "2026-12-01"}'::jsonb);
-  v_sin    := cuentas_guardar(null, '{"nombre": "QA Sin saldo G4", "tipo": "mercado_pago", "unidad": "YA! FABRICA"}'::jsonb);
+  v_banco  := cuentas_guardar(null, '{"nombre": "QA Esc Banco", "tipo": "banco", "unidad": "YA! FABRICA", "saldo_inicial": 100000, "saldo_inicial_fecha": "2026-12-01"}'::jsonb);
+  v_caja_l := cuentas_guardar(null, '{"nombre": "QA Esc Caja local", "tipo": "efectivo", "unidad": "YA! PARAGUAY", "saldo_inicial": 50000, "saldo_inicial_fecha": "2026-12-01"}'::jsonb);
+  v_caja_f := cuentas_guardar(null, '{"nombre": "QA Esc Caja fábrica", "tipo": "efectivo", "unidad": "YA! FABRICA", "saldo_inicial": 0, "saldo_inicial_fecha": "2026-12-01"}'::jsonb);
+  v_sin    := cuentas_guardar(null, '{"nombre": "QA Esc Sin saldo", "tipo": "mercado_pago", "unidad": "YA! FABRICA"}'::jsonb);
 
   insert into _r (caso, ok, detalle) values ('05 cuenta sin saldo inicial: saldo null', cuentas_saldo(v_sin, '2026-12-31') is null, cuentas_saldo(v_sin, '2026-12-31')::text);
 
-  e := pg_temp.err($q$select cuentas_guardar(null, '{"nombre": "QA Sin fecha G4", "tipo": "banco", "saldo_inicial": 10}'::jsonb)$q$);
+  e := pg_temp.err($q$select cuentas_guardar(null, '{"nombre": "QA Esc Sin fecha", "tipo": "banco", "saldo_inicial": 10}'::jsonb)$q$);
   insert into _r (caso, ok, detalle) values ('06 saldo inicial sin fecha: rechazado', e like 'Poné la fecha del saldo inicial%', e);
 
   -- Movimiento que entra al banco: 30.000 desde la caja del local.
@@ -69,17 +69,17 @@ begin
 
   -- Pagos de un gasto: 20.000 por transferencia el 03/12, 5.000 el 30/11 (antes del saldo inicial),
   -- 7.000 con cheque y 8.000 en cta. cte. (no mueven cuenta), 9.000 anulado.
-  v_prov := proveedores_alta_rapida('QA Prov G4', '20-99999991-4', '5.1.01.01');
+  v_prov := proveedores_alta_rapida('QA Esc Prov', '20-99999991-4', '5.1.01.01');
   v_g := gastos_guardar(null, '2026-11-28', 'YA! FABRICA', '5.1.01.01', v_prov, 100000, 'Transferencia', 'QA G4',
     null, null, '{"tipo": "sin_factura", "motivo": "QA G4"}'::jsonb);
   perform pg_temp.yo();  -- los pagos se insertan directo (en G5 pasan a RPC)
   insert into gastos_pagos (gasto_id, fecha, monto, forma_pago, caja, origen) values
-    (v_g, '2026-12-03', 20000, 'Transferencia', 'QA Banco G4', 'app'),
-    (v_g, '2026-11-30', 5000, 'Transferencia', 'QA Banco G4', 'app'),
-    (v_g, '2026-12-04', 7000, 'Cheque', 'QA Banco G4', 'app'),
-    (v_g, '2026-12-04', 8000, 'Cta. Cte.', 'QA Banco G4', 'app');
+    (v_g, '2026-12-03', 20000, 'Transferencia', 'QA Esc Banco', 'app'),
+    (v_g, '2026-11-30', 5000, 'Transferencia', 'QA Esc Banco', 'app'),
+    (v_g, '2026-12-04', 7000, 'Cheque', 'QA Esc Banco', 'app'),
+    (v_g, '2026-12-04', 8000, 'Cta. Cte.', 'QA Esc Banco', 'app');
   insert into gastos_pagos (gasto_id, fecha, monto, forma_pago, caja, origen, anulado_en, anulado_motivo)
-  values (v_g, '2026-12-04', 9000, 'Transferencia', 'QA Banco G4', 'app', now(), 'QA G4');
+  values (v_g, '2026-12-04', 9000, 'Transferencia', 'QA Esc Banco', 'app', now(), 'QA G4');
   perform pg_temp.como('37794588-426a-4699-85df-889b6b828e07');
 
   s := cuentas_saldo(v_banco, '2026-12-31');
@@ -132,7 +132,7 @@ begin
   e := pg_temp.err(format($q$select movimientos_registrar('2026-12-05', %L, %L, 1000, 'pago_tarjeta', null)$q$, v_banco, v_caja_f));
   insert into _r (caso, ok, detalle) values ('22 pago de tarjeta: todavía no', e like 'El pago de la tarjeta se registra desde Tarjeta%', e);
   e := pg_temp.err(format($q$select movimientos_registrar('2026-12-05', %L, %L, 1000, 'transferencia', null)$q$, v_banco, v_sin));
-  insert into _r (caso, ok, detalle) values ('23 a una cuenta sin saldo inicial: rechazado', e like 'Cargá el saldo inicial de QA Sin saldo G4%', e);
+  insert into _r (caso, ok, detalle) values ('23 a una cuenta sin saldo inicial: rechazado', e like 'Cargá el saldo inicial de QA Esc Sin saldo%', e);
   e := pg_temp.err(format($q$select movimientos_registrar('2026-11-20', %L, %L, 1000, 'transferencia', null)$q$, v_banco, v_caja_f));
   insert into _r (caso, ok, detalle) values ('24 fecha anterior al saldo inicial: rechazado', e like 'La fecha es anterior al saldo inicial%', e);
   e := pg_temp.err(format($q$select movimientos_anular(%L, '  ')$q$, v_rend));
@@ -140,17 +140,26 @@ begin
   e := pg_temp.err(format($q$select cuentas_ajustar_saldo(%L, '2026-12-10', 1, '')$q$, v_banco));
   insert into _r (caso, ok, detalle) values ('26 ajuste sin motivo: rechazado', e like 'Escribí el motivo%', e);
   e := pg_temp.err(format($q$select cuentas_ajustar_saldo(%L, '2026-12-10', 1, 'x')$q$, v_sin));
-  insert into _r (caso, ok, detalle) values ('27 ajuste sin saldo inicial: rechazado', e like 'Cargá el saldo inicial de QA Sin saldo G4%', e);
+  insert into _r (caso, ok, detalle) values ('27 ajuste sin saldo inicial: rechazado', e like 'Cargá el saldo inicial de QA Esc Sin saldo%', e);
   e := pg_temp.err(format($q$select cuentas_ajustar_saldo(%L, '2026-11-15', 1, 'x')$q$, v_banco));
   insert into _r (caso, ok, detalle) values ('28 ajuste anterior al saldo inicial: rechazado', e like 'La fecha es anterior al saldo inicial%', e);
 
   -- Renombrar la cuenta no le cambia el saldo (los pagos la nombran por texto).
-  perform cuentas_guardar(v_banco, '{"nombre": "QA Banco G4 renombrado"}'::jsonb);
+  perform cuentas_guardar(v_banco, '{"nombre": "QA Esc Banco renombrado"}'::jsonb);
   s := cuentas_saldo(v_banco, '2026-12-31');
   insert into _r (caso, ok, detalle) values ('29 renombrar la cuenta mantiene sus pagos', s = 80000
-    and not exists (select 1 from gastos_pagos where caja = 'QA Banco G4'), s::text);
+    and not exists (select 1 from gastos_pagos where caja = 'QA Esc Banco'), s::text);
   select count(*) into n from historial_cambios where tabla = 'gastos_pagos' and registro_id in (select id::text from gastos_pagos where gasto_id = v_g) and accion = 'edicion';
   insert into _r (caso, ok, detalle) values ('30 renombrar no llena el historial de pagos', n = 0, n::text);
+
+  -- El saldo inicial es lo que había al empezar ese día: lo del mismo día suma.
+  perform movimientos_registrar('2026-12-01', v_caja_l, v_caja_f, 1000, 'rendicion_efectivo', null);
+  insert into _r (caso, ok, detalle) values ('36 lo del mismo día del saldo inicial suma',
+    cuentas_saldo(v_caja_f, '2026-12-01') = 1000, cuentas_saldo(v_caja_f, '2026-12-01')::text);
+
+  -- Un movimiento anulado se describe igual que cuando estaba vivo.
+  select descripcion into x from cuentas_movimientos(v_banco, null, null) where documento_id = v_mov;
+  insert into _r (caso, ok, detalle) values ('37 anulado con la misma descripción', x.descripcion like 'Depósito desde QA Esc Caja local%', x.descripcion);
 end $$;
 
 -- Sin tesoreria.gestionar ni tesoreria.ver (Local QA).
@@ -158,16 +167,27 @@ select pg_temp.como('93b4b0a1-a7c2-4932-a17e-9be77de9dc60');
 do $$
 declare e text; n int;
 begin
-  e := pg_temp.err($q$select movimientos_registrar('2026-12-05', (select id from cajas where nombre = 'QA Caja local G4'), (select id from cajas where nombre = 'QA Caja fábrica G4'), 1000, 'transferencia', null)$q$);
+  e := pg_temp.err($q$select movimientos_registrar('2026-12-05', (select id from cajas where nombre = 'QA Esc Caja local'), (select id from cajas where nombre = 'QA Esc Caja fábrica'), 1000, 'transferencia', null)$q$);
   insert into _r (caso, ok, detalle) values ('31 sin permiso: no registra movimientos', e like 'No tenés permiso%', e);
-  e := pg_temp.err($q$select cuentas_ajustar_saldo((select id from cajas where nombre = 'QA Caja local G4'), '2026-12-10', 1, 'x')$q$);
+  e := pg_temp.err($q$select cuentas_ajustar_saldo((select id from cajas where nombre = 'QA Esc Caja local'), '2026-12-10', 1, 'x')$q$);
   insert into _r (caso, ok, detalle) values ('32 sin permiso: no ajusta', e like 'No tenés permiso%', e);
   e := pg_temp.err($q$select * from cuentas_resumen()$q$);
   insert into _r (caso, ok, detalle) values ('33 sin tesoreria.ver: no ve saldos', e like 'No tenés permiso%', e);
   select count(*) into n from movimientos_cuentas;
   insert into _r (caso, ok, detalle) values ('34 sin tesoreria.ver: no lee movimientos', n = 0, n::text);
-  e := pg_temp.err($q$select cuentas_guardar(null, '{"nombre": "QA Intruso G4", "tipo": "banco"}'::jsonb)$q$);
+  e := pg_temp.err($q$select cuentas_guardar(null, '{"nombre": "QA Esc Intruso", "tipo": "banco"}'::jsonb)$q$);
   insert into _r (caso, ok, detalle) values ('35 sin permiso: no da de alta cuentas', e like 'No tenés permiso%', e);
+  e := pg_temp.err($q$select _cuenta_con_saldo((select id from cajas where nombre = 'QA Esc Caja local'), '2099-01-01')$q$);
+  insert into _r (caso, ok, detalle) values ('38 el ayudante _cuenta_con_saldo no se llama desde afuera', e like 'permission denied%', e);
+end $$;
+
+-- Sin sesión (anon).
+select set_config('role', 'anon', true);
+do $$
+declare e text;
+begin
+  e := pg_temp.err($q$select cuentas_guardar(null, '{"nombre": "QA anon"}'::jsonb)$q$);
+  insert into _r (caso, ok, detalle) values ('39 anon no ejecuta las RPC de cuentas', e like 'permission denied%', e);
 end $$;
 
 select n, case when ok then 'OK' else 'FALLA' end as r, caso, detalle from _r order by n;

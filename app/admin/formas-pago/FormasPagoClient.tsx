@@ -8,7 +8,10 @@ const OPCIONES = Object.entries(TIPOS_FORMA).map(([valor, t]) => ({ valor, label
 function queCuenta(tipo: TipoForma): string {
   const pide = cuentaQuePide(tipo)
   if (!pide) return 'sin cuenta'
-  return `cuenta ${pide.map(t => TIPOS_CUENTA[t].toLowerCase()).join(' o ')}`
+  const nombres = pide.map(t => (t === 'mercado_pago' ? TIPOS_CUENTA[t] : TIPOS_CUENTA[t].toLowerCase()))
+  if (nombres.length === 1) return `cuenta de ${nombres[0]}`
+  const ultimo = nombres.pop()!
+  return `cuenta de ${nombres.join(', ')} ${/^[oO]/.test(ultimo) ? 'u' : 'o'} ${ultimo}`
 }
 
 export default function FormasPagoClient() {

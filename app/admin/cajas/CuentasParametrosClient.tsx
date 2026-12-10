@@ -95,6 +95,16 @@ export default function CuentasParametrosClient({ cuentas, errorCarga, unidades,
     : form.saldo == null && form.fecha ? 'Poné el saldo inicial (o borrá la fecha).'
     : null
 
+  // Una tarjeta guarda lo que se debe; el resto, lo que hay: al pasar de una a otra
+  // el número cambia de sentido, así que se vuelve a pedir.
+  function cambiarTipo(t: TipoCuenta) {
+    setForm(f => {
+      if (!f) return f
+      const cruza = (f.tipo === 'tarjeta') !== (t === 'tarjeta')
+      return { ...f, tipo: t, ...(cruza && f.saldo != null ? { saldo: null } : {}) }
+    })
+  }
+
   function abrir(f: Form) {
     setIntento(false)
     setForm(f)
@@ -192,7 +202,7 @@ export default function CuentasParametrosClient({ cuentas, errorCarga, unidades,
                 <input className={controlClass} value={form.nombre} onChange={e => set('nombre', e.target.value)} maxLength={80} aria-label="Nombre" placeholder="Caja Paraguay, Banco Galicia…" />
               </Field>
               <Field label="Tipo" obligatorio>
-                <select className={controlClass} value={form.tipo} onChange={e => set('tipo', e.target.value as TipoCuenta)} aria-label="Tipo">
+                <select className={controlClass} value={form.tipo} onChange={e => cambiarTipo(e.target.value as TipoCuenta)} aria-label="Tipo">
                   {(Object.keys(TIPOS_CUENTA) as TipoCuenta[]).map(t => <option key={t} value={t}>{TIPOS_CUENTA[t]}</option>)}
                 </select>
               </Field>
@@ -221,7 +231,7 @@ export default function CuentasParametrosClient({ cuentas, errorCarga, unidades,
               )}
               <Field
                 label={form.tipo === 'tarjeta' ? 'Deuda inicial' : 'Saldo inicial'}
-                ayuda={form.tipo === 'tarjeta' ? 'Lo que se debía de la tarjeta ese día.' : 'Lo que había en la cuenta al final de ese día. Lo anterior no suma.'}
+                ayuda={form.tipo === 'tarjeta' ? 'Lo que se debía de la tarjeta al empezar ese día.' : 'Lo que había en la cuenta al empezar ese día. Desde ese día suma todo; lo anterior, no.'}
               >
                 <CampoImporte value={form.saldo} onChange={v => set('saldo', v)} ariaLabel={form.tipo === 'tarjeta' ? 'Deuda inicial' : 'Saldo inicial'} placeholder="0,00" />
               </Field>

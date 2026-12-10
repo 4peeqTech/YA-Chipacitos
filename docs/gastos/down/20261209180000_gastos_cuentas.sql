@@ -1,6 +1,7 @@
 -- Down de 20261209180000_gastos_cuentas (G4). Borra movimientos y ajustes cargados.
 -- «Mixto» y el gasto de prueba borrados en dev no vuelven (están en historial_cambios).
 begin;
+-- Si ya se aplicó 20261210100000, correr antes su down.
 drop function if exists public.cuentas_guardar(uuid, jsonb);
 drop function if exists public.ajustes_anular(uuid, text);
 drop function if exists public.cuentas_ajustar_saldo(uuid, date, numeric, text);
@@ -15,9 +16,9 @@ drop table if exists public.ajustes_saldo;
 drop table if exists public.movimientos_cuentas;
 drop trigger if exists formas_pago_historial on public.formas_pago;
 
-insert into public.formas_pago (nombre) values ('Mixto') on conflict (nombre) do nothing;
 alter table public.formas_pago drop constraint if exists formas_pago_tipo_check;
 alter table public.formas_pago drop column if exists tipo;
+insert into public.formas_pago (nombre) values ('Mixto') on conflict (nombre) do nothing;
 -- «Cta. Cte.» y «Tarj. Débito» se dejan: no molestan y las usa FUDO.
 
 drop policy if exists "cajas_lectura" on public.cajas;

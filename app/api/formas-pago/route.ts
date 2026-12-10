@@ -14,8 +14,9 @@ async function requireAdmin() {
 
 const esTipo = (t: unknown): t is TipoForma => typeof t === 'string' && t in TIPOS_FORMA
 
-// Los gastos y los pagos guardan la forma por su nombre (texto, sin FK): una
-// forma usada no se renombra ni se borra, porque esos pagos perderían su tipo.
+// Los gastos y los pagos guardan la forma por su nombre (texto, sin FK) y el
+// saldo de las cuentas lee el tipo actual de la forma: una forma usada no se
+// renombra, no cambia de tipo ni se borra, o cambiaría el saldo de meses atrás.
 async function enUso(supabase: Awaited<ReturnType<typeof createClient>>, nombre: string): Promise<boolean> {
   const [g, p] = await Promise.all([
     supabase.from('gastos').select('id', { count: 'exact', head: true }).eq('forma_pago', nombre),
@@ -44,8 +45,11 @@ export async function PATCH(req: NextRequest) {
   if (error) return error
   const { id, nombre, activo, tipo } = await req.json()
   if (tipo !== undefined && !esTipo(tipo)) return NextResponse.json({ error: 'Elegí el tipo de la forma de pago.' }, { status: 400 })
-  const { data: actual } = await supabase.from('formas_pago').select('nombre').eq('id', id).single()
+  const { data: actual } = await supabase.from('formas_pago').select('nombre, tipo').eq('id', id).single()
   if (!actual) return NextResponse.json({ error: 'No encontramos esa forma de pago' }, { status: 404 })
+  if (tipo !== undefined && tipo !== actual.tipo && await enUso(supabase, actual.nombre)) {
+    return NextResponse.json({ error: `«${actual.nombre}» ya se usó en gastos o pagos: no se puede cambiar su tipo, porque cambiaría el saldo de las cuentas. Desactivala y creá otra.` }, { status: 409 })
+  }
   if (typeof nombre === 'string' && nombre !== actual.nombre && await enUso(supabase, actual.nombre)) {
     return NextResponse.json({ error: `«${actual.nombre}» ya se usó en gastos o pagos: no se puede renombrar. Desactivala y creá otra.` }, { status: 409 })
   }

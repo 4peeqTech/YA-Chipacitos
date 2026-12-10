@@ -47,16 +47,21 @@ export function puedePantalla(a: AccesoUsuario | null | undefined, moduloKey: st
   return puede(a, clavePantalla(moduloKey))
 }
 
-/** Si puede abrir un módulo: su pantalla o, si el módulo se abre con una acción (Tesorería), esa acción. */
-export function puedeModulo(a: AccesoUsuario | null | undefined, m: Pick<Modulo, 'key' | 'permiso'>): boolean {
-  return m.permiso ? puede(a, m.permiso) : puedePantalla(a, m.key)
+function porAccion(a: AccesoUsuario | null | undefined, m: Pick<Modulo, 'key' | 'permisos'>): boolean {
+  // Con GASTOS_OCULTO no se ofrece (el proxy la rebotaría y primeraPantalla volvería a mandarla: bucle).
+  return !!m.permisos?.some(p => puede(a, p)) && !pantallaDeGastosOculta(m.key)
+}
+
+/** Si puede abrir un módulo: su pantalla o, si el módulo se abre con acciones (Tesorería), alguna de ellas. */
+export function puedeModulo(a: AccesoUsuario | null | undefined, m: Pick<Modulo, 'key' | 'permisos'>): boolean {
+  return m.permisos ? porAccion(a, m) : puedePantalla(a, m.key)
 }
 
 /** Claves de módulo (MODULOS) de las pantallas que puede abrir (incluye las que se abren con una acción). */
 export function pantallasDe(a: AccesoUsuario): string[] {
   return [
     ...a.permisos.filter(p => p.startsWith('pantalla:')).map(p => p.slice('pantalla:'.length)),
-    ...MODULOS.filter(m => m.permiso && puede(a, m.permiso)).map(m => m.key),
+    ...MODULOS.filter(m => m.permisos && porAccion(a, m)).map(m => m.key),
   ]
 }
 

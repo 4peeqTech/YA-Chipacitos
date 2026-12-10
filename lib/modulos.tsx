@@ -23,10 +23,11 @@ export interface Modulo {
    */
   oculto?: boolean
   /**
-   * Se abre con esta acción del catálogo en vez de con una pantalla propia
-   * (Tesorería: tesoreria.ver). No es una pantalla del editor de permisos.
+   * Se abre con cualquiera de estas acciones del catálogo en vez de con una
+   * pantalla propia (Tesorería: ver o gestionar, como _tesoreria_ver en la base).
+   * No es una pantalla del editor de permisos.
    */
-  permiso?: string
+  permisos?: string[]
 }
 
 // Registro único de pantallas de Administración. Lo usan el Sidebar
@@ -39,7 +40,7 @@ export const MODULOS: Modulo[] = [
   { key: 'gastos_pendientes', label: 'Pendientes de pago', icon: <Clock size={16} />, href: '/admin/gastos/pendientes', section: 'Gastos' },
   { key: 'gastos_recurrentes', label: 'Que se repiten',    icon: <IconRepeat size={16} />, href: '/admin/gastos/recurrentes', section: 'Gastos', soloAdmin: true },
   { key: 'gastos_clasificar', label: 'Clasificar Fudo',    icon: <IconTags size={16} />, href: '/admin/gastos/clasificar', section: 'Gastos', soloAdmin: true },
-  { key: 'tesoreria_cuentas', label: 'Cuentas',            icon: <IconBuildingBank size={16} />, href: '/admin/tesoreria/cuentas', section: 'Tesorería', permiso: 'tesoreria.ver' },
+  { key: 'tesoreria_cuentas', label: 'Cuentas',            icon: <IconBuildingBank size={16} />, href: '/admin/tesoreria/cuentas', section: 'Tesorería', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },
   { key: 'plan_cuentas',      label: 'Plan de cuentas',    icon: <ClipboardList size={16} />, href: '/admin/plan-cuentas',      section: 'Gastos' },
   { key: 'resumen',           label: 'Resumen por local',  icon: <BarChart3 size={16} />, href: '/admin/resumen',           section: 'Gastos' },
 
