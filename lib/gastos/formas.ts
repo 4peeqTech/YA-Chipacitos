@@ -1,5 +1,5 @@
 // Formas de pago y cuentas (G4). Las reglas espejan la base:
-// - qué forma mueve cuenta: v_cuentas_movimientos;
+// - qué pago mueve su cuenta: v_cuentas_movimientos (_forma_mueve_cuenta);
 // - qué movimiento entre cuentas vale: movimientos_registrar.
 // Si cambia una, cambia la otra (y su test en formas.test.mjs).
 
@@ -52,9 +52,19 @@ export const TIPOS_MOVIMIENTO: Record<Exclude<TipoMovimiento, 'pago_tarjeta'>, {
   extraccion: { etiqueta: 'Extracción', ayuda: 'De un banco o Mercado Pago a una caja.' },
 }
 
-/** Una forma que no está en la tabla (las viejas de FUDO) cuenta como que mueve la caja. */
+/** Una forma que no está en la tabla no tiene tipo: no mueve nada (el pago queda «sin cuenta»). */
 export function mueveCuenta(tipo: TipoForma | null | undefined): boolean {
-  return tipo ? TIPOS_FORMA[tipo].mueve : true
+  return tipo ? TIPOS_FORMA[tipo].mueve : false
+}
+
+/**
+ * Si un pago mueve la cuenta que tiene: la forma mueve y el tipo de la cuenta es
+ * uno de los que pide (_forma_mueve_cuenta en la base). Si no coincide (Fudo pone
+ * la caja del local también a débito y transferencia), el pago queda «sin cuenta».
+ */
+export function pagoMueveCuenta(forma: TipoForma | null | undefined, cuenta: string): boolean {
+  if (!forma || !mueveCuenta(forma)) return false
+  return !!cuentaQuePide(forma)?.includes(cuenta as TipoCuenta)
 }
 
 export function cuentaQuePide(tipo: TipoForma): TipoCuenta[] | null {

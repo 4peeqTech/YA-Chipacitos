@@ -30,6 +30,20 @@ export interface LineaCuenta {
   anulado_motivo: string | null
 }
 
+/** Pago que no mueve ninguna cuenta porque la forma no coincide con el tipo de la cuenta (cuentas_pagos_sin_cuenta). */
+export interface PagoSinCuenta {
+  pago_id: string
+  gasto_id: string
+  fecha: string
+  monto: number
+  forma_pago: string | null
+  cuenta: string
+  cuenta_id: string
+  local: string
+  proveedor: string
+  motivo: string
+}
+
 export const TIPOS_LINEA: Record<LineaCuenta['tipo'], string> = {
   saldo_inicial: 'Saldo inicial',
   movimiento: 'Movimiento',

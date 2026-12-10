@@ -1,7 +1,7 @@
 import { createClientTipado } from '@/lib/supabase/server'
 import { hoyISOArgentina } from '@/lib/fechas'
 import CuentasClient from './CuentasClient'
-import type { CuentaResumen, LineaCuenta } from './tipos'
+import type { CuentaResumen, LineaCuenta, PagoSinCuenta } from './tipos'
 
 export const metadata = {
   title: 'Cuentas | YA! Chipacitos',
@@ -27,9 +27,10 @@ export default async function CuentasPage({
   const mesParam = typeof params.mes === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(params.mes) ? params.mes : mesHoy
   const mes = mesParam > mesHoy ? mesHoy : mesParam
 
-  const [resumen, { data: unidades }] = await Promise.all([
+  const [resumen, { data: unidades }, sinCuenta] = await Promise.all([
     supabase.rpc('cuentas_resumen'),
     supabase.from('locales_config').select('sucursal, orden').order('orden'),
+    supabase.rpc('cuentas_pagos_sin_cuenta'),
   ])
 
   let lineas: LineaCuenta[] | null = null
@@ -53,6 +54,7 @@ export default async function CuentasPage({
       hoy={hoy}
       lineas={lineas}
       errorLineas={errorLineas}
+      sinCuenta={(sinCuenta.data ?? []) as PagoSinCuenta[]}
     />
   )
 }

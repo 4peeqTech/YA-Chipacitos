@@ -21,7 +21,7 @@ import { TIPOS_CUENTA, type TipoCuenta } from '@/lib/gastos/formas'
 import { anularDocumento } from '../acciones'
 import ModalMover from './ModalMover'
 import ModalAjuste from './ModalAjuste'
-import { TIPOS_LINEA, type CuentaResumen, type LineaCuenta } from './tipos'
+import { TIPOS_LINEA, type CuentaResumen, type LineaCuenta, type PagoSinCuenta } from './tipos'
 
 const ICONO_TIPO: Record<string, typeof IconCash> = {
   efectivo: IconCash, banco: IconBuildingBank, mercado_pago: IconWallet, tarjeta: IconCreditCard, otra: IconWallet,
@@ -46,7 +46,7 @@ function extraDe(c: CuentaResumen): string {
 }
 
 export default function CuentasClient({
-  cuentas, errorCarga, ordenUnidades, cuentaId, mes, mesHoy, hoy, lineas, errorLineas,
+  cuentas, errorCarga, ordenUnidades, cuentaId, mes, mesHoy, hoy, lineas, errorLineas, sinCuenta,
 }: {
   cuentas: CuentaResumen[]
   errorCarga: string | null
@@ -57,6 +57,7 @@ export default function CuentasClient({
   hoy: string
   lineas: LineaCuenta[] | null
   errorLineas: string | null
+  sinCuenta: PagoSinCuenta[]
 }) {
   const acceso = useAcceso()
   const gestiona = !!acceso && (acceso.esAdmin || puede(acceso, 'tesoreria.gestionar'))
@@ -90,9 +91,10 @@ export default function CuentasClient({
   return (
     <div className="space-y-6">
       {cuentaId ? (
-        <Detalle cuenta={cuenta} acciones={acciones} mes={mes} mesHoy={mesHoy} lineas={lineas} errorLineas={errorLineas} gestiona={gestiona} />
+        <Detalle cuenta={cuenta} acciones={acciones} mes={mes} mesHoy={mesHoy} lineas={lineas} errorLineas={errorLineas} gestiona={gestiona}
+          sinCuenta={sinCuenta.filter(p => p.cuenta_id === cuentaId)} />
       ) : (
-        <Lista cuentas={cuentas} errorCarga={errorCarga} ordenUnidades={ordenUnidades} acciones={acciones} />
+        <Lista cuentas={cuentas} errorCarga={errorCarga} ordenUnidades={ordenUnidades} acciones={acciones} sinCuenta={sinCuenta} />
       )}
       {gestiona && (
         <>
@@ -106,11 +108,12 @@ export default function CuentasClient({
 
 // ---------------------------------------------------------------------------- lista
 
-function Lista({ cuentas, errorCarga, ordenUnidades, acciones }: {
+function Lista({ cuentas, errorCarga, ordenUnidades, acciones, sinCuenta }: {
   cuentas: CuentaResumen[]
   errorCarga: string | null
   ordenUnidades: string[]
   acciones: React.ReactNode
+  sinCuenta: PagoSinCuenta[]
 }) {
   const activas = cuentas.filter(c => c.activo)
   const conSaldo = activas.filter(c => c.saldo != null)
@@ -157,6 +160,8 @@ function Lista({ cuentas, errorCarga, ordenUnidades, acciones }: {
           </Link>
         </div>
       )}
+
+      <AvisoSinCuenta pagos={sinCuenta} />
 
       {activas.length === 0 && !errorCarga ? (
         <EmptyState icono={IconBuildingBank} titulo="Todavía no hay cuentas" descripcion="Cargalas en Parámetros › Cuentas, con su saldo inicial." />
@@ -214,6 +219,57 @@ function FilaCuenta({ c }: { c: CuentaResumen }) {
   )
 }
 
+/**
+ * Pagos que no descuentan de ninguna cuenta porque la forma no coincide con el
+ * tipo de la cuenta (Fudo pone la caja del local también a débito y
+ * transferencia). No suman en ningún saldo hasta que se corrijan.
+ */
+function AvisoSinCuenta({ pagos }: { pagos: PagoSinCuenta[] }) {
+  const [abierto, setAbierto] = useState(false)
+  if (pagos.length === 0) return null
+  const total = pagos.reduce((s, p) => s + p.monto, 0)
+  return (
+    <div className="space-y-3 rounded-xl border border-warning bg-warning-bg px-4 py-3 text-sm text-warning">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <IconAlertTriangle size={16} className="shrink-0" aria-hidden />
+        <span className="min-w-48 flex-1 font-medium">
+          {pagos.length === 1 ? '1 pago no descuenta' : `${pagos.length} pagos no descuentan`} de ninguna cuenta ({formatearMonedaExacta(total)}):
+          la forma de pago no coincide con la cuenta.
+        </span>
+        <button
+          type="button"
+          onClick={() => setAbierto(a => !a)}
+          aria-expanded={abierto}
+          className="presionable inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4"
+        >
+          {abierto ? 'Ocultar' : 'Ver cuáles'}
+        </button>
+      </div>
+      {abierto && (
+        <>
+          <p className="text-text">
+            Por ejemplo, un pago con débito que Fudo cargó en la caja del local. Si salió de otra cuenta, anulá el pago en el gasto y
+            registralo con la cuenta correcta; si no, corregí el saldo con un ajuste.
+          </p>
+          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface text-text">
+            {pagos.map(p => (
+              <li key={p.pago_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+                <div className="min-w-0 flex-1 basis-56">
+                  <p className="font-medium">{p.proveedor} · {formatearMonedaExacta(p.monto)}</p>
+                  <p className="text-xs text-muted">{formatearFecha(p.fecha)} · {p.local} · {p.motivo}</p>
+                </div>
+                <Link href={`/admin/gastos?gasto=${p.gasto_id}`} className="presionable inline-flex min-h-11 items-center text-xs font-semibold underline underline-offset-4">
+                  Abrir el gasto
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  )
+}
+
 function EtiquetaSinSaldo({ className }: { className: string }) {
   return (
     <span className={`rounded-full border border-warning bg-warning-bg px-2.5 py-1 text-xs font-semibold text-warning ${className}`}>
@@ -224,7 +280,7 @@ function EtiquetaSinSaldo({ className }: { className: string }) {
 
 // ---------------------------------------------------------------------------- detalle
 
-function Detalle({ cuenta, acciones, mes, mesHoy, lineas, errorLineas, gestiona }: {
+function Detalle({ cuenta, acciones, mes, mesHoy, lineas, errorLineas, gestiona, sinCuenta }: {
   cuenta: CuentaResumen | null
   acciones: React.ReactNode
   mes: string
@@ -232,6 +288,7 @@ function Detalle({ cuenta, acciones, mes, mesHoy, lineas, errorLineas, gestiona 
   lineas: LineaCuenta[] | null
   errorLineas: string | null
   gestiona: boolean
+  sinCuenta: PagoSinCuenta[]
 }) {
   const [filtro, setFiltro] = useState<'todos' | LineaCuenta['tipo']>('todos')
   const [anulando, setAnulando] = useState<LineaCuenta | null>(null)
@@ -286,6 +343,8 @@ function Detalle({ cuenta, acciones, mes, mesHoy, lineas, errorLineas, gestiona 
           />
         </div>
       )}
+
+      <AvisoSinCuenta pagos={sinCuenta} />
 
       {cuenta.saldo_inicial != null && (
         <section aria-label="Movimientos" className="space-y-3">
