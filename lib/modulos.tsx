@@ -5,7 +5,7 @@ import {
   Package, Link2, Users, Shield, ClipboardList, CreditCard, Factory,
   Truck, ShoppingBasket, ListTodo, Boxes, ReceiptText, BellRing, Building2, Handshake,
 } from 'lucide-react'
-import { IconBooks, IconClipboardCheck, IconPlugConnected, IconRepeat, IconTags, IconTruckDelivery } from '@tabler/icons-react'
+import { IconBooks, IconBuildingBank, IconClipboardCheck, IconPlugConnected, IconRepeat, IconTags, IconTruckDelivery } from '@tabler/icons-react'
 
 export interface Modulo {
   key: string
@@ -22,6 +22,11 @@ export interface Modulo {
    * su entrada heredaría el del módulo padre.
    */
   oculto?: boolean
+  /**
+   * Se abre con esta acción del catálogo en vez de con una pantalla propia
+   * (Tesorería: tesoreria.ver). No es una pantalla del editor de permisos.
+   */
+  permiso?: string
 }
 
 // Registro único de pantallas de Administración. Lo usan el Sidebar
@@ -34,6 +39,7 @@ export const MODULOS: Modulo[] = [
   { key: 'gastos_pendientes', label: 'Pendientes de pago', icon: <Clock size={16} />, href: '/admin/gastos/pendientes', section: 'Gastos' },
   { key: 'gastos_recurrentes', label: 'Que se repiten',    icon: <IconRepeat size={16} />, href: '/admin/gastos/recurrentes', section: 'Gastos', soloAdmin: true },
   { key: 'gastos_clasificar', label: 'Clasificar Fudo',    icon: <IconTags size={16} />, href: '/admin/gastos/clasificar', section: 'Gastos', soloAdmin: true },
+  { key: 'tesoreria_cuentas', label: 'Cuentas',            icon: <IconBuildingBank size={16} />, href: '/admin/tesoreria/cuentas', section: 'Tesorería', permiso: 'tesoreria.ver' },
   { key: 'plan_cuentas',      label: 'Plan de cuentas',    icon: <ClipboardList size={16} />, href: '/admin/plan-cuentas',      section: 'Gastos' },
   { key: 'resumen',           label: 'Resumen por local',  icon: <BarChart3 size={16} />, href: '/admin/resumen',           section: 'Gastos' },
 
@@ -52,7 +58,7 @@ export const MODULOS: Modulo[] = [
   { key: 'mapeos',       label: 'Mapeo productos', icon: <Link2 size={16} />, href: '/admin/mapeos',       section: 'Parámetros' },
   { key: 'usuarios',     label: 'Usuarios',        icon: <Users size={16} />, href: '/admin/usuarios',     section: 'Parámetros' },
   { key: 'roles',        label: 'Roles',           icon: <Shield size={16} />, href: '/admin/roles',        section: 'Parámetros' },
-  { key: 'cajas',        label: 'Cajas',           icon: <Landmark size={16} />, href: '/admin/cajas',        section: 'Parámetros' },
+  { key: 'cajas',        label: 'Cuentas',         icon: <Landmark size={16} />, href: '/admin/cajas',        section: 'Parámetros' },
   { key: 'formas_pago',  label: 'Formas de pago',  icon: <CreditCard size={16} />, href: '/admin/formas-pago',  section: 'Parámetros' },
   { key: 'unidades',     label: 'Unidades y razones sociales', icon: <Building2 size={16} />, href: '/admin/unidades', section: 'Parámetros', soloAdmin: true },
   { key: 'clientes',     label: 'Clientes',        icon: <Handshake size={16} />, href: '/admin/clientes',     section: 'Parámetros' },

@@ -3,7 +3,7 @@
 // componentes de cliente. El acceso lo calcula la base (mi_acceso()), con la
 // misma regla que aplican sus reglas.
 
-import { MODULOS, getModuloPorPath } from '@/lib/modulos'
+import { MODULOS, getModuloPorPath, type Modulo } from '@/lib/modulos'
 import { pantallaDeGastosOculta, rutaDeGastosOculta } from '@/lib/gastosOculto'
 import { AREAS, clavePantalla, esArea, type Area } from './catalogo'
 
@@ -47,9 +47,17 @@ export function puedePantalla(a: AccesoUsuario | null | undefined, moduloKey: st
   return puede(a, clavePantalla(moduloKey))
 }
 
-/** Claves de módulo (MODULOS) de las pantallas que puede abrir. */
+/** Si puede abrir un módulo: su pantalla o, si el módulo se abre con una acción (Tesorería), esa acción. */
+export function puedeModulo(a: AccesoUsuario | null | undefined, m: Pick<Modulo, 'key' | 'permiso'>): boolean {
+  return m.permiso ? puede(a, m.permiso) : puedePantalla(a, m.key)
+}
+
+/** Claves de módulo (MODULOS) de las pantallas que puede abrir (incluye las que se abren con una acción). */
 export function pantallasDe(a: AccesoUsuario): string[] {
-  return a.permisos.filter(p => p.startsWith('pantalla:')).map(p => p.slice('pantalla:'.length))
+  return [
+    ...a.permisos.filter(p => p.startsWith('pantalla:')).map(p => p.slice('pantalla:'.length)),
+    ...MODULOS.filter(m => m.permiso && puede(a, m.permiso)).map(m => m.key),
+  ]
 }
 
 /** Mismo criterio que tiene_acceso_compras() en la base: alguna pantalla de Compras. */
@@ -76,7 +84,7 @@ const HOME_AREA: Record<Area, string> = {
 
 /** Primera pantalla visible del menú de Administración que la persona puede abrir. */
 export function primeraPantalla(a: AccesoUsuario): string | null {
-  return MODULOS.find(m => !m.oculto && puedePantalla(a, m.key))?.href ?? null
+  return MODULOS.find(m => !m.oculto && puedeModulo(a, m))?.href ?? null
 }
 
 function homeDeArea(a: AccesoUsuario, area: Area): string | null {
@@ -132,7 +140,7 @@ export function puedeEntrarRuta(a: AccesoUsuario, pathname: string, areaPreferid
   if (!a.areas.includes(area)) return { ok: false, destino: homeDe(a, areaPreferida) }
   if (area === 'administracion' && !a.esAdmin) {
     const modulo = getModuloPorPath(pathname)
-    if (!modulo || !puedePantalla(a, modulo.key)) {
+    if (!modulo || !puedeModulo(a, modulo)) {
       return { ok: false, destino: primeraPantalla(a) ?? '/ayuda', sinAcceso: modulo?.label ?? 'esa pantalla' }
     }
   }

@@ -44,7 +44,7 @@ export function clavePantalla(moduloKey: string): string {
   return `pantalla:${moduloKey}`
 }
 
-const PANTALLAS: PermisoCatalogo[] = MODULOS.map(m => ({
+const PANTALLAS: PermisoCatalogo[] = MODULOS.filter(m => !m.permiso).map(m => ({
   clave: clavePantalla(m.key),
   tipo: 'pantalla',
   area: m.key === 'tareas' ? null : 'administracion',
