@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { createClientTipado } from '@/lib/supabase/server'
 import { ok, fallo, type Resultado } from '@/lib/acciones'
 import type { AdjuntoFila, PagoFila } from '@/lib/gastos/modelo'
+import type { ChequeFila } from '@/lib/gastos/cheques'
 
 export interface VencimientoSaldo { nro: number; fecha: string; importe: number; pagado: number; saldo: number }
 
@@ -105,6 +106,10 @@ const RegistrarPago = z.object({
   nota: z.string().trim().max(300).nullable(),
   /** Sin montos, la base reparte sola (NC primero, después de lo que vence antes). */
   aplicaciones: z.array(z.object({ gastoId: z.uuid(), monto: z.number().nullable() })).min(1).max(200),
+  /** G6: con «Cheque» o «E-Cheq», los cheques nuevos (el importe es su suma). */
+  cheques: z.array(z.object({ numero: z.string().trim().min(1).max(40), fechaCobro: z.iso.date(), importe: z.number().positive() })).max(50).optional(),
+  /** G6: con «Cheque de terceros», los de la cartera (el importe es su suma). */
+  chequeIds: z.array(z.uuid()).max(50).optional(),
 })
 
 /** G5: un pago de uno o varios gastos del mismo proveedor (pagos_registrar valida todo). */
@@ -118,6 +123,8 @@ export async function registrarPago(entrada: z.input<typeof RegistrarPago>): Pro
       p_pago: {
         fecha: d.fecha, forma: d.forma, cuenta_id: d.cuentaId ?? '', importe: d.importe, usar_a_favor: d.usarAFavor,
         comprobante_url: d.comprobanteUrl ?? '', nota: d.nota ?? '',
+        ...(d.cheques ? { cheques: d.cheques.map(c => ({ numero: c.numero, fecha_cobro: c.fechaCobro, importe: c.importe })) } : {}),
+        ...(d.chequeIds ? { cheque_ids: d.chequeIds } : {}),
       },
       p_aplicaciones: d.aplicaciones.map(a => (a.monto == null ? { gasto_id: a.gastoId } : { gasto_id: a.gastoId, monto: a.monto })),
     })
@@ -154,6 +161,19 @@ export async function saldoFavorProveedor(proveedorId: string): Promise<Resultad
     return ok(Number(data ?? 0))
   } catch (e) {
     return fallo(e, 'No pudimos ver el saldo a favor del proveedor.')
+  }
+}
+
+/** G6: los cheques de terceros en la cartera, para pagar con ellos. Solo lectura (RLS: pagar o tesorería). */
+export async function chequesEnCartera(): Promise<Resultado<ChequeFila[]>> {
+  try {
+    const supabase = await createClientTipado()
+    const { data, error } = await supabase.from('v_cheques').select('*')
+      .eq('estado', 'en_cartera').in('tipo', ['terceros', 'echeq_terceros']).order('fecha_cobro').limit(500)
+    if (error) return fallo(error, 'No pudimos traer los cheques de la cartera.')
+    return ok(data ?? [])
+  } catch (e) {
+    return fallo(e, 'No pudimos traer los cheques de la cartera.')
   }
 }
 

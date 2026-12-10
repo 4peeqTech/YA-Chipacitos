@@ -75,7 +75,10 @@ begin
   perform pg_temp.yo();  -- los pagos se crean directo, sin las validaciones de pagos_registrar (G5)
   perform _pago_crear('2026-12-03', v_prov, 'Transferencia', v_banco, 20000, null, 'app', null, v_g, 20000);
   perform _pago_crear('2026-11-30', v_prov, 'Transferencia', v_banco, 5000, null, 'app', null, v_g, 5000);
+  -- Un pago con cheque de antes de G6 (sin cheques cargados): desde G6 solo pagos_registrar crea pagos con cheque.
+  perform set_config('app.pago_cheques', 'on', true);
   perform _pago_crear('2026-12-04', v_prov, 'Cheque', v_banco, 7000, null, 'app', null, v_g, 7000);
+  perform set_config('app.pago_cheques', '', true);
   perform _pago_crear('2026-12-04', v_prov, 'Cta. Cte.', v_banco, 8000, null, 'app', null, v_g, 8000);
   v_aj := _pago_crear('2026-12-04', v_prov, 'Transferencia', v_banco, 9000, null, 'app', null, v_g, 9000);
   update pagos set anulado_en = now(), anulado_motivo = 'QA G4' where id = v_aj;

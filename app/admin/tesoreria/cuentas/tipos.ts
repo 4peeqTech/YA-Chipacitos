@@ -19,8 +19,8 @@ export interface CuentaResumen {
 export interface LineaCuenta {
   orden: number
   fecha: string
-  tipo: 'saldo_inicial' | 'movimiento' | 'pago' | 'ajuste'
-  documento: 'cajas' | 'movimientos_cuentas' | 'pagos' | 'ajustes_saldo'
+  tipo: 'saldo_inicial' | 'movimiento' | 'pago' | 'ajuste' | 'cheque'
+  documento: 'cajas' | 'movimientos_cuentas' | 'pagos' | 'ajustes_saldo' | 'cheques'
   documento_id: string
   descripcion: string
   importe: number
@@ -49,6 +49,7 @@ export const TIPOS_LINEA: Record<LineaCuenta['tipo'], string> = {
   movimiento: 'Movimiento',
   pago: 'Pago',
   ajuste: 'Ajuste',
+  cheque: 'Cheque',
 }
 
 /** Lo que se puede usar para mover plata o ajustar: con saldo inicial, activa y que no sea tarjeta. */
