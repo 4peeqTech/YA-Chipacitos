@@ -203,6 +203,78 @@ begin
   insert into _r (caso, ok, detalle) values ('35 débito automático a confirmar en la agenda', x.debito_cuenta_id = v_banco, coalesce(x.debito_cuenta_id::text, 'null'));
 end $$;
 
+-- Correcciones del QA de G5.
+select pg_temp.como('37794588-426a-4699-85df-889b6b828e07');
+do $$
+declare
+  v_banco uuid; v_caja uuid; v_prov uuid; v_otro uuid; g1 uuid; g2 uuid; gn uuid; gs uuid; gr uuid; v_rec uuid; e text; x record; n int;
+begin
+  v_banco := cuentas_guardar(null, '{"nombre": "QA Esc G5b Banco", "tipo": "banco", "unidad": "YA! FABRICA", "saldo_inicial": 100000, "saldo_inicial_fecha": "2026-12-01"}'::jsonb);
+  v_caja  := cuentas_guardar(null, '{"nombre": "QA Esc G5b Caja", "tipo": "efectivo", "unidad": "YA! PARAGUAY", "saldo_inicial": 100000, "saldo_inicial_fecha": "2026-12-01"}'::jsonb);
+  v_prov  := proveedores_alta_rapida('QA G5b Prov', '20-99999998-1', '5.1.01.01');
+  v_otro  := proveedores_alta_rapida('QA G5b Otro', '20-99999988-4', '5.1.01.01');
+
+  -- Un gasto sin comprobante (como los de Fudo y los que se repiten) se paga.
+  perform pg_temp.yo();
+  insert into gastos (fecha, local, cuenta, proveedor_id, monto, forma_pago, estado, origen, observaciones)
+  values ('2026-12-02', 'YA! PARAGUAY', '5.1.01.01', v_prov, 3000, 'Efectivo', 'Pendiente de pago', 'fudo', 'QA G5b') returning id into gs;
+  perform pg_temp.como('37794588-426a-4699-85df-889b6b828e07');
+  select es_nc into x from gastos_agenda() where gasto_id = gs;
+  insert into _r (caso, ok, detalle) values ('39 la agenda no toma como NC a un gasto sin comprobante', x.es_nc = false, coalesce(x.es_nc::text, 'null'));
+  e := pg_temp.err(format($q$select pagos_registrar('{"fecha": "2026-12-08", "forma": "Efectivo", "cuenta_id": "%s", "importe": 3000}'::jsonb, '[{"gasto_id": "%s"}]'::jsonb)$q$, v_caja, gs));
+  insert into _r (caso, ok, detalle) values ('40 un gasto sin comprobante se paga', e is null and pg_temp.estado(gs) = 'Pagado', coalesce(e, pg_temp.estado(gs)));
+
+  -- Una NC aplicada no vuelve a ser factura; un gasto con pagos no cambia de proveedor.
+  g1 := pg_temp.gasto(v_prov, 'YA! FABRICA', 10000, '2026-12-03', null, '{"tipo": "B", "numero": "1-801"}'::jsonb);
+  gn := pg_temp.gasto(v_prov, 'YA! FABRICA', 2000, '2026-12-03', null, '{"tipo": "NC", "numero": "1-802"}'::jsonb);
+  perform pagos_registrar(jsonb_build_object('fecha', '2026-12-08', 'forma', 'Transferencia', 'cuenta_id', v_banco, 'importe', 8000),
+                          jsonb_build_array(jsonb_build_object('gasto_id', g1), jsonb_build_object('gasto_id', gn)));
+  e := pg_temp.err(format($q$update gastos set comprobante_tipo = 'B' where id = %L$q$, gn));
+  insert into _r (caso, ok, detalle) values ('41 una NC aplicada no vuelve a ser factura', e like 'Esta nota de crédito ya se usó en un pago%', e);
+  e := pg_temp.err(format($q$select gastos_guardar(p_id => %L, p_fecha => '2026-12-03', p_local => 'YA! FABRICA', p_cuenta => '5.1.01.01', p_proveedor_id => %L,
+       p_monto => 10000, p_forma_pago => 'Transferencia', p_observaciones => 'QA G5', p_motivo => 'otro proveedor')$q$, g1, v_otro));
+  insert into _r (caso, ok, detalle) values ('42 un gasto con pagos no cambia de proveedor', e like 'Este gasto ya tiene pagos: el proveedor no se cambia%', e);
+
+  -- El mismo gasto dos veces en un pago.
+  g2 := pg_temp.gasto(v_prov, 'YA! FABRICA', 1000, '2026-12-04');
+  e := pg_temp.err(format($q$select pagos_registrar('{"fecha": "2026-12-08", "forma": "Transferencia", "cuenta_id": "%s", "importe": 1600}'::jsonb,
+       '[{"gasto_id": "%s", "monto": 800}, {"gasto_id": "%s", "monto": 800}]'::jsonb)$q$, v_banco, g2, g2));
+  insert into _r (caso, ok, detalle) values ('43 el mismo gasto dos veces en un pago: rechazado', e like 'Un gasto aparece dos veces%', e);
+
+  -- «Saldo a favor» sin importe, con más saldo que deuda: usa solo lo que falta.
+  perform pg_temp.yo();
+  insert into pagos (fecha, proveedor_id, forma_pago, cuenta_id, importe, origen) values ('2026-12-08', v_prov, 'Transferencia', v_banco, 5000, 'app');
+  perform pg_temp.como('37794588-426a-4699-85df-889b6b828e07');
+  e := pg_temp.err(format($q$select pagos_registrar('{"fecha": "2026-12-09", "forma": "Saldo a favor", "importe": 0}'::jsonb, '[{"gasto_id": "%s"}]'::jsonb)$q$, g2));
+  insert into _r (caso, ok, detalle) values ('44 «Saldo a favor» usa solo lo que falta y deja el resto',
+    e is null and pg_temp.estado(g2) = 'Pagado' and proveedores_saldo_favor(v_prov) = 4000, coalesce(e, proveedores_saldo_favor(v_prov)::text));
+
+  -- NC mayor que las facturas elegidas.
+  gn := pg_temp.gasto(v_prov, 'YA! FABRICA', 3000, '2026-12-04', null, '{"tipo": "NC", "numero": "1-803"}'::jsonb);
+  g2 := pg_temp.gasto(v_prov, 'YA! FABRICA', 1000, '2026-12-04');
+  e := pg_temp.err(format($q$select pagos_registrar('{"fecha": "2026-12-08", "forma": "Transferencia", "cuenta_id": "%s", "importe": 100}'::jsonb,
+       '[{"gasto_id": "%s"}, {"gasto_id": "%s"}]'::jsonb)$q$, v_banco, gn, g2));
+  insert into _r (caso, ok, detalle) values ('45 NC mayor que las facturas: lo dice claro', e like 'Las notas de crédito elegidas superan%', e);
+
+  -- «Ya está pagado» al cargar: la cuenta tiene que existir y coincidir con la forma.
+  e := pg_temp.err(format($q$select gastos_guardar(p_fecha => '2026-12-09', p_local => 'YA! PARAGUAY', p_cuenta => '5.1.01.01', p_proveedor_id => %L,
+       p_monto => 500, p_forma_pago => 'Efectivo', p_comprobante => '{"tipo": "ticket"}'::jsonb, p_pago => '{"fecha_pago": "2026-12-09", "caja": "No existe"}'::jsonb)$q$, v_prov));
+  insert into _r (caso, ok, detalle) values ('46 «Ya está pagado» con una cuenta que no existe: rechazado', e like 'No encontramos la cuenta%', e);
+  e := pg_temp.err(format($q$select gastos_guardar(p_fecha => '2026-12-09', p_local => 'YA! PARAGUAY', p_cuenta => '5.1.01.01', p_proveedor_id => %L,
+       p_monto => 500, p_forma_pago => 'Transferencia', p_comprobante => '{"tipo": "ticket"}'::jsonb, p_pago => '{"fecha_pago": "2026-12-09", "caja": "QA Esc G5b Caja"}'::jsonb)$q$, v_prov));
+  insert into _r (caso, ok, detalle) values ('47 «Ya está pagado» con transferencia desde una caja: rechazado', e like 'Con Transferencia la plata sale de una cuenta de tipo%', e);
+
+  -- Débito automático: cuenta la forma del gasto que se repite (aunque el gasto del mes se haya generado antes).
+  perform pg_temp.yo();
+  insert into gastos_recurrentes (nombre, local, cuenta, proveedor_id, monto, forma_pago, dia_del_mes, desde, activo, cuenta_debito_id)
+  values ('QA G5b débito', 'YA! FABRICA', '5.1.01.01', v_prov, 9000, 'Debito automatico', 5, '2026-12-01', true, v_banco) returning id into v_rec;
+  insert into gastos (fecha, local, cuenta, proveedor_id, monto, forma_pago, estado, origen, recurrente_id, observaciones)
+  values ('2026-12-05', 'YA! FABRICA', '5.1.01.01', v_prov, 9000, 'Transferencia', 'Pendiente de pago', 'recurrente', v_rec, 'QA G5b') returning id into gr;
+  perform pg_temp.como('37794588-426a-4699-85df-889b6b828e07');
+  select debito_cuenta_id into x from gastos_agenda() where gasto_id = gr;
+  insert into _r (caso, ok, detalle) values ('48 débito: la agenda toma la forma del gasto que se repite', x.debito_cuenta_id = v_banco, coalesce(x.debito_cuenta_id::text, 'null'));
+end $$;
+
 -- Sin permiso (Local QA).
 select pg_temp.como('93b4b0a1-a7c2-4932-a17e-9be77de9dc60');
 do $$
@@ -212,6 +284,10 @@ begin
   insert into _r (caso, ok, detalle) values ('36 sin permiso: no registra pagos', e like 'No tenés permiso%', e);
   e := pg_temp.err($q$select * from gastos_agenda()$q$);
   insert into _r (caso, ok, detalle) values ('37 sin permiso: no ve la agenda', e like 'No tenés permiso%', e);
+  e := pg_temp.err($q$select * from gastos_vencimientos_saldo((select id from gastos limit 1))$q$);
+  insert into _r (caso, ok, detalle) values ('49 sin permiso: no ve vencimientos ajenos', e like 'No tenés permiso%', e);
+  e := pg_temp.err($q$select proveedores_saldo_favor((select id from proveedores limit 1))$q$);
+  insert into _r (caso, ok, detalle) values ('50 sin permiso: no ve el saldo a favor', e like 'No tenés permiso%', e);
 end $$;
 
 select n, case when ok then 'OK' else 'FALLA' end as r, caso, detalle from _r order by n;

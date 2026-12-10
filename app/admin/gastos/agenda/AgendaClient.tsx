@@ -15,7 +15,7 @@ import { useAcceso } from '@/components/ui/AccesoModulos'
 import { useToast } from '@/components/ui/ProveedorUI'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
 import { sumarDias } from '@/lib/fechas'
-import { mismoProveedor, totalAPagar, type AgendaFila, type CuentaPago, type FormaPago } from '@/lib/gastos/pagos'
+import { mismoProveedorPorGasto, totalAPagar, type AgendaFila, type CuentaPago, type FormaPago } from '@/lib/gastos/pagos'
 import { useActualizarFudo } from '../useActualizarFudo'
 import type { EstadoFudo } from '../GastosClient'
 import RegistrarPago, { type ItemAPagar } from '../RegistrarPago'
@@ -89,7 +89,7 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo 
 
   const elegidas = filas.filter(f => sel.has(clave(f)))
   const itemsSel = aItems(elegidas)
-  const provSel = mismoProveedor(elegidas.map(f => ({ proveedorId: f.proveedorId })))
+  const provSel = mismoProveedorPorGasto(elegidas)
   const soloNc = elegidas.length > 0 && elegidas.every(f => f.esNc)
   const unGastoSinProv = elegidas.some(f => f.proveedorId == null) && new Set(elegidas.map(f => f.gastoId)).size > 1
 
@@ -108,7 +108,9 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo 
   }
 
   function confirmarDebito(f: AgendaFila) {
-    setPagando({ items: aItems([f]), proveedor: f.proveedor, proveedorId: f.proveedorId, forma: f.formaPago, cuentaId: f.debitoCuentaId })
+    // La forma es la de débito automático (el gasto del mes pudo generarse con otra).
+    const debito = formas.find(x => x.tipo === 'debito_automatico')?.nombre ?? f.formaPago
+    setPagando({ items: aItems([f]), proveedor: f.proveedor, proveedorId: f.proveedorId, forma: debito, cuentaId: f.debitoCuentaId })
   }
 
   const sinConexion = fudo.activo ? fudo.locales.filter(l => l.ultimoError) : []

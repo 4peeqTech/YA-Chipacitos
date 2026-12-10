@@ -125,7 +125,8 @@ begin
     '{"fecha_pago": "2026-11-13", "caja": "Paraguay"}'::jsonb, null, '{"tipo": "NC", "numero": "1-10"}'::jsonb)$q$, v_prov));
   insert into _r (caso, ok, detalle) values ('22c una NC no se carga ya pagada', e like 'Una nota de crédito no se paga%', e);
   -- Una factura con pagos no se pasa a NC (el pago quedaría adentro de algo «a favor»)
-  v_fp := gastos_guardar(null, '2026-11-13', 'YA! PARAGUAY', '5.1.01.01', v_prov, 5000, 'Transferencia', null,
+  -- Desde G5 «Ya está pagado» pide forma y cuenta coherentes: Paraguay es una caja de efectivo.
+  v_fp := gastos_guardar(null, '2026-11-13', 'YA! PARAGUAY', '5.1.01.01', v_prov, 5000, 'Efectivo', null,
     '{"fecha_pago": "2026-11-13", "caja": "Paraguay"}'::jsonb, null, '{"tipo": "B", "numero": "1-11"}'::jsonb);
   e := pg_temp.err(format($q$select gastos_guardar(%L, '2026-11-13', 'YA! PARAGUAY', '5.1.01.01', %L, 5000, 'Transferencia', null,
     null, null, '{"tipo": "NC", "numero": "1-11"}'::jsonb, null, null, null, null, 'QA pasa a NC')$q$, v_fp, v_prov));

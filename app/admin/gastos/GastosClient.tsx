@@ -136,7 +136,6 @@ export default function GastosClient({
   hoy,
   error,
   proveedores,
-  cajas,
   formasPago,
   pagoCatalogos,
   localesCarga,
@@ -160,7 +159,6 @@ export default function GastosClient({
   hoy: string
   error: boolean
   proveedores: ProveedorGasto[]
-  cajas: string[]
   formasPago: string[]
   /** G5: cuentas con tipo y formas con tipo, para Registrar pago. */
   pagoCatalogos: { cuentas: CuentaPago[]; formas: FormaPago[] }
@@ -479,7 +477,6 @@ export default function GastosClient({
             key={gastoAbierto?.id ?? 'nuevo'}
             gasto={gastoAbierto}
             proveedores={proveedores}
-            cajas={cajas}
             formasPago={formasPago}
             pagoCatalogos={pagoCatalogos}
             hoy={hoy}

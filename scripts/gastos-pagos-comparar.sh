@@ -16,6 +16,9 @@ trap 'rm -f "$TMP"' EXIT
 {
   echo "begin;"
   cat <<'SQL'
+create temp table _nc_con_pagos as
+select g.id from gastos g
+where g.comprobante_tipo = 'NC' and exists (select 1 from gastos_pagos p where p.gasto_id = g.id and p.anulado_en is null);
 create temp table _antes as
 select g.id, g.estado, g.monto,
        coalesce(sum(p.monto) filter (where p.anulado_en is null), 0) as pagado,
@@ -25,6 +28,8 @@ group by g.id;
 SQL
   cat "$MIG"
   cat <<'SQL'
+-- El estado se recalcula con las reglas nuevas (si no, se compara el estado guardado consigo mismo).
+select gastos_recalcular_estado(id) from gastos where estado <> 'Anulado';
 create temp table _despues as
 select g.id, g.estado, g.monto,
        coalesce(sum(a.monto) filter (where p.anulado_en is null), 0) as pagado,
@@ -37,6 +42,8 @@ select json_build_object(
   'pagos_migrados', (select count(*) from pagos),
   'pagado_antes', (select sum(pagado) from _antes),
   'pagado_despues', (select sum(pagado) from _despues),
+  -- Una NC con pagos positivos (de antes del 09-12) cambia de sentido con el modelo nuevo: revisarla a mano.
+  'nc_con_pagos', (select count(*) from _nc_con_pagos),
   'diferencias', (select count(*) from _antes a join _despues d using (id)
                   where a.pagado <> d.pagado or a.estado <> d.estado or a.pagos <> d.pagos),
   'ejemplos', (select json_agg(x) from (
