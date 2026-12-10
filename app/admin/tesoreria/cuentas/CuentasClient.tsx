@@ -1,10 +1,11 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
   IconAlertTriangle, IconArrowLeft, IconArrowsExchange, IconBuildingBank, IconBuildingStore, IconCash, IconChevronLeft,
-  IconChevronRight, IconCreditCard, IconScale, IconWallet,
+  IconChevronRight, IconCreditCard, IconRefresh, IconScale, IconWallet,
 } from '@tabler/icons-react'
 import PageHeader from '@/components/ui/PageHeader'
 import AyudaLink from '@/components/ui/AyudaLink'
@@ -16,12 +17,12 @@ import { controlClass } from '@/components/ui/Field'
 import { useAcceso } from '@/components/ui/AccesoModulos'
 import { useToast } from '@/components/ui/ProveedorUI'
 import { puede } from '@/lib/permisos/acceso'
-import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
+import { formatearFecha, formatearFechaHora, formatearMonedaExacta } from '@/lib/formato'
 import { TIPOS_CUENTA, type TipoCuenta } from '@/lib/gastos/formas'
 import { anularDocumento } from '../acciones'
 import ModalMover from './ModalMover'
 import ModalAjuste from './ModalAjuste'
-import { TIPOS_LINEA, type CuentaResumen, type LineaCuenta, type PagoSinCuenta } from './tipos'
+import { TIPOS_LINEA, type CobrosFudoEstado, type CuentaResumen, type LineaCuenta, type PagoSinCuenta } from './tipos'
 
 const ICONO_TIPO: Record<string, typeof IconCash> = {
   efectivo: IconCash, banco: IconBuildingBank, mercado_pago: IconWallet, tarjeta: IconCreditCard, otra: IconWallet,
@@ -46,7 +47,7 @@ function extraDe(c: CuentaResumen): string {
 }
 
 export default function CuentasClient({
-  cuentas, errorCarga, ordenUnidades, cuentaId, mes, mesHoy, hoy, lineas, errorLineas, sinCuenta,
+  cuentas, errorCarga, ordenUnidades, cuentaId, mes, mesHoy, hoy, lineas, errorLineas, sinCuenta, cobrosFudo,
 }: {
   cuentas: CuentaResumen[]
   errorCarga: string | null
@@ -58,6 +59,7 @@ export default function CuentasClient({
   lineas: LineaCuenta[] | null
   errorLineas: string | null
   sinCuenta: PagoSinCuenta[]
+  cobrosFudo: CobrosFudoEstado
 }) {
   const acceso = useAcceso()
   const gestiona = !!acceso && (acceso.esAdmin || puede(acceso, 'tesoreria.gestionar'))
@@ -94,8 +96,11 @@ export default function CuentasClient({
         <Detalle cuenta={cuenta} acciones={acciones} mes={mes} mesHoy={mesHoy} lineas={lineas} errorLineas={errorLineas} gestiona={gestiona}
           sinCuenta={sinCuenta.filter(p => p.cuenta_id === cuentaId)} />
       ) : (
-        <Lista cuentas={cuentas} errorCarga={errorCarga} ordenUnidades={ordenUnidades} acciones={acciones} sinCuenta={sinCuenta} />
+        <Lista cuentas={cuentas} errorCarga={errorCarga} ordenUnidades={ordenUnidades} acciones={acciones} sinCuenta={sinCuenta}
+          fudo={<CobrosFudo estado={cobrosFudo} />} />
       )}
+      {/* En el detalle de una cuenta también se traen los cobros (va abajo). */}
+      {cuentaId && <CobrosFudo estado={cobrosFudo} />}
       {gestiona && (
         <>
           <ModalMover open={modal === 'mover'} onClose={() => setModal(null)} cuentas={cuentas} hoy={hoy} origenSugerido={cuenta?.id ?? null} />
@@ -108,12 +113,13 @@ export default function CuentasClient({
 
 // ---------------------------------------------------------------------------- lista
 
-function Lista({ cuentas, errorCarga, ordenUnidades, acciones, sinCuenta }: {
+function Lista({ cuentas, errorCarga, ordenUnidades, acciones, sinCuenta, fudo }: {
   cuentas: CuentaResumen[]
   errorCarga: string | null
   ordenUnidades: string[]
   acciones: React.ReactNode
   sinCuenta: PagoSinCuenta[]
+  fudo: React.ReactNode
 }) {
   const activas = cuentas.filter(c => c.activo)
   const conSaldo = activas.filter(c => c.saldo != null)
@@ -162,6 +168,7 @@ function Lista({ cuentas, errorCarga, ordenUnidades, acciones, sinCuenta }: {
       )}
 
       <AvisoSinCuenta pagos={sinCuenta} />
+      {fudo}
 
       {activas.length === 0 && !errorCarga ? (
         <EmptyState icono={IconBuildingBank} titulo="Todavía no hay cuentas" descripcion="Cargalas en Parámetros › Cuentas, con su saldo inicial." />
@@ -474,5 +481,78 @@ function ModalAnular({ linea, onClose }: { linea: LineaCuenta | null; onClose: (
         </div>
       )}
     </Modal>
+  )
+}
+
+// ---------------------------------------------------------------------------- cobros de Fudo (G7)
+
+/**
+ * Trae los cobros de los locales con Fudo: al abrir (solo los que no se
+ * trajeron en 10 minutos) y con «Actualizar». Si entró algo, recarga los
+ * saldos. Avisa de los medios sin cuenta (lo cobrado con ellos no suma).
+ */
+function CobrosFudo({ estado }: { estado: CobrosFudoEstado }) {
+  const router = useRouter()
+  const toast = useToast()
+  const [trayendo, setTrayendo] = useState(false)
+  const [activo, setActivo] = useState(true)
+  const abierto = useRef(false)
+
+  async function traer(alAbrir: boolean) {
+    setTrayendo(true)
+    try {
+      const r = await fetch('/api/tesoreria/fudo-cobros', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ alAbrir }) })
+      const d = await r.json().catch(() => ({})) as { activo?: boolean; locales?: { local: string; ok: boolean; omitido?: boolean; error?: string }[]; error?: string }
+      if (!r.ok) { if (!alAbrir) toast.error(d.error ?? 'No pudimos traer los cobros de Fudo.'); return }
+      if (d.activo === false) { setActivo(false); return }
+      const traidos = (d.locales ?? []).filter(l => l.ok && !l.omitido)
+      const fallas = (d.locales ?? []).filter(l => !l.ok)
+      if (traidos.length || fallas.length) router.refresh()
+      if (!alAbrir) {
+        if (fallas.length) toast.error(`No se trajeron los cobros de ${fallas.map(f => f.local).join(', ')}. Probá de nuevo en un rato.`)
+        else toast.success(traidos.length ? `Cobros de Fudo al día (${traidos.length === 1 ? '1 local' : `${traidos.length} locales`})` : 'Los cobros de Fudo ya estaban al día')
+      }
+    } catch {
+      if (!alAbrir) toast.error('No pudimos traer los cobros de Fudo. Probá de nuevo en un rato.')
+    } finally {
+      setTrayendo(false)
+    }
+  }
+
+  useEffect(() => {
+    if (abierto.current) return
+    abierto.current = true
+    void traer(true)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!activo && estado.sinMapear.length === 0) return null
+  const total = estado.sinMapear.reduce((s, m) => s + m.importe, 0)
+  return (
+    <div className="space-y-3">
+      {activo && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+          <span className="min-w-48 flex-1">
+            Cobros de los locales con Fudo: {trayendo ? 'trayendo…' : estado.ultimaOk ? `traídos ${formatearFechaHora(estado.ultimaOk)}` : 'todavía sin traer'}
+            {estado.conError.length > 0 && <span className="text-warning"> · falló {estado.conError.join(', ')}</span>}
+          </span>
+          <button type="button" onClick={() => void traer(false)} disabled={trayendo}
+            className="presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl border border-border px-3 text-sm font-semibold text-text hover:bg-surface2 disabled:opacity-50">
+            <IconRefresh size={16} className={trayendo ? 'animate-spin' : ''} aria-hidden /> Actualizar
+          </button>
+        </div>
+      )}
+      {estado.sinMapear.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-warning bg-warning-bg px-4 py-2 text-sm font-medium text-warning">
+          <IconAlertTriangle size={16} className="shrink-0" aria-hidden />
+          <span className="min-w-48 flex-1">
+            {estado.sinMapear.length === 1 ? '1 medio de Fudo no tiene cuenta' : `${estado.sinMapear.length} medios de Fudo no tienen cuenta`}
+            {total > 0 ? ` (${formatearMonedaExacta(total)} en 60 días)` : ''}: lo cobrado con {estado.sinMapear.length === 1 ? 'él' : 'ellos'} no suma.
+          </span>
+          <Link href="/admin/medios-fudo" className="presionable inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4">
+            Elegir la cuenta en Parámetros › Medios de Fudo
+          </Link>
+        </div>
+      )}
+    </div>
   )
 }

@@ -12,9 +12,9 @@
 // lo que tenía.
 
 /** Pantallas (claves de MODULOS) que se esconden. Resumen por local no es de Gastos v2: queda. */
-export const PANTALLAS_GASTOS: readonly string[] = ['gastos', 'gastos_pendientes', 'gastos_recurrentes', 'gastos_clasificar', 'plan_cuentas', 'tesoreria_cuentas', 'tesoreria_cheques']
+export const PANTALLAS_GASTOS: readonly string[] = ['gastos', 'gastos_pendientes', 'gastos_recurrentes', 'gastos_clasificar', 'plan_cuentas', 'tesoreria_cuentas', 'tesoreria_cheques', 'tesoreria_cobros', 'medios_fudo']
 
-const RUTAS_GASTOS = ['/admin/gastos', '/admin/plan-cuentas', '/admin/tesoreria', '/api/gastos', '/api/tesoreria']
+const RUTAS_GASTOS = ['/admin/gastos', '/admin/plan-cuentas', '/admin/tesoreria', '/admin/medios-fudo', '/api/gastos', '/api/tesoreria']
 
 export function gastosOculto(): boolean {
   return process.env.GASTOS_OCULTO === '1'

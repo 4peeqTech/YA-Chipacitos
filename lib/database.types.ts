@@ -244,6 +244,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "cheques_cobro_fk"
+            columns: ["cobro_id"]
+            isOneToOne: false
+            referencedRelation: "cobros"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "cheques_cuenta_id_fkey"
             columns: ["cuenta_id"]
             isOneToOne: false
@@ -303,6 +310,80 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      cobros: {
+        Row: {
+          anulado_en: string | null
+          anulado_motivo: string | null
+          anulado_por: string | null
+          cliente_id: string
+          concepto: string | null
+          created_at: string
+          cuenta_id: string | null
+          fecha: string
+          forma_pago: string
+          id: string
+          importe: number
+          registrado_por: string | null
+          unidad: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          anulado_en?: string | null
+          anulado_motivo?: string | null
+          anulado_por?: string | null
+          cliente_id: string
+          concepto?: string | null
+          created_at?: string
+          cuenta_id?: string | null
+          fecha: string
+          forma_pago: string
+          id?: string
+          importe: number
+          registrado_por?: string | null
+          unidad: string
+          updated_at?: string
+        }
+        Update: {
+          anulado_en?: string | null
+          anulado_motivo?: string | null
+          anulado_por?: string | null
+          cliente_id?: string
+          concepto?: string | null
+          created_at?: string
+          cuenta_id?: string | null
+          fecha?: string
+          forma_pago?: string
+          id?: string
+          importe?: number
+          registrado_por?: string | null
+          unidad?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cobros_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cobros_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cajas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cobros_unidad_fkey"
+            columns: ["unidad"]
+            isOneToOne: false
+            referencedRelation: "locales_config"
+            referencedColumns: ["sucursal"]
+          },
+        ]
       }
       compras_avisos_corridas: {
         Row: {
@@ -2327,6 +2408,52 @@ export type Database = {
         }
         Relationships: []
       }
+      cuentas_medios_fudo: {
+        Row: {
+          created_at: string
+          cuenta_id: string | null
+          id: string
+          local: string
+          medio: string
+          no_suma: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          cuenta_id?: string | null
+          id?: string
+          local: string
+          medio: string
+          no_suma?: boolean
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          cuenta_id?: string | null
+          id?: string
+          local?: string
+          medio?: string
+          no_suma?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cuentas_medios_fudo_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cajas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cuentas_medios_fudo_local_fkey"
+            columns: ["local"]
+            isOneToOne: false
+            referencedRelation: "locales_config"
+            referencedColumns: ["sucursal"]
+          },
+        ]
+      }
       fabrica_conteo_definicion_items: {
         Row: {
           activo: boolean
@@ -3388,6 +3515,93 @@ export type Database = {
           telefono?: string | null
         }
         Relationships: []
+      }
+      fudo_cobros_dia: {
+        Row: {
+          actualizado_en: string
+          caja_fudo: string
+          fecha: string
+          id: string
+          importe: number
+          local: string
+          medio: string
+        }
+        ComputedFields: never
+        Insert: {
+          actualizado_en?: string
+          caja_fudo?: string
+          fecha: string
+          id?: string
+          importe: number
+          local: string
+          medio: string
+        }
+        Update: {
+          actualizado_en?: string
+          caja_fudo?: string
+          fecha?: string
+          id?: string
+          importe?: number
+          local?: string
+          medio?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fudo_cobros_dia_local_fkey"
+            columns: ["local"]
+            isOneToOne: false
+            referencedRelation: "locales_config"
+            referencedColumns: ["sucursal"]
+          },
+        ]
+      }
+      fudo_cobros_sync: {
+        Row: {
+          creado_en: string
+          desde: string | null
+          error: string | null
+          filas: number | null
+          hasta: string | null
+          id: string
+          local: string
+          ok: boolean
+          origen: string
+          total: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          creado_en?: string
+          desde?: string | null
+          error?: string | null
+          filas?: number | null
+          hasta?: string | null
+          id?: string
+          local: string
+          ok: boolean
+          origen: string
+          total?: number | null
+        }
+        Update: {
+          creado_en?: string
+          desde?: string | null
+          error?: string | null
+          filas?: number | null
+          hasta?: string | null
+          id?: string
+          local?: string
+          ok?: boolean
+          origen?: string
+          total?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fudo_cobros_sync_local_fkey"
+            columns: ["local"]
+            isOneToOne: false
+            referencedRelation: "locales_config"
+            referencedColumns: ["sucursal"]
+          },
+        ]
       }
       fudo_conexiones: {
         Row: {
@@ -6530,6 +6744,8 @@ export type Database = {
         Row: {
           anulado_motivo: string | null
           banco: string | null
+          cliente_nombre: string | null
+          cobro_fecha: string | null
           cobro_id: string | null
           created_at: string | null
           cuenta_id: string | null
@@ -6562,6 +6778,13 @@ export type Database = {
         }
         ComputedFields: never
         Relationships: [
+          {
+            foreignKeyName: "cheques_cobro_fk"
+            columns: ["cobro_id"]
+            isOneToOne: false
+            referencedRelation: "cobros"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "cheques_cuenta_id_fkey"
             columns: ["cuenta_id"]
@@ -7952,7 +8175,6 @@ export type Database = {
         Returns: undefined
       }
       cerrar_conteo_fabrica: { Args: { p_conteo_id: string }; Returns: string }
-      cheques_cartera_cargar: { Args: { p_datos: Json }; Returns: string }
       cheques_marcar: {
         Args: {
           p_accion: string
@@ -7964,6 +8186,14 @@ export type Database = {
       }
       clientes_alta_rapida: {
         Args: { p_cuit?: string; p_nombre?: string }
+        Returns: string
+      }
+      cobros_anular: {
+        Args: { p_id: string; p_motivo: string }
+        Returns: undefined
+      }
+      cobros_registrar: {
+        Args: { p_cheques?: Json; p_cobro: Json }
         Returns: string
       }
       compras_ajustar_stock: {
@@ -8275,6 +8505,16 @@ export type Database = {
         Args: { p_solicitud_id: string }
         Returns: number
       }
+      cuentas_fudo_sin_mapear: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          importe: number
+          local: string
+          medio: string
+          ultimo: string
+        }[]
+      }
       cuentas_guardar: {
         Args: { p_datos?: Json; p_id?: string }
         Returns: string
@@ -8287,6 +8527,10 @@ export type Database = {
           p_saldo_real: number
         }
         Returns: string
+      }
+      cuentas_medios_fudo_guardar: {
+        Args: { p_cuenta_id: string; p_id: string; p_no_suma: boolean }
+        Returns: undefined
       }
       cuentas_movimientos: {
         Args: { p_cuenta: string; p_desde?: string; p_hasta?: string }
@@ -8312,6 +8556,26 @@ export type Database = {
           ultimo_ajuste: string
           unidad: string
         }[]
+      }
+      fudo_cobros_aplicar: {
+        Args: {
+          p_desde: string
+          p_filas: Json
+          p_hasta: string
+          p_local: string
+          p_origen: string
+        }
+        Returns: Json
+      }
+      fudo_cobros_registrar_error: {
+        Args: {
+          p_desde: string
+          p_error: string
+          p_hasta: string
+          p_local: string
+          p_origen: string
+        }
+        Returns: undefined
       }
       gastos_agenda: {
         Args: Record<PropertyKey, never>

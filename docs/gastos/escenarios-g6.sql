@@ -4,6 +4,7 @@
 --   npx supabase db query --remote=fafckqysyvtlslfnpzrh --yes -f docs/gastos/escenarios-g6.sql
 --
 -- Antes de aplicar la migración: "begin;" + 20261210140000_gastos_cheques.sql + este archivo sin su "begin;".
+-- Desde G7 (20261210160000) los cheques de terceros entran a la cartera con un cobro: este archivo corre sobre ese modelo.
 -- Usuarios: qa-admin 37794588-426a-4699-85df-889b6b828e07, qa-local 93b4b0a1-a7c2-4932-a17e-9be77de9dc60.
 begin;
 create temp table _r (n serial, caso text, ok boolean, detalle text);
@@ -36,11 +37,19 @@ create function pg_temp.estado(p uuid) returns text language sql as $$ select es
 create function pg_temp.pagado(p uuid) returns numeric language sql as $$ select pagado from v_gastos where id = p $$;
 create function pg_temp.est(p uuid) returns text language sql as $$ select estado from cheques where id = p $$;
 
--- Un cheque de terceros a la cartera.
-create function pg_temp.cartera(p_numero text, p_importe numeric) returns uuid language sql as $$
-  select cheques_cartera_cargar(jsonb_build_object('numero', p_numero, 'banco', 'Banco QA', 'librador', 'Cliente QA',
-    'cuit_librador', '20-99999996-5', 'importe', p_importe, 'fecha_cobro', '2026-12-20'));
-$$;
+-- Un cheque de terceros a la cartera: un cobro con ese cheque (G7).
+create function pg_temp.cartera(p_numero text, p_importe numeric) returns uuid language plpgsql as $$
+declare
+  v_cli uuid;
+  v_cobro uuid;
+begin
+  select id into v_cli from clientes where nombre = 'QA G6 Cliente' and activo;
+  if v_cli is null then v_cli := clientes_alta_rapida('QA G6 Cliente', null); end if;
+  v_cobro := cobros_registrar(jsonb_build_object('fecha', '2026-12-03', 'cliente_id', v_cli, 'unidad', 'YA! FABRICA', 'forma', 'Cheque de terceros'),
+    jsonb_build_array(jsonb_build_object('numero', p_numero, 'banco', 'Banco QA', 'librador', 'Cliente QA', 'cuit_librador', '20-99999996-5',
+      'importe', p_importe, 'fecha_cobro', '2026-12-20')));
+  return (select id from cheques where cobro_id = v_cobro);
+end $$;
 
 -- Pago con cheques de terceros.
 create function pg_temp.pagar_terceros(p_cheques uuid[], p_gastos uuid[], p_fecha date default '2026-12-04') returns uuid language sql as $$
@@ -285,16 +294,16 @@ begin
   t12 := pg_temp.cartera('QA-T12', 10000);
   e := pg_temp.err(format($q$select cheques_marcar(%L, 'anular', '{}'::jsonb, null)$q$, t12));
   insert into _r (caso, ok, detalle) values ('55 anular sin motivo: rechazado', e like 'Contá por qué se anula%', e);
-  j := cheques_marcar(t12, 'anular', '{}'::jsonb, 'Cargado dos veces');
-  insert into _r (caso, ok, detalle) values ('56 anular un cheque cargado por error en la cartera', pg_temp.est(t12) = 'anulado', pg_temp.est(t12));
+  perform cobros_anular((select cobro_id from cheques where id = t12), 'Cargado dos veces');
+  insert into _r (caso, ok, detalle) values ('56 un cheque cargado por error en la cartera se anula con su cobro', pg_temp.est(t12) = 'anulado', pg_temp.est(t12));
   e := pg_temp.err($q$select pg_temp.cartera('QA-T10', 70000)$q$);
   insert into _r (caso, ok, detalle) values ('57 cargar dos veces el mismo cheque: rechazado', e like 'El cheque N° QA-T10 del Banco QA ya está cargado%', e);
   e := pg_temp.err($q$select pg_temp.cartera('QA-T12', 10000)$q$);
   insert into _r (caso, ok, detalle) values ('58 el de un cheque anulado se puede volver a cargar', e is null, e);
   e := pg_temp.err(format($q$select cheques_marcar(%L, 'anular', '{}'::jsonb, 'x')$q$, (select id from cheques where pago_id = p2 limit 1)));
   insert into _r (caso, ok, detalle) values ('59 un cheque propio se anula anulando el pago', e like 'Un cheque propio se anula anulando el pago%', e);
-  e := pg_temp.err(format($q$select cheques_cartera_cargar('{"numero": "QA-T99", "banco": "Banco QA", "importe": 0, "fecha_cobro": "2026-12-20"}'::jsonb)$q$));
-  insert into _r (caso, ok, detalle) values ('60 un cheque sin importe no se carga', e like 'El importe del cheque tiene que ser mayor que cero%', e);
+  e := pg_temp.err($q$select pg_temp.cartera('QA-T99', 0)$q$);
+  insert into _r (caso, ok, detalle) values ('60 un cheque sin importe no se carga', e like 'El importe del cheque N° QA-T99 tiene que ser mayor que cero%', e);
 
   select count(*) into n from historial_cambios where tabla = 'cheques' and registro_id = t10::text;
   insert into _r (caso, ok, detalle) values ('61 cada cambio del cheque queda en el historial (alta, depósito, rechazo)', n = 3, n::text);
@@ -311,8 +320,8 @@ begin
   insert into _r (caso, ok, detalle) values ('63 sin permiso: no ve los cheques', (select count(*) from cheques) = 0, null);
   e := pg_temp.err($q$select cheques_marcar(gen_random_uuid(), 'debitar', '{}'::jsonb)$q$);
   insert into _r (caso, ok, detalle) values ('64 sin permiso: no los marca', e like 'No tenés permiso%', e);
-  e := pg_temp.err($q$select cheques_cartera_cargar('{}'::jsonb)$q$);
-  insert into _r (caso, ok, detalle) values ('65 sin permiso: no carga a la cartera', e like 'No tenés permiso%', e);
+  e := pg_temp.err($q$select cobros_registrar('{}'::jsonb, '[]'::jsonb)$q$);
+  insert into _r (caso, ok, detalle) values ('65 sin permiso: no carga a la cartera (no registra cobros)', e like 'No tenés permiso%', e);
 end $$;
 
 select n, case when ok then 'OK' else 'FALLA' end as r, caso, detalle from _r order by n;

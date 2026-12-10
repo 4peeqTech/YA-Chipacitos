@@ -1,7 +1,7 @@
 import { createClientTipado } from '@/lib/supabase/server'
 import { hoyISOArgentina } from '@/lib/fechas'
 import CuentasClient from './CuentasClient'
-import type { CuentaResumen, LineaCuenta, PagoSinCuenta } from './tipos'
+import type { CobrosFudoEstado, CuentaResumen, LineaCuenta, PagoSinCuenta } from './tipos'
 
 export const metadata = {
   title: 'Cuentas | YA! Chipacitos',
@@ -27,11 +27,25 @@ export default async function CuentasPage({
   const mesParam = typeof params.mes === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(params.mes) ? params.mes : mesHoy
   const mes = mesParam > mesHoy ? mesHoy : mesParam
 
-  const [resumen, { data: unidades }, sinCuenta] = await Promise.all([
+  const [resumen, { data: unidades }, sinCuenta, sinMapear, { data: log }] = await Promise.all([
     supabase.rpc('cuentas_resumen'),
     supabase.from('locales_config').select('sucursal, orden').order('orden'),
     supabase.rpc('cuentas_pagos_sin_cuenta'),
+    supabase.rpc('cuentas_fudo_sin_mapear'),
+    supabase.from('fudo_cobros_sync').select('local, creado_en, ok, error').order('creado_en', { ascending: false }).limit(200),
   ])
+  // G7: el último intento de cada local (bien o con error) y el último bueno.
+  const ultimo = new Map<string, { ok: boolean; error: string | null }>()
+  let ultimaOk: string | null = null
+  for (const l of log ?? []) {
+    if (!ultimo.has(l.local)) ultimo.set(l.local, { ok: l.ok, error: l.error })
+    if (l.ok && !ultimaOk) ultimaOk = l.creado_en
+  }
+  const cobrosFudo: CobrosFudoEstado = {
+    sinMapear: (sinMapear.data ?? []).map(s => ({ local: s.local, medio: s.medio, importe: Number(s.importe) })),
+    ultimaOk,
+    conError: [...ultimo.entries()].filter(([, u]) => !u.ok).map(([local]) => local),
+  }
 
   let lineas: LineaCuenta[] | null = null
   let errorLineas: string | null = null
@@ -55,6 +69,7 @@ export default async function CuentasPage({
       lineas={lineas}
       errorLineas={errorLineas}
       sinCuenta={(sinCuenta.data ?? []) as PagoSinCuenta[]}
+      cobrosFudo={cobrosFudo}
     />
   )
 }

@@ -105,7 +105,7 @@ export const admin: SeccionManual = {
       ancla: 'tesoreria-cuentas',
       titulo: 'Tesorería › Cuentas',
       bloques: [
-        { tipo: 'parrafo', texto: 'En **Tesorería › Cuentas** está cuánta plata hay en cada caja, banco, Mercado Pago y tarjeta, agrupadas por unidad. El saldo **no se carga a mano**: sale del **saldo inicial** de la cuenta más todo lo que pasa en el sistema desde esa fecha (pagos de gastos, movimientos entre cuentas y ajustes). Lo anterior al saldo inicial no suma. Arriba ves lo **Disponible** (todo menos las tarjetas), el **Efectivo en cajas** y lo que hay que pagar de **tarjeta**.' },
+        { tipo: 'parrafo', texto: 'En **Tesorería › Cuentas** está cuánta plata hay en cada caja, banco, Mercado Pago y tarjeta, agrupadas por unidad. El saldo **no se carga a mano**: sale del **saldo inicial** de la cuenta más todo lo que pasa en el sistema desde esa fecha (pagos de gastos, cobros, lo que cobran los locales en Fudo, movimientos entre cuentas y ajustes). Lo anterior al saldo inicial no suma. Arriba ves lo **Disponible** (todo menos las tarjetas), el **Efectivo en cajas** y lo que hay que pagar de **tarjeta**.' },
         {
           tipo: 'pasos',
           pasos: [
@@ -138,7 +138,7 @@ export const admin: SeccionManual = {
             { texto: 'El gasto queda **pagado al entregar** el cheque, pero el banco **no baja** hasta que lo marques. Cuando lo veas en el home banking, en **Propios a vencer** tocá **Se debitó** y poné la fecha: desde ese día descuenta del banco. Arriba están los que se cobran en los **próximos 7 días**; después, el resto por día, con el total de cada día y de cada banco.' },
             { texto: '**Pagar con cheques de terceros**: en **Registrar pago** elegí **Cheque de terceros** y tildá los de la cartera. Ves lo elegido contra lo que hay que pagar: si sobra, queda **a favor del proveedor** para el próximo pago; si falta, el resto queda pendiente. El cheque pasa a **Endosado**.' },
             { texto: '**Depositar** un cheque de la cartera: tocá **Depositar**, elegí el banco y la fecha. Desde ese día suma al banco.' },
-            { texto: 'Mientras no esté **Registrar cobro**, los cheques que te dan los clientes se cargan con **Cargar cheque a la cartera** (número, banco, librador, importe y fecha de cobro). Uno cargado por error se **anula** desde la cartera.' },
+            { texto: 'Los cheques que te dan los clientes entran a la cartera cuando registrás el cobro en **Tesorería › Cobros**. Uno cargado por error se saca anulando ese cobro.' },
           ],
         },
         {
@@ -148,6 +148,43 @@ export const admin: SeccionManual = {
             { situacion: 'Rechazaron un cheque de terceros que endosamos', camino: 'Tocá **Lo rechazaron**. Si el pago había dejado saldo a favor, se descuenta primero de ahí; el resto vuelve a deberse en los gastos, empezando por el que vence más tarde. Si ese saldo a favor ya se usó en otro pago, la app te pide anular primero ese pago.' },
             { situacion: 'Rechazaron un cheque que ya depositamos', camino: 'Tocá **Lo rechazaron**: se descuenta del banco en la fecha del rechazo. Lo de antes no cambia.' },
             { situacion: 'Quiero anular un pago con cheques', camino: 'Anulalo desde el gasto: los cheques propios quedan anulados y los de terceros vuelven a la cartera. Si un cheque propio ya se debitó, el pago no se anula; si el banco lo devolvió, hacé un **Ajuste de saldo**.' },
+          ],
+        },
+      ],
+    },
+    {
+      ancla: 'tesoreria-cobros',
+      titulo: 'Tesorería › Cobros',
+      bloques: [
+        { tipo: 'parrafo', texto: 'En **Tesorería › Cobros** se carga lo que entra y no sale de ningún sistema: los mayoristas, Supermax y otros. Lo que cobran los locales con Fudo **entra solo** (ver más abajo).' },
+        {
+          tipo: 'pasos',
+          pasos: [
+            { texto: 'Tocá **Registrar cobro** y elegí el **cliente**. Si es nuevo, **Dar de alta** con el nombre (el CUIT es opcional).' },
+            { texto: 'Elegí la **unidad que cobró**, la fecha y **cómo se cobró**. Con **Efectivo** o **Transferencia**, elegí la cuenta a la que entra y el importe: desde esa fecha suma a esa cuenta.' },
+            { texto: 'Con **Cheque de terceros** o **E-Cheq de terceros**, cargá cada cheque: número, banco, fecha de cobro e importe (el librador, si lo dejás vacío, es el cliente). El importe del cobro es la suma, y los cheques van a la **cartera** de Tesorería › Cheques para depositarlos o pagar con ellos.' },
+            { texto: 'La lista muestra los cobros del mes, con filtros por cliente y unidad. Cambiá de mes con las flechas.' },
+          ],
+        },
+        {
+          tipo: 'queHagoSi',
+          casos: [
+            { situacion: 'Cargué un cobro mal', camino: 'Tocá **Anular** en el cobro y contá por qué: deja de sumar y sus cheques salen de la cartera. Si uno de sus cheques ya se depositó o se usó para pagar, no se puede anular.' },
+          ],
+        },
+        { tipo: 'parrafo', texto: '**Cobros de los locales con Fudo.** Se traen solos al abrir **Tesorería › Cuentas** (si pasaron más de 10 minutos), con el botón **Actualizar** y todas las noches. Se suma lo cobrado por día y por medio de pago (lo mismo que la pestaña Caja de Ventas Fudo) y entra a la cuenta que tenga ese medio en **Parámetros › Medios de Fudo**.' },
+      ],
+    },
+    {
+      ancla: 'parametros-medios-fudo',
+      titulo: 'Parámetros › Medios de Fudo',
+      bloques: [
+        { tipo: 'parrafo', texto: 'Por cada local, cada medio de pago de Fudo y la cuenta a la que entra lo que se cobra con él. Los medios aparecen solos la primera vez que se traen los cobros, con una cuenta propuesta: **Efectivo** a la caja del local, **Mercado Pago**, QR o transferencia a la cuenta de Mercado Pago del local (si tiene una sola), y las **tarjetas** y apps de delivery en **No suma a ninguna cuenta**.' },
+        {
+          tipo: 'queHagoSi',
+          casos: [
+            { situacion: 'Tesorería › Cuentas dice que hay medios sin cuenta', camino: 'Entrá acá y elegí la cuenta de los que están resaltados. Si a propósito no van a ninguna (por ejemplo, una tarjeta que liquida aparte), elegí **No suma a ninguna cuenta** y el aviso se va.' },
+            { situacion: 'Un local tiene la plata en otra caja', camino: 'Cambiá la cuenta del medio: desde ahí todo lo cobrado con ese medio (también lo de antes) cuenta en la cuenta nueva.' },
           ],
         },
       ],

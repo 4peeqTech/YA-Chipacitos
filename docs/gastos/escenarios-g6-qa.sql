@@ -32,7 +32,15 @@ insert into persona_permisos (persona_id, permiso, efecto) values
   ('93b4b0a1-a7c2-4932-a17e-9be77de9dc60', 'gastos.pagar', 'quitar');
 
 select pg_temp.como('37794588-426a-4699-85df-889b6b828e07');
-insert into _ch select cheques_cartera_cargar('{"numero": "QA-H1", "banco": "Banco QA", "importe": 1000, "fecha_cobro": "2026-12-20"}'::jsonb);
+-- Desde G7 el cheque entra a la cartera con un cobro.
+do $$
+declare v uuid;
+begin
+  v := cobros_registrar(
+    jsonb_build_object('fecha', '2026-12-03', 'cliente_id', clientes_alta_rapida('QA G6 Historial', null), 'unidad', 'YA! FABRICA', 'forma', 'Cheque de terceros'),
+    '[{"numero": "QA-H1", "banco": "Banco QA", "importe": 1000, "fecha_cobro": "2026-12-20"}]'::jsonb);
+  insert into _ch select id from cheques where cobro_id = v;
+end $$;
 
 select pg_temp.como('93b4b0a1-a7c2-4932-a17e-9be77de9dc60');
 insert into _r (caso, ok, detalle) values
