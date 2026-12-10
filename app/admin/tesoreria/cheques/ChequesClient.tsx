@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState, type ReactNode } from 'react'
+import Link from 'next/link'
 import { IconAlertTriangle, IconCircleCheck, IconCircleX, IconFileDollar, IconPlus, IconBuildingBank, IconTrash } from '@tabler/icons-react'
 import PageHeader from '@/components/ui/PageHeader'
 import AyudaLink from '@/components/ui/AyudaLink'
@@ -16,7 +17,6 @@ import { puede } from '@/lib/permisos/acceso'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
 import { agruparPropios, esPropio, tipoTexto, totalCheques, type ChequeFila, type EstadoCheque } from '@/lib/gastos/cheques'
 import ModalCheque, { type AccionCheque } from './ModalCheque'
-import ModalCartera from './ModalCartera'
 
 export interface CuentaBanco {
   id: string
@@ -50,7 +50,6 @@ export default function ChequesClient({ cheques, errorCarga, bancos, hoy, pestan
   const gestiona = !!acceso && (acceso.esAdmin || puede(acceso, 'tesoreria.gestionar'))
   const [pestana, setPestana] = useState<Pestana>(pestanaInicial)
   const [accion, setAccion] = useState<AccionCheque | null>(null)
-  const [cargar, setCargar] = useState(false)
 
   const lista = cheques.filter((c): c is Cheque => !!c.id && !!c.fecha_cobro && c.importe != null && !!c.estado && !!c.numero)
     .map(c => ({ ...c, importe: Number(c.importe) }))
@@ -99,10 +98,10 @@ export default function ChequesClient({ cheques, errorCarga, bancos, hoy, pestan
           <>
             <AyudaLink seccion="admin" ancla="tesoreria-cheques" />
             {gestiona && pestana === 'terceros' && (
-              <button type="button" onClick={() => setCargar(true)}
+              <Link href="/admin/tesoreria/cobros?nuevo=1"
                 className="presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-semibold text-black hover:opacity-90">
-                <IconPlus size={16} aria-hidden /> Cargar cheque a la cartera
-              </button>
+                <IconPlus size={16} aria-hidden /> Registrar cobro
+              </Link>
             )}
           </>
         }
@@ -130,7 +129,6 @@ export default function ChequesClient({ cheques, errorCarga, bancos, hoy, pestan
       {gestiona && (
         <>
           <ModalCheque accion={accion} bancos={bancos} hoy={hoy} onClose={() => setAccion(null)} />
-          <ModalCartera open={cargar} hoy={hoy} onClose={() => setCargar(false)} />
         </>
       )}
     </div>
@@ -251,7 +249,7 @@ function Terceros({ terceros, hoy, gestiona, onAccion, valores }: {
         <EmptyState icono={IconFileDollar}
           titulo={filtro === 'en_cartera' ? 'No hay cheques en la cartera' : 'No hay cheques en este estado'}
           descripcion={filtro === 'en_cartera'
-            ? 'Los cheques que te dan los clientes entran acá. Mientras no esté Registrar cobro, cargalos con «Cargar cheque a la cartera».'
+            ? 'Los cheques que te dan los clientes entran acá cuando registrás el cobro en Tesorería › Cobros.'
             : 'Probá con otro filtro.'} />
       ) : (
         <Grupo titulo={FILTROS.find(f => f.value === filtro)?.label ?? ''} total={total}>
@@ -320,7 +318,8 @@ function detalleDe(c: Cheque): string {
     return [`A ${c.proveedor_nombre ?? 'un gasto sin proveedor'}`, `se cobra el ${fecha(c.fecha_cobro)}`, c.cuenta_nombre && `desde ${c.cuenta_nombre}`]
       .filter(Boolean).join(' · ')
   }
-  return [`De ${c.librador ?? 'librador sin cargar'}`, c.cuit_librador && `CUIT ${c.cuit_librador}`, `se cobra el ${fecha(c.fecha_cobro)}`]
+  return [`De ${c.librador ?? 'librador sin cargar'}`, c.cuit_librador && `CUIT ${c.cuit_librador}`, `se cobra el ${fecha(c.fecha_cobro)}`,
+    c.cliente_nombre && `cobro a ${c.cliente_nombre} del ${fecha(c.cobro_fecha)}`]
     .filter(Boolean).join(' · ')
 }
 
@@ -354,6 +353,7 @@ function FilaCheque({ c, hoy, gestiona, onAccion, valores }: {
     : !propio && c.estado === 'en_cartera' ? [
       { tipo: 'depositar', texto: 'Depositar', icono: <IconBuildingBank size={16} aria-hidden />, principal: true },
       { tipo: 'rechazar', texto: 'Lo rechazaron', icono: <IconCircleX size={16} className="text-brand-red" aria-hidden /> },
+      // Uno que entró con un cobro se anula anulando el cobro (Tesorería › Cobros).
       ...(c.cobro_id ? [] : [{ tipo: 'anular' as const, texto: 'Anular', icono: <IconTrash size={16} aria-hidden /> }]),
     ]
     : !propio && (c.estado === 'endosado' || c.estado === 'depositado') ? [

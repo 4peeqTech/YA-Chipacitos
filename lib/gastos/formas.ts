@@ -12,6 +12,7 @@ export type TipoForma =
   | 'cheque_propio'
   | 'echeq_propio'
   | 'cheque_terceros'
+  | 'echeq_terceros'
   | 'tarjeta'
   | 'saldo_a_favor'
   | 'cta_cte'
@@ -40,6 +41,8 @@ export const TIPOS_FORMA: Record<TipoForma, { etiqueta: string; cuenta: TipoCuen
   cheque_propio: { etiqueta: 'Cheque propio', cuenta: ['banco'], mueve: false },
   echeq_propio: { etiqueta: 'E-Cheq propio', cuenta: ['banco'], mueve: false },
   cheque_terceros: { etiqueta: 'Cheque de terceros', cuenta: null, mueve: false },
+  // G7: para cobrar. Para pagar se usa «Cheque de terceros», que toma los dos de la cartera.
+  echeq_terceros: { etiqueta: 'E-Cheq de terceros', cuenta: null, mueve: false },
   tarjeta: { etiqueta: 'Tarjeta de crédito', cuenta: ['tarjeta'], mueve: true },
   saldo_a_favor: { etiqueta: 'Saldo a favor', cuenta: null, mueve: false },
   cta_cte: { etiqueta: 'Cuenta corriente', cuenta: null, mueve: false },

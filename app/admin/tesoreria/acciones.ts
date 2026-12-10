@@ -165,8 +165,9 @@ export async function marcarCheque(entrada: z.input<typeof MarcarCheque>): Promi
   }
 }
 
-const ChequeCartera = z.object({
-  tipo: z.enum(['terceros', 'echeq_terceros']),
+// ---------------------------------------------------------------------------- cobros (G7)
+
+const ChequeCobro = z.object({
   numero: z.string().trim().min(1).max(40),
   banco: z.string().trim().min(1).max(80),
   librador: z.string().trim().max(120).nullable(),
@@ -174,26 +175,92 @@ const ChequeCartera = z.object({
   importe: z.number().positive(),
   fechaEmision: Fecha.nullable(),
   fechaCobro: Fecha,
-  nota: z.string().trim().max(300).nullable(),
 })
 
-/** Provisorio hasta G7 (Registrar cobro): un cheque de terceros a la cartera. */
-export async function cargarChequeCartera(entrada: z.input<typeof ChequeCartera>): Promise<Resultado<string>> {
-  const p = ChequeCartera.safeParse(entrada)
-  if (!p.success) return fallo(null, 'Revisá el cheque: hacen falta el número, el banco, el importe y la fecha de cobro.')
+const Cobro = z.object({
+  fecha: Fecha,
+  clienteId: z.uuid(),
+  unidad: z.string().trim().min(1).max(80),
+  forma: z.string().trim().min(1).max(80),
+  /** Nula con cheques: van a la cartera. */
+  cuentaId: z.uuid().nullable(),
+  importe: z.number().nonnegative(),
+  concepto: z.string().trim().max(300).nullable(),
+  cheques: z.array(ChequeCobro).max(50),
+})
+
+/** Un cobro a mano. Con cheque de terceros, los cheques van a la cartera (cobros_registrar valida todo). */
+export async function registrarCobro(entrada: z.input<typeof Cobro>): Promise<Resultado<string>> {
+  const p = Cobro.safeParse(entrada)
+  if (!p.success) return fallo(null, 'Revisá el cobro: hacen falta la fecha, el cliente, la unidad y cómo se cobró.')
   const d = p.data
   try {
     const supabase = await createClientTipado()
-    const { data, error } = await supabase.rpc('cheques_cartera_cargar', {
-      p_datos: {
-        tipo: d.tipo, numero: d.numero, banco: d.banco, librador: d.librador ?? '', cuit_librador: d.cuitLibrador ?? '',
-        importe: d.importe, fecha_emision: d.fechaEmision ?? '', fecha_cobro: d.fechaCobro, nota: d.nota ?? '',
+    const { data, error } = await supabase.rpc('cobros_registrar', {
+      p_cobro: {
+        fecha: d.fecha, cliente_id: d.clienteId, unidad: d.unidad, forma: d.forma, cuenta_id: d.cuentaId ?? '',
+        importe: d.importe, concepto: d.concepto ?? '',
       },
+      p_cheques: d.cheques.map(c => ({
+        numero: c.numero, banco: c.banco, librador: c.librador ?? '', cuit_librador: c.cuitLibrador ?? '',
+        importe: c.importe, fecha_emision: c.fechaEmision ?? '', fecha_cobro: c.fechaCobro,
+      })),
     })
     refresh()
-    if (error) return fallo(error, 'No se pudo cargar el cheque.')
+    if (error) return fallo(error, 'No se pudo registrar el cobro.')
     return ok(data as string)
   } catch (e) {
-    return fallo(e, 'No se pudo cargar el cheque.')
+    return fallo(e, 'No se pudo registrar el cobro.')
+  }
+}
+
+/** Anula un cobro: deja de sumar y sus cheques salen de la cartera. No anula si un cheque ya se usó. */
+export async function anularCobro(id: string, motivo: string): Promise<Resultado<null>> {
+  if (!z.uuid().safeParse(id).success) return fallo(null, 'No encontramos ese cobro. Recargá la página.')
+  const m = Motivo.safeParse(motivo)
+  if (!m.success) return fallo(null, 'Contá por qué se anula el cobro.')
+  try {
+    const supabase = await createClientTipado()
+    const { error } = await supabase.rpc('cobros_anular', { p_id: id, p_motivo: m.data })
+    refresh()
+    if (error) return fallo(error, 'No se pudo anular el cobro.')
+    return ok(null)
+  } catch (e) {
+    return fallo(e, 'No se pudo anular el cobro.')
+  }
+}
+
+/** Alta rápida de un cliente desde Registrar cobro (clientes_alta_rapida, de G2). */
+export async function altaRapidaCliente(entrada: { nombre: string; cuit: string | null }): Promise<Resultado<{ id: string; nombre: string; cuit: string | null }>> {
+  const nombre = entrada.nombre.trim()
+  if (!nombre) return fallo(null, 'Falta el nombre del cliente.')
+  try {
+    const supabase = await createClientTipado()
+    const { data, error } = await supabase.rpc('clientes_alta_rapida', { p_nombre: nombre, p_cuit: entrada.cuit?.trim() || undefined })
+    if (error) return fallo(error, 'No se pudo dar de alta el cliente.')
+    const { data: c } = await supabase.from('clientes').select('id, nombre, cuit').eq('id', data as string).maybeSingle()
+    return ok(c ?? { id: data as string, nombre, cuit: entrada.cuit?.trim() || null })
+  } catch (e) {
+    return fallo(e, 'No se pudo dar de alta el cliente.')
+  }
+}
+
+const MedioFudo = z.object({ id: z.uuid(), cuentaId: z.uuid().nullable(), noSuma: z.boolean() })
+
+/** Parámetros › Medios de Fudo: a qué cuenta va un medio, o que no suma en ninguna. */
+export async function guardarMedioFudo(entrada: z.input<typeof MedioFudo>): Promise<Resultado<null>> {
+  const p = MedioFudo.safeParse(entrada)
+  if (!p.success) return fallo(null, 'Elegí la cuenta o marcá que no suma.')
+  try {
+    const supabase = await createClientTipado()
+    const { error } = await supabase.rpc('cuentas_medios_fudo_guardar', {
+      // Null saca la cuenta (los tipos generados no lo dicen, la función lo acepta).
+      p_id: p.data.id, p_cuenta_id: p.data.cuentaId as string, p_no_suma: p.data.noSuma,
+    })
+    refresh()
+    if (error) return fallo(error, 'No se pudo guardar el medio.')
+    return ok(null)
+  } catch (e) {
+    return fallo(e, 'No se pudo guardar el medio.')
   }
 }

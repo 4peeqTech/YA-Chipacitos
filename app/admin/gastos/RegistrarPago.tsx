@@ -41,8 +41,8 @@ interface Props {
   onListo?: () => void
 }
 
-// Cuenta corriente no es un pago: el gasto queda pendiente.
-const FUERA = new Set(['cta_cte'])
+// Cuenta corriente no es un pago: el gasto queda pendiente. Los E-Cheq de terceros se pagan con «Cheque de terceros».
+const FUERA = new Set(['cta_cte', 'echeq_terceros'])
 
 /** Un cheque propio en el formulario (la clave es solo para React). */
 type ChequeEnForm = ChequeNuevo & { clave: number }

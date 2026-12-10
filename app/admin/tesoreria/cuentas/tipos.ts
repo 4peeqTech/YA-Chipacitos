@@ -19,8 +19,8 @@ export interface CuentaResumen {
 export interface LineaCuenta {
   orden: number
   fecha: string
-  tipo: 'saldo_inicial' | 'movimiento' | 'pago' | 'ajuste' | 'cheque'
-  documento: 'cajas' | 'movimientos_cuentas' | 'pagos' | 'ajustes_saldo' | 'cheques'
+  tipo: 'saldo_inicial' | 'movimiento' | 'pago' | 'ajuste' | 'cheque' | 'cobro' | 'cobro_fudo'
+  documento: 'cajas' | 'movimientos_cuentas' | 'pagos' | 'ajustes_saldo' | 'cheques' | 'cobros' | 'fudo_cobros_dia'
   documento_id: string
   descripcion: string
   importe: number
@@ -50,6 +50,17 @@ export const TIPOS_LINEA: Record<LineaCuenta['tipo'], string> = {
   pago: 'Pago',
   ajuste: 'Ajuste',
   cheque: 'Cheque',
+  cobro: 'Cobro',
+  cobro_fudo: 'Cobro Fudo',
+}
+
+/** G7: cómo están los cobros de Fudo (medios sin cuenta y la última importación). */
+export interface CobrosFudoEstado {
+  sinMapear: { local: string; medio: string; importe: number }[]
+  /** La última importación buena de cualquier local. */
+  ultimaOk: string | null
+  /** Locales cuyo último intento falló. */
+  conError: string[]
 }
 
 /** Lo que se puede usar para mover plata o ajustar: con saldo inicial, activa y que no sea tarjeta. */
