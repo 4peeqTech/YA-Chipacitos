@@ -1,0 +1,96 @@
+// Formas de pago y cuentas (G4). Las reglas espejan la base:
+// - qué forma mueve cuenta: v_cuentas_movimientos;
+// - qué movimiento entre cuentas vale: movimientos_registrar.
+// Si cambia una, cambia la otra (y su test en formas.test.mjs).
+
+export type TipoCuenta = 'efectivo' | 'banco' | 'mercado_pago' | 'tarjeta' | 'otra'
+
+export type TipoForma =
+  | 'efectivo'
+  | 'transferencia'
+  | 'debito_automatico'
+  | 'cheque_propio'
+  | 'echeq_propio'
+  | 'cheque_terceros'
+  | 'tarjeta'
+  | 'saldo_a_favor'
+  | 'cta_cte'
+
+export type TipoMovimiento = 'transferencia' | 'rendicion_efectivo' | 'deposito' | 'extraccion' | 'pago_tarjeta'
+
+export const TIPOS_CUENTA: Record<TipoCuenta, string> = {
+  efectivo: 'Efectivo',
+  banco: 'Banco',
+  mercado_pago: 'Mercado Pago',
+  tarjeta: 'Tarjeta',
+  otra: 'Otra',
+}
+
+const BANCARIAS: TipoCuenta[] = ['banco', 'mercado_pago', 'otra']
+
+/**
+ * Por tipo de forma: etiqueta, qué cuenta lleva (null = ninguna) y si el pago
+ * mueve esa cuenta al registrarse. El cheque propio lleva la cuenta emisora,
+ * pero la mueve recién al debitarse (G6).
+ */
+export const TIPOS_FORMA: Record<TipoForma, { etiqueta: string; cuenta: TipoCuenta[] | null; mueve: boolean }> = {
+  efectivo: { etiqueta: 'Efectivo', cuenta: ['efectivo'], mueve: true },
+  transferencia: { etiqueta: 'Transferencia', cuenta: BANCARIAS, mueve: true },
+  debito_automatico: { etiqueta: 'Débito automático', cuenta: BANCARIAS, mueve: true },
+  cheque_propio: { etiqueta: 'Cheque propio', cuenta: ['banco'], mueve: false },
+  echeq_propio: { etiqueta: 'E-Cheq propio', cuenta: ['banco'], mueve: false },
+  cheque_terceros: { etiqueta: 'Cheque de terceros', cuenta: null, mueve: false },
+  tarjeta: { etiqueta: 'Tarjeta de crédito', cuenta: ['tarjeta'], mueve: true },
+  saldo_a_favor: { etiqueta: 'Saldo a favor', cuenta: null, mueve: false },
+  cta_cte: { etiqueta: 'Cuenta corriente', cuenta: null, mueve: false },
+}
+
+export const TIPOS_MOVIMIENTO: Record<Exclude<TipoMovimiento, 'pago_tarjeta'>, { etiqueta: string; ayuda: string }> = {
+  rendicion_efectivo: { etiqueta: 'Rendición de efectivo', ayuda: 'El efectivo que un local le lleva a la fábrica.' },
+  transferencia: { etiqueta: 'Transferencia', ayuda: 'Entre dos cuentas cualesquiera.' },
+  deposito: { etiqueta: 'Depósito', ayuda: 'De una caja a un banco o a Mercado Pago.' },
+  extraccion: { etiqueta: 'Extracción', ayuda: 'De un banco o Mercado Pago a una caja.' },
+}
+
+/** Una forma que no está en la tabla (las viejas de FUDO) cuenta como que mueve la caja. */
+export function mueveCuenta(tipo: TipoForma | null | undefined): boolean {
+  return tipo ? TIPOS_FORMA[tipo].mueve : true
+}
+
+export function cuentaQuePide(tipo: TipoForma): TipoCuenta[] | null {
+  return TIPOS_FORMA[tipo].cuenta
+}
+
+export function cuentasParaForma<C extends { tipo: string }>(tipo: TipoForma, cuentas: C[]): C[] {
+  const pide = cuentaQuePide(tipo)
+  return pide ? cuentas.filter((c) => pide.includes(c.tipo as TipoCuenta)) : []
+}
+
+type CuentaMov = { nombre: string; tipo: string; saldo_inicial: number | null }
+
+/** Los mismos rechazos que movimientos_registrar (salvo fechas), para avisar antes de guardar. */
+export function validarMovimiento(m: {
+  tipo: TipoMovimiento
+  origen: (CuentaMov & { id: string }) | null
+  destino: (CuentaMov & { id: string }) | null
+  importe: number | null
+}): string | null {
+  const { tipo, origen: o, destino: d, importe } = m
+  if (!o || !d) return 'Elegí de qué cuenta sale y en cuál entra.'
+  if (o.id === d.id) return 'Elegí dos cuentas distintas.'
+  if (importe == null || !(importe > 0)) return 'El importe tiene que ser mayor que cero.'
+  for (const c of [o, d]) {
+    if (c.saldo_inicial == null) return `Cargá el saldo inicial de ${c.nombre} en Parámetros › Cuentas.`
+  }
+  if (o.tipo === 'tarjeta' || d.tipo === 'tarjeta') return 'Las tarjetas se mueven desde Tarjeta de crédito.'
+  if (tipo === 'rendicion_efectivo' && (o.tipo !== 'efectivo' || d.tipo !== 'efectivo')) {
+    return 'La rendición de efectivo va de una caja a otra.'
+  }
+  if (tipo === 'deposito' && (o.tipo !== 'efectivo' || d.tipo === 'efectivo')) {
+    return 'El depósito sale de una caja y entra en un banco o en Mercado Pago.'
+  }
+  if (tipo === 'extraccion' && (o.tipo === 'efectivo' || d.tipo !== 'efectivo')) {
+    return 'La extracción sale de un banco o de Mercado Pago y entra en una caja.'
+  }
+  return null
+}

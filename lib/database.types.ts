@@ -14,26 +14,120 @@ export type Database = {
   }
   public: {
     Tables: {
+      ajustes_saldo: {
+        Row: {
+          anulado_en: string | null
+          anulado_motivo: string | null
+          anulado_por: string | null
+          created_at: string
+          cuenta_id: string
+          diferencia: number
+          fecha: string
+          id: string
+          motivo: string
+          registrado_por: string | null
+          saldo_real: number
+          saldo_sistema: number
+        }
+        ComputedFields: never
+        Insert: {
+          anulado_en?: string | null
+          anulado_motivo?: string | null
+          anulado_por?: string | null
+          created_at?: string
+          cuenta_id: string
+          diferencia: number
+          fecha: string
+          id?: string
+          motivo: string
+          registrado_por?: string | null
+          saldo_real: number
+          saldo_sistema: number
+        }
+        Update: {
+          anulado_en?: string | null
+          anulado_motivo?: string | null
+          anulado_por?: string | null
+          created_at?: string
+          cuenta_id?: string
+          diferencia?: number
+          fecha?: string
+          id?: string
+          motivo?: string
+          registrado_por?: string | null
+          saldo_real?: number
+          saldo_sistema?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ajustes_saldo_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cajas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cajas: {
         Row: {
           activo: boolean | null
+          alias_cbu: string | null
+          banco: string | null
           created_at: string | null
           id: string
           nombre: string
+          razon_social_id: string | null
+          saldo_inicial: number | null
+          saldo_inicial_fecha: string | null
+          tipo: string
+          unidad: string | null
+          updated_at: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean | null
+          alias_cbu?: string | null
+          banco?: string | null
           created_at?: string | null
           id?: string
           nombre: string
+          razon_social_id?: string | null
+          saldo_inicial?: number | null
+          saldo_inicial_fecha?: string | null
+          tipo?: string
+          unidad?: string | null
+          updated_at?: string
         }
         Update: {
           activo?: boolean | null
+          alias_cbu?: string | null
+          banco?: string | null
           created_at?: string | null
           id?: string
           nombre?: string
+          razon_social_id?: string | null
+          saldo_inicial?: number | null
+          saldo_inicial_fecha?: string | null
+          tipo?: string
+          unidad?: string | null
+          updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "cajas_razon_social_id_fkey"
+            columns: ["razon_social_id"]
+            isOneToOne: false
+            referencedRelation: "razones_sociales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cajas_unidad_fkey"
+            columns: ["unidad"]
+            isOneToOne: false
+            referencedRelation: "locales_config"
+            referencedColumns: ["sucursal"]
+          },
+        ]
       }
       catalogo_categorias: {
         Row: {
@@ -2968,18 +3062,22 @@ export type Database = {
           created_at: string | null
           id: string
           nombre: string
+          tipo: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean | null
           created_at?: string | null
           id?: string
           nombre: string
+          tipo: string
         }
         Update: {
           activo?: boolean | null
           created_at?: string | null
           id?: string
           nombre?: string
+          tipo?: string
         }
         Relationships: []
       }
@@ -4258,6 +4356,67 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      movimientos_cuentas: {
+        Row: {
+          anulado_en: string | null
+          anulado_motivo: string | null
+          anulado_por: string | null
+          created_at: string
+          cuenta_destino: string
+          cuenta_origen: string
+          fecha: string
+          id: string
+          importe: number
+          motivo: string | null
+          registrado_por: string | null
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          anulado_en?: string | null
+          anulado_motivo?: string | null
+          anulado_por?: string | null
+          created_at?: string
+          cuenta_destino: string
+          cuenta_origen: string
+          fecha: string
+          id?: string
+          importe: number
+          motivo?: string | null
+          registrado_por?: string | null
+          tipo: string
+        }
+        Update: {
+          anulado_en?: string | null
+          anulado_motivo?: string | null
+          anulado_por?: string | null
+          created_at?: string
+          cuenta_destino?: string
+          cuenta_origen?: string
+          fecha?: string
+          id?: string
+          importe?: number
+          motivo?: string | null
+          registrado_por?: string | null
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "movimientos_cuentas_cuenta_destino_fkey"
+            columns: ["cuenta_destino"]
+            isOneToOne: false
+            referencedRelation: "cajas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "movimientos_cuentas_cuenta_origen_fkey"
+            columns: ["cuenta_origen"]
+            isOneToOne: false
+            referencedRelation: "cajas"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       nomenclador_categorias: {
         Row: {
@@ -6892,6 +7051,21 @@ export type Database = {
           },
         ]
       }
+      v_cuentas_movimientos: {
+        Row: {
+          creado: string | null
+          cuenta_id: string | null
+          descripcion: string | null
+          documento: string | null
+          documento_id: string | null
+          fecha: string | null
+          importe: number | null
+          orden_dia: number | null
+          tipo: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_fabrica_conteo_diferencias: {
         Row: {
           contado: number | null
@@ -7488,6 +7662,10 @@ export type Database = {
         Args: { p_delta_kg: number; p_producto_id: string }
         Returns: undefined
       }
+      ajustes_anular: {
+        Args: { p_id: string; p_motivo: string }
+        Returns: undefined
+      }
       cerrar_conteo_fabrica: { Args: { p_conteo_id: string }; Returns: string }
       clientes_alta_rapida: {
         Args: { p_cuit?: string; p_nombre?: string }
@@ -7800,6 +7978,55 @@ export type Database = {
       }
       convertir_solicitud_a_pedidos: {
         Args: { p_solicitud_id: string }
+        Returns: number
+      }
+      cuentas_guardar: {
+        Args: { p_datos?: Json; p_id?: string }
+        Returns: string
+      }
+      cuentas_ajustar_saldo: {
+        Args: {
+          p_cuenta: string
+          p_fecha: string
+          p_motivo: string
+          p_saldo_real: number
+        }
+        Returns: string
+      }
+      cuentas_movimientos: {
+        Args: { p_cuenta: string; p_desde?: string; p_hasta?: string }
+        Returns: {
+          acumulado: number
+          anulado: boolean
+          anulado_motivo: string
+          descripcion: string
+          documento: string
+          documento_id: string
+          fecha: string
+          importe: number
+          orden: number
+          tipo: string
+        }[]
+      }
+      cuentas_resumen: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          activo: boolean
+          alias_cbu: string
+          banco: string
+          id: string
+          nombre: string
+          razon_social_id: string
+          saldo: number
+          saldo_inicial: number
+          saldo_inicial_fecha: string
+          tipo: string
+          ultimo_ajuste: string
+          unidad: string
+        }[]
+      }
+      cuentas_saldo: {
+        Args: { p_cuenta: string; p_hasta?: string }
         Returns: number
       }
       descartar_solicitud: {
@@ -8182,6 +8409,21 @@ export type Database = {
           p_tipo: string
         }
         Returns: undefined
+      }
+      movimientos_anular: {
+        Args: { p_id: string; p_motivo: string }
+        Returns: undefined
+      }
+      movimientos_registrar: {
+        Args: {
+          p_destino: string
+          p_fecha: string
+          p_importe: number
+          p_motivo?: string
+          p_origen: string
+          p_tipo: string
+        }
+        Returns: string
       }
       nomenclador_archivar_item: {
         Args: { p_archivar?: boolean; p_item_id: string }
