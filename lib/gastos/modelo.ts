@@ -536,6 +536,8 @@ export type PagoFila = Database['public']['Views']['v_gastos_pagos']['Row']
 export type AdjuntoFila = Database['public']['Tables']['gastos_adjuntos']['Row']
 
 export interface PagoVista {
+  /** Clave de la fila (la aplicación): un pago puede tener además la reversión de un cheque rechazado. */
+  clave: string
   id: string
   fecha: string
   monto: number
@@ -549,6 +551,10 @@ export interface PagoVista {
   gastosDelPago: number
   importePago: number
   nota: string | null
+  /** G6: los cheques del pago («Cheque N° 1001, E-Cheq N° 7»). */
+  cheques: string | null
+  /** G6: la fila es la reversión de un cheque rechazado (monto negativo). */
+  rechazo: { numero: string; motivo: string | null } | null
 }
 
 /** Los vigentes primero (el más reciente arriba) y después los anulados. */
@@ -556,8 +562,10 @@ export function armarPagos(filas: PagoFila[]): PagoVista[] {
   return filas
     .filter((p): p is PagoFila & { id: string } => !!p.id)
     .map(p => ({
+      clave: p.aplicacion_id ?? p.id,
       id: p.id,
-      fecha: p.fecha ?? '',
+      // La reversión de un cheque se ve en la fecha del rechazo.
+      fecha: (p.cheque_id ? p.cheque_rechazo_fecha : null) ?? p.fecha ?? '',
       monto: Number(p.monto ?? 0),
       formaPago: p.forma_pago ?? '',
       caja: p.caja,
@@ -568,6 +576,8 @@ export function armarPagos(filas: PagoFila[]): PagoVista[] {
       gastosDelPago: Number(p.pago_gastos ?? 1),
       importePago: Number(p.pago_importe ?? p.monto ?? 0),
       nota: p.nota ?? null,
+      cheques: p.pago_cheques ?? null,
+      rechazo: p.cheque_id ? { numero: p.cheque_numero ?? '', motivo: p.cheque_rechazo_motivo ?? null } : null,
     }))
     .sort((a, b) => Number(!!a.anulado) - Number(!!b.anulado) || b.fecha.localeCompare(a.fecha))
 }

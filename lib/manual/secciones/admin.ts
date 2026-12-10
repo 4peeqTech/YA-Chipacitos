@@ -55,7 +55,7 @@ export const admin: SeccionManual = {
             { texto: 'Arriba de la lista elegís el período (por defecto, el mes actual), el estado, el local, el origen y la cuenta, y buscás por proveedor, cuenta, factura o pedido (sin importar las tildes). El link de la página guarda los filtros: lo podés compartir.' },
           ],
         },
-        { tipo: 'parrafo', texto: '**Pagos.** Se pagan desde la **Agenda de pagos** (varios gastos juntos) o abriendo el gasto y tocando **Registrar pago**: forma de pago, la cuenta de la que sale la plata (solo las que corresponden: efectivo de una caja, transferencia de un banco o Mercado Pago), fecha, importe y comprobante. Si pagás una parte, el gasto queda **Parcial** con lo que falta, y en el gasto se ve qué cuota quedó pagada. Cada pago queda en el historial; si uno está mal, tocá **Anular** y contá por qué: deja de sumar pero no se borra. Si el pago cubría varios gastos, se anula entero.' },
+        { tipo: 'parrafo', texto: '**Pagos.** Se pagan desde la **Agenda de pagos** (varios gastos juntos) o abriendo el gasto y tocando **Registrar pago**: forma de pago, la cuenta de la que sale la plata (solo las que corresponden: efectivo de una caja, transferencia de un banco o Mercado Pago), fecha, importe y comprobante. Si pagás una parte, el gasto queda **Parcial** con lo que falta, y en el gasto se ve qué cuota quedó pagada. Cada pago queda en el historial; si uno está mal, tocá **Anular** y contá por qué: deja de sumar pero no se borra. Si el pago cubría varios gastos, se anula entero. Para pagar con **cheques** mirá **Tesorería › Cheques**.' },
         { tipo: 'parrafo', texto: '**Gastos de Fudo.** La app trae los gastos que los locales cargan en Fudo al abrir Gastos o Pendientes, con el botón **Actualizar** y una vez por día. Lo que en Fudo está en **Cta. Cte.** entra como pendiente de pago (es deuda con el proveedor); lo pagado en efectivo entra pagado con la caja del local. Entran **Sin clasificar**: abrilos y elegí la cuenta (arriba de la lista hay un aviso con los que faltan). Acá se clasifican y se pagan; el monto, la fecha y el proveedor se corrigen en Fudo. La app **nunca cambia nada en Fudo**: si pagás acá, en Fudo sigue figurando impago.' },
         { tipo: 'parrafo', texto: '**Gastos que se repiten** (alquiler, sueldos, servicios): en **Gastos › Que se repiten** cargás el gasto una vez, con el día del mes, y la app lo crea cada mes como pendiente de pago. Si el monto cambia todos los meses (luz, agua), nace con el monto del mes anterior y marcado **monto a confirmar** hasta que lo confirmes o lo corrijas. Si un mes no corresponde, eliminá ese gasto: queda anulado y no se vuelve a generar.' },
         { tipo: 'parrafo', texto: '**Anular.** Un gasto no se borra: abrilo, tocá **Anular gasto** y contá por qué. Deja de sumar y queda en el historial con quién, cuándo y el motivo. Si tiene pagos, primero anulá los pagos. Cambiar un gasto que ya tiene pagos también pide un motivo.' },
@@ -116,12 +116,38 @@ export const admin: SeccionManual = {
             { texto: 'Un movimiento o un ajuste mal cargado se **anula** desde el detalle de la cuenta (tocá **Anular** y contá por qué): deja de sumar, pero se sigue viendo tachado y queda en el historial.' },
           ],
         },
-        { tipo: 'parrafo', texto: 'Un pago descuenta de su cuenta solo si la forma coincide con el tipo de la cuenta: efectivo de una caja; transferencia y débito automático de un banco o Mercado Pago; tarjeta de la tarjeta. Si no coincide (por ejemplo, un pago con débito que Fudo cargó en la caja del local), no descuenta de ninguna y arriba aparece el aviso **pagos no descuentan de ninguna cuenta**: tocá **Ver cuáles** para abrir cada gasto. Los pagos con **cheque** o en **cuenta corriente** no mueven ninguna cuenta al registrarse. La tarjeta muestra lo que se **debe**. Para ver Tesorería hace falta el permiso **Ver cuentas, saldos, cheques y cobros**; para mover plata, ajustar y editar cuentas, **Registrar cobros, movimientos, ajustes y cheques**.' },
+        { tipo: 'parrafo', texto: 'Un pago descuenta de su cuenta solo si la forma coincide con el tipo de la cuenta: efectivo de una caja; transferencia y débito automático de un banco o Mercado Pago; tarjeta de la tarjeta. Si no coincide (por ejemplo, un pago con débito que Fudo cargó en la caja del local), no descuenta de ninguna y arriba aparece el aviso **pagos no descuentan de ninguna cuenta**: tocá **Ver cuáles** para abrir cada gasto. Los pagos con **cheque** o en **cuenta corriente** no mueven ninguna cuenta al registrarse: el cheque propio descuenta del banco cuando lo marcás **Se debitó**, y el de terceros suma cuando lo depositás (ver **Tesorería › Cheques**). La tarjeta muestra lo que se **debe**. Para ver Tesorería hace falta el permiso **Ver cuentas, saldos, cheques y cobros**; para mover plata, ajustar y editar cuentas, **Registrar cobros, movimientos, ajustes y cheques**.' },
         {
           tipo: 'queHagoSi',
           casos: [
             { situacion: 'No me deja mover plata a una cuenta', camino: 'Las dos cuentas necesitan saldo inicial y la fecha no puede ser anterior a él. La rendición de efectivo va de una caja a otra; el depósito, de una caja a un banco; la extracción, al revés.' },
             { situacion: 'El saldo no coincide con el banco', camino: 'Revisá los movimientos del mes en el detalle de la cuenta. Si falta algo que no está en el sistema (una comisión, un débito), hacé un **Ajuste de saldo** con el motivo.' },
+          ],
+        },
+      ],
+    },
+    {
+      ancla: 'tesoreria-cheques',
+      titulo: 'Tesorería › Cheques',
+      bloques: [
+        { tipo: 'parrafo', texto: 'En **Tesorería › Cheques** se sigue cada cheque hasta que se cobra. Hay dos pestañas: **Propios a vencer** (los que emitimos, con Cheque o E-Cheq) y **Cartera de terceros** (los que nos dieron). Cada cheque tiene su **historial de cambios**.' },
+        {
+          tipo: 'pasos',
+          pasos: [
+            { texto: '**Pagar con cheques propios**: en la **Agenda de pagos** (o en el gasto) tocá **Registrar pago**, elegí **Cheque** o **E-Cheq** y el **banco de los cheques**. Cargá cada cheque con su número, la fecha en que se cobra y el importe; con **Agregar otro cheque** sumás más. El importe del pago es la suma de los cheques.' },
+            { texto: 'El gasto queda **pagado al entregar** el cheque, pero el banco **no baja** hasta que lo marques. Cuando lo veas en el home banking, en **Propios a vencer** tocá **Se debitó** y poné la fecha: desde ese día descuenta del banco. Arriba están los que se cobran en los **próximos 7 días**; después, el resto por día, con el total de cada día y de cada banco.' },
+            { texto: '**Pagar con cheques de terceros**: en **Registrar pago** elegí **Cheque de terceros** y tildá los de la cartera. Ves lo elegido contra lo que hay que pagar: si sobra, queda **a favor del proveedor** para el próximo pago; si falta, el resto queda pendiente. El cheque pasa a **Endosado**.' },
+            { texto: '**Depositar** un cheque de la cartera: tocá **Depositar**, elegí el banco y la fecha. Desde ese día suma al banco.' },
+            { texto: 'Mientras no esté **Registrar cobro**, los cheques que te dan los clientes se cargan con **Cargar cheque a la cartera** (número, banco, librador, importe y fecha de cobro). Uno cargado por error se **anula** desde la cartera.' },
+          ],
+        },
+        {
+          tipo: 'queHagoSi',
+          casos: [
+            { situacion: 'Rechazaron un cheque propio', camino: 'Tocá **Lo rechazaron**, poné la fecha y el motivo. Vuelve a deberse **solo su importe**: los otros cheques del pago siguen igual y el gasto vuelve a la **Agenda de pagos** por lo que falta.' },
+            { situacion: 'Rechazaron un cheque de terceros que endosamos', camino: 'Tocá **Lo rechazaron**. Si el pago había dejado saldo a favor, se descuenta primero de ahí; el resto vuelve a deberse en los gastos, empezando por el que vence más tarde. Si ese saldo a favor ya se usó en otro pago, la app te pide anular primero ese pago.' },
+            { situacion: 'Rechazaron un cheque que ya depositamos', camino: 'Tocá **Lo rechazaron**: se descuenta del banco en la fecha del rechazo. Lo de antes no cambia.' },
+            { situacion: 'Quiero anular un pago con cheques', camino: 'Anulalo desde el gasto: los cheques propios quedan anulados y los de terceros vuelven a la cartera. Si un cheque propio ya se debitó, el pago no se anula; si el banco lo devolvió, hacé un **Ajuste de saldo**.' },
           ],
         },
       ],

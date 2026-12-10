@@ -64,6 +64,16 @@ export const ESTADOS = {
     // Solo de pantalla: una nota de crédito ya usada en un pago (en la base, «Pagado»). G5.
     'Aplicada':            { label: 'Aplicada',          tono: 'neutro' },
   },
+  // G6: tabla cheques. Propios: entregado → debitado | rechazado | anulado. Terceros: en_cartera → endosado | depositado | rechazado | anulado.
+  cheques: {
+    entregado:  { label: 'Entregado',  tono: 'info' },
+    debitado:   { label: 'Debitado',   tono: 'exito' },
+    en_cartera: { label: 'En cartera', tono: 'alerta' },
+    endosado:   { label: 'Endosado',   tono: 'info' },
+    depositado: { label: 'Depositado', tono: 'exito' },
+    rechazado:  { label: 'Rechazado',  tono: 'peligro' },
+    anulado:    { label: 'Anulado',    tono: 'neutro' },
+  },
   // Estados tal como los devuelve Fudo (Gastos › Fudo / Caja). cancelado y ok
   // son nuestros: Fudo los marca con un booleano, no con un estado.
   fudo: {

@@ -133,3 +133,67 @@ export async function saldoAFecha(cuenta: string, fecha: string): Promise<Result
     return fallo(e, 'No se pudo calcular el saldo.')
   }
 }
+
+// ---------------------------------------------------------------------------- cheques (G6)
+
+const MarcarCheque = z.discriminatedUnion('accion', [
+  z.object({ accion: z.literal('debitar'), id: z.uuid(), fecha: Fecha }),
+  z.object({ accion: z.literal('depositar'), id: z.uuid(), fecha: Fecha, cuentaId: z.uuid() }),
+  z.object({ accion: z.literal('rechazar'), id: z.uuid(), fecha: Fecha, motivo: Motivo }),
+  z.object({ accion: z.literal('anular'), id: z.uuid(), motivo: Motivo }),
+])
+
+/** Debitar, depositar, rechazar o anular un cheque. Devuelve lo que volvió a deberse en los gastos (rechazo). */
+export async function marcarCheque(entrada: z.input<typeof MarcarCheque>): Promise<Resultado<{ estado: string; revertido: number }>> {
+  const p = MarcarCheque.safeParse(entrada)
+  if (!p.success) return fallo(null, 'Revisá los datos: hacen falta la fecha y, si lo rechazaron, el motivo.')
+  const d = p.data
+  try {
+    const supabase = await createClientTipado()
+    const { data, error } = await supabase.rpc('cheques_marcar', {
+      p_id: d.id,
+      p_accion: d.accion,
+      p_datos: d.accion === 'depositar' ? { fecha: d.fecha, cuenta_id: d.cuentaId } : d.accion === 'anular' ? {} : { fecha: d.fecha },
+      p_motivo: d.accion === 'rechazar' || d.accion === 'anular' ? d.motivo : undefined,
+    })
+    refresh()
+    if (error) return fallo(error, 'No se pudo actualizar el cheque.')
+    const r = (data ?? {}) as { estado?: string; revertido?: number }
+    return ok({ estado: r.estado ?? '', revertido: Number(r.revertido ?? 0) })
+  } catch (e) {
+    return fallo(e, 'No se pudo actualizar el cheque.')
+  }
+}
+
+const ChequeCartera = z.object({
+  tipo: z.enum(['terceros', 'echeq_terceros']),
+  numero: z.string().trim().min(1).max(40),
+  banco: z.string().trim().min(1).max(80),
+  librador: z.string().trim().max(120).nullable(),
+  cuitLibrador: z.string().trim().max(20).nullable(),
+  importe: z.number().positive(),
+  fechaEmision: Fecha.nullable(),
+  fechaCobro: Fecha,
+  nota: z.string().trim().max(300).nullable(),
+})
+
+/** Provisorio hasta G7 (Registrar cobro): un cheque de terceros a la cartera. */
+export async function cargarChequeCartera(entrada: z.input<typeof ChequeCartera>): Promise<Resultado<string>> {
+  const p = ChequeCartera.safeParse(entrada)
+  if (!p.success) return fallo(null, 'Revisá el cheque: hacen falta el número, el banco, el importe y la fecha de cobro.')
+  const d = p.data
+  try {
+    const supabase = await createClientTipado()
+    const { data, error } = await supabase.rpc('cheques_cartera_cargar', {
+      p_datos: {
+        tipo: d.tipo, numero: d.numero, banco: d.banco, librador: d.librador ?? '', cuit_librador: d.cuitLibrador ?? '',
+        importe: d.importe, fecha_emision: d.fechaEmision ?? '', fecha_cobro: d.fechaCobro, nota: d.nota ?? '',
+      },
+    })
+    refresh()
+    if (error) return fallo(error, 'No se pudo cargar el cheque.')
+    return ok(data as string)
+  } catch (e) {
+    return fallo(e, 'No se pudo cargar el cheque.')
+  }
+}

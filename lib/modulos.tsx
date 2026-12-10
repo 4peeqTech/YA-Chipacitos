@@ -5,7 +5,7 @@ import {
   Package, Link2, Users, Shield, ClipboardList, CreditCard, Factory,
   Truck, ShoppingBasket, ListTodo, Boxes, ReceiptText, BellRing, Building2, Handshake,
 } from 'lucide-react'
-import { IconBooks, IconBuildingBank, IconClipboardCheck, IconPlugConnected, IconRepeat, IconTags, IconTruckDelivery } from '@tabler/icons-react'
+import { IconBooks, IconBuildingBank, IconClipboardCheck, IconFileDollar, IconPlugConnected, IconRepeat, IconTags, IconTruckDelivery } from '@tabler/icons-react'
 
 export interface Modulo {
   key: string
@@ -41,6 +41,7 @@ export const MODULOS: Modulo[] = [
   { key: 'gastos_recurrentes', label: 'Que se repiten',    icon: <IconRepeat size={16} />, href: '/admin/gastos/recurrentes', section: 'Gastos', soloAdmin: true },
   { key: 'gastos_clasificar', label: 'Clasificar Fudo',    icon: <IconTags size={16} />, href: '/admin/gastos/clasificar', section: 'Gastos', soloAdmin: true },
   { key: 'tesoreria_cuentas', label: 'Cuentas',            icon: <IconBuildingBank size={16} />, href: '/admin/tesoreria/cuentas', section: 'Tesorería', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },
+  { key: 'tesoreria_cheques', label: 'Cheques',            icon: <IconFileDollar size={16} />, href: '/admin/tesoreria/cheques', section: 'Tesorería', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },
   { key: 'plan_cuentas',      label: 'Plan de cuentas',    icon: <ClipboardList size={16} />, href: '/admin/plan-cuentas',      section: 'Gastos' },
   { key: 'resumen',           label: 'Resumen por local',  icon: <BarChart3 size={16} />, href: '/admin/resumen',           section: 'Gastos' },
 

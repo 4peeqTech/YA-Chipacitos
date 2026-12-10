@@ -165,6 +165,114 @@ export type Database = {
         }
         Relationships: []
       }
+      cheques: {
+        Row: {
+          anulado_motivo: string | null
+          banco: string | null
+          cobro_id: string | null
+          created_at: string
+          cuenta_id: string | null
+          cuit_librador: string | null
+          debito_fecha: string | null
+          deposito_cuenta_id: string | null
+          deposito_fecha: string | null
+          estado: string
+          fecha_cobro: string
+          fecha_emision: string | null
+          id: string
+          importe: number
+          librador: string | null
+          nota: string | null
+          numero: string
+          pago_id: string | null
+          rechazo_fecha: string | null
+          rechazo_motivo: string | null
+          registrado_por: string | null
+          tipo: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          anulado_motivo?: string | null
+          banco?: string | null
+          cobro_id?: string | null
+          created_at?: string
+          cuenta_id?: string | null
+          cuit_librador?: string | null
+          debito_fecha?: string | null
+          deposito_cuenta_id?: string | null
+          deposito_fecha?: string | null
+          estado: string
+          fecha_cobro: string
+          fecha_emision?: string | null
+          id?: string
+          importe: number
+          librador?: string | null
+          nota?: string | null
+          numero: string
+          pago_id?: string | null
+          rechazo_fecha?: string | null
+          rechazo_motivo?: string | null
+          registrado_por?: string | null
+          tipo: string
+          updated_at?: string
+        }
+        Update: {
+          anulado_motivo?: string | null
+          banco?: string | null
+          cobro_id?: string | null
+          created_at?: string
+          cuenta_id?: string | null
+          cuit_librador?: string | null
+          debito_fecha?: string | null
+          deposito_cuenta_id?: string | null
+          deposito_fecha?: string | null
+          estado?: string
+          fecha_cobro?: string
+          fecha_emision?: string | null
+          id?: string
+          importe?: number
+          librador?: string | null
+          nota?: string | null
+          numero?: string
+          pago_id?: string | null
+          rechazo_fecha?: string | null
+          rechazo_motivo?: string | null
+          registrado_por?: string | null
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cheques_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cajas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cheques_deposito_cuenta_id_fkey"
+            columns: ["deposito_cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cajas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cheques_pago_id_fkey"
+            columns: ["pago_id"]
+            isOneToOne: false
+            referencedRelation: "pagos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cheques_pago_id_fkey"
+            columns: ["pago_id"]
+            isOneToOne: false
+            referencedRelation: "v_gastos_pagos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clientes: {
         Row: {
           a_revisar: boolean
@@ -4025,6 +4133,20 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "gastos_pagos_cheque_fk"
+            columns: ["cheque_id"]
+            isOneToOne: false
+            referencedRelation: "cheques"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gastos_pagos_cheque_fk"
+            columns: ["cheque_id"]
+            isOneToOne: false
+            referencedRelation: "v_cheques"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "gastos_pagos_gasto_id_fkey"
             columns: ["gasto_id"]
             isOneToOne: false
@@ -6404,6 +6526,79 @@ export type Database = {
           },
         ]
       }
+      v_cheques: {
+        Row: {
+          anulado_motivo: string | null
+          banco: string | null
+          cobro_id: string | null
+          created_at: string | null
+          cuenta_id: string | null
+          cuenta_nombre: string | null
+          cuit_librador: string | null
+          debito_fecha: string | null
+          deposito_cuenta_id: string | null
+          deposito_cuenta_nombre: string | null
+          deposito_fecha: string | null
+          estado: string | null
+          fecha_cobro: string | null
+          fecha_emision: string | null
+          id: string | null
+          importe: number | null
+          librador: string | null
+          nota: string | null
+          numero: string | null
+          pago_anulado_en: string | null
+          pago_fecha: string | null
+          pago_id: string | null
+          proveedor_id: string | null
+          proveedor_nombre: string | null
+          rechazo_fecha: string | null
+          rechazo_motivo: string | null
+          registrado_por: string | null
+          registrado_por_nombre: string | null
+          revertido: number | null
+          tipo: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "cheques_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cajas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cheques_deposito_cuenta_id_fkey"
+            columns: ["deposito_cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cajas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cheques_pago_id_fkey"
+            columns: ["pago_id"]
+            isOneToOne: false
+            referencedRelation: "pagos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cheques_pago_id_fkey"
+            columns: ["pago_id"]
+            isOneToOne: false
+            referencedRelation: "v_gastos_pagos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pagos_proveedor_id_fkey"
+            columns: ["proveedor_id"]
+            isOneToOne: false
+            referencedRelation: "proveedores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       v_compras_conteos_historial: {
         Row: {
           cerrado_en: string | null
@@ -7339,6 +7534,10 @@ export type Database = {
           anulado_por_nombre: string | null
           aplicacion_id: string | null
           caja: string | null
+          cheque_id: string | null
+          cheque_numero: string | null
+          cheque_rechazo_fecha: string | null
+          cheque_rechazo_motivo: string | null
           comprobante_url: string | null
           created_at: string | null
           cuenta_id: string | null
@@ -7350,6 +7549,7 @@ export type Database = {
           monto: number | null
           nota: string | null
           origen: string | null
+          pago_cheques: string | null
           pago_gastos: number | null
           pago_importe: number | null
           registrado_por: string | null
@@ -7357,6 +7557,20 @@ export type Database = {
         }
         ComputedFields: never
         Relationships: [
+          {
+            foreignKeyName: "gastos_pagos_cheque_fk"
+            columns: ["cheque_id"]
+            isOneToOne: false
+            referencedRelation: "cheques"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gastos_pagos_cheque_fk"
+            columns: ["cheque_id"]
+            isOneToOne: false
+            referencedRelation: "v_cheques"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "gastos_pagos_gasto_id_fkey"
             columns: ["gasto_id"]
@@ -7738,6 +7952,16 @@ export type Database = {
         Returns: undefined
       }
       cerrar_conteo_fabrica: { Args: { p_conteo_id: string }; Returns: string }
+      cheques_cartera_cargar: { Args: { p_datos: Json }; Returns: string }
+      cheques_marcar: {
+        Args: {
+          p_accion: string
+          p_datos?: Json
+          p_id: string
+          p_motivo?: string
+        }
+        Returns: Json
+      }
       clientes_alta_rapida: {
         Args: { p_cuit?: string; p_nombre?: string }
         Returns: string

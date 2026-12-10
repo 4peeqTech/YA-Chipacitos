@@ -75,7 +75,13 @@ function FilaPago({ pago, ocupado, onAnular }: { pago: PagoVista; ocupado: boole
           {pago.gastosDelPago > 1 && (
             <p className="text-xs text-muted">Parte de un pago de {formatearMonedaExacta(pago.importePago)} que cubre {pago.gastosDelPago} gastos</p>
           )}
-          {pago.monto < 0 && <p className="text-xs text-success">Nota de crédito aplicada en un pago</p>}
+          {pago.rechazo && (
+            <p className="text-xs text-brand-red">
+              Rechazaron el cheque N° {pago.rechazo.numero}{pago.rechazo.motivo ? ` (${pago.rechazo.motivo})` : ''}: vuelve a deberse este importe.
+            </p>
+          )}
+          {pago.monto < 0 && !pago.rechazo && <p className="text-xs text-success">Nota de crédito aplicada en un pago</p>}
+          {pago.cheques && !pago.rechazo && <p className="text-xs text-muted">Con {pago.cheques}</p>}
           {pago.nota && <p className="text-xs text-muted">{pago.nota}</p>}
           {anulado && (
             <p className="text-xs text-muted">
@@ -85,7 +91,7 @@ function FilaPago({ pago, ocupado, onAnular }: { pago: PagoVista; ocupado: boole
         </div>
         <div className="flex flex-wrap items-center gap-1">
           {pago.comprobanteUrl && <BotonArchivo valor={pago.comprobanteUrl} texto="Comprobante" />}
-          {!anulado && pago.origen === 'app' && !anulando && (
+          {!anulado && pago.origen === 'app' && !pago.rechazo && !anulando && (
             <button type="button" onClick={() => setAnulando(true)} disabled={ocupado} className={botonTexto}>
               <IconCircleX size={15} className="text-brand-red" aria-hidden /> Anular
             </button>
@@ -99,6 +105,7 @@ function FilaPago({ pago, ocupado, onAnular }: { pago: PagoVista; ocupado: boole
             {pago.gastosDelPago > 1
               ? `El pago entero (${formatearMonedaExacta(pago.importePago)}) deja de sumar y sus ${pago.gastosDelPago} gastos vuelven a quedar pendientes. Queda en el historial.`
               : 'El pago deja de sumar y el gasto vuelve a quedar pendiente por ese monto. Queda en el historial.'}
+            {pago.cheques && ' Sus cheques propios quedan anulados y los de terceros vuelven a la cartera.'}
           </p>
           <input
             aria-label="Motivo de la anulación"
@@ -196,7 +203,7 @@ function SeccionPagos({
         <p className="flex items-center gap-2 border-t border-border px-4 py-3 text-sm text-muted"><Puntos /> Trayendo los pagos</p>
       ) : pagos && pagos.length > 0 && (
         <ul className="divide-y divide-border border-t border-border bg-surface" aria-label="Historial de pagos">
-          {pagos.map(p => <FilaPago key={p.id} pago={p} ocupado={ocupado} onAnular={motivo => onAnular(p.id, motivo)} />)}
+          {pagos.map(p => <FilaPago key={p.clave} pago={p} ocupado={ocupado} onAnular={motivo => onAnular(p.id, motivo)} />)}
         </ul>
       )}
     </section>
@@ -315,7 +322,8 @@ export default function GastoForm({
   const esNuevo = gasto == null
   // G5: «Ya está pagado» ofrece solo las cuentas que van con la forma (la base lo valida igual).
   const tipoFormaPrevista = pagoCatalogos.formas.find(f => f.nombre === form.formaPago)?.tipo
-  const cuentasYaPagado = tipoFormaPrevista ? cuentasParaForma(tipoFormaPrevista, pagoCatalogos.cuentas) : []
+  const conCheque = tipoFormaPrevista === 'cheque_propio' || tipoFormaPrevista === 'echeq_propio' || tipoFormaPrevista === 'cheque_terceros'
+  const cuentasYaPagado = tipoFormaPrevista && !conCheque ? cuentasParaForma(tipoFormaPrevista, pagoCatalogos.cuentas) : []
   const deFudo = gasto?.fudo != null
   const bloqueo = bloqueoFactura(gasto)
   // Un gasto de Fudo: monto, fecha, local y proveedor los manda Fudo.
