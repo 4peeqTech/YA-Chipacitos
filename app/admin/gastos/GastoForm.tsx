@@ -30,6 +30,7 @@ import { CampoPeriodo, CampoProveedor, SeccionComprobante, SeccionReparto, Secci
 import EstadoGasto from './EstadoGasto'
 import { MAX_MB_ARCHIVO, TIPOS_ARCHIVO, abrirArchivoGasto, borrarArchivoGasto, subirArchivoGasto } from './archivos'
 import RegistrarPago from './RegistrarPago'
+import { cuentasParaForma } from '@/lib/gastos/formas'
 import type { CuentaPago, FormaPago } from '@/lib/gastos/pagos'
 import CampoCuenta from './CampoCuenta'
 
@@ -262,7 +263,6 @@ function SeccionAdjuntos({
 export default function GastoForm({
   gasto,
   proveedores,
-  cajas,
   formasPago,
   pagoCatalogos,
   hoy,
@@ -278,9 +278,8 @@ export default function GastoForm({
   cuentas: CuentaPlan[]
   /** Todos, con su estado: el form ofrece los activos y muestra el archivado actual. */
   proveedores: ProveedorGasto[]
-  cajas: string[]
   formasPago: string[]
-  /** G5: para Registrar pago. */
+  /** G5: para Registrar pago y «Ya está pagado». */
   pagoCatalogos: { cuentas: CuentaPago[]; formas: FormaPago[] }
   hoy: string
   /** Activos (locales_config); el del gasto se muestra aunque esté inactivo. */
@@ -314,6 +313,9 @@ export default function GastoForm({
   const ocupado = isPending || subiendo
 
   const esNuevo = gasto == null
+  // G5: «Ya está pagado» ofrece solo las cuentas que van con la forma (la base lo valida igual).
+  const tipoFormaPrevista = pagoCatalogos.formas.find(f => f.nombre === form.formaPago)?.tipo
+  const cuentasYaPagado = tipoFormaPrevista ? cuentasParaForma(tipoFormaPrevista, pagoCatalogos.cuentas) : []
   const deFudo = gasto?.fudo != null
   const bloqueo = bloqueoFactura(gasto)
   // Un gasto de Fudo: monto, fecha, local y proveedor los manda Fudo.
@@ -760,15 +762,15 @@ export default function GastoForm({
                     className={`${controlClass} min-h-11 ${marca('fechaPago')}`}
                   />
                 </Field>
-                <Field label="Caja" obligatorio>
+                <Field label="Cuenta" obligatorio ayuda={cuentasYaPagado.length ? undefined : `Con ${form.formaPago || 'esa forma'} no se carga como pagado: cargalo pendiente y pagalo desde la Agenda.`}>
                   <select
-                    aria-label="Caja de la que salió la plata"
-                    value={form.caja}
+                    aria-label="Cuenta de la que salió la plata"
+                    value={cuentasYaPagado.some(c => c.nombre === form.caja) ? form.caja : ''}
                     onChange={e => cambiar({ caja: e.target.value })}
                     className={`${controlClass} min-h-11 ${marca('caja')}`}
                   >
-                    <option value="">Elegí la caja…</option>
-                    {cajas.map(c => <option key={c} value={c}>{c}</option>)}
+                    <option value="">{cuentasYaPagado.length ? 'Elegí la cuenta…' : 'No hay cuentas para esta forma'}</option>
+                    {cuentasYaPagado.map(c => <option key={c.id} value={c.nombre}>{c.nombre}{c.unidad ? ` · ${c.unidad}` : ''}</option>)}
                   </select>
                 </Field>
               </div>

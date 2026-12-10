@@ -94,6 +94,11 @@ export function repartir(items: ItemPago[], importe: number, aFavor: number): { 
   return { aplicaciones, sobra: Math.max(disp, 0) }
 }
 
+/** Lo elegido en la agenda va de a vencimientos: la regla de proveedor se mira por gasto. */
+export function mismoProveedorPorGasto(filas: { gastoId: string; proveedorId: string | null }[]): boolean {
+  return mismoProveedor([...new Map(filas.map(f => [f.gastoId, { proveedorId: f.proveedorId }])).values()])
+}
+
 /** Un pago es de un solo proveedor; un gasto sin proveedor se paga solo. */
 export function mismoProveedor(items: { proveedorId: string | null }[]): boolean {
   if (items.length === 0) return false
