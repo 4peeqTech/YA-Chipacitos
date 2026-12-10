@@ -1,0 +1,411 @@
+'use client'
+
+import { useState, useTransition } from 'react'
+import Link from 'next/link'
+import {
+  IconAlertTriangle, IconArrowLeft, IconArrowsExchange, IconBuildingBank, IconBuildingStore, IconCash, IconChevronLeft,
+  IconChevronRight, IconCreditCard, IconScale, IconWallet,
+} from '@tabler/icons-react'
+import PageHeader from '@/components/ui/PageHeader'
+import AyudaLink from '@/components/ui/AyudaLink'
+import KpiCard from '@/components/ui/KpiCard'
+import EmptyState from '@/components/ui/EmptyState'
+import Modal from '@/components/ui/Modal'
+import { ChipGroup } from '@/components/ui/Chip'
+import { controlClass } from '@/components/ui/Field'
+import { useAcceso } from '@/components/ui/AccesoModulos'
+import { useToast } from '@/components/ui/ProveedorUI'
+import { puede } from '@/lib/permisos/acceso'
+import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
+import { TIPOS_CUENTA, type TipoCuenta } from '@/lib/gastos/formas'
+import { anularDocumento } from '../acciones'
+import ModalMover from './ModalMover'
+import ModalAjuste from './ModalAjuste'
+import { TIPOS_LINEA, type CuentaResumen, type LineaCuenta } from './tipos'
+
+const ICONO_TIPO: Record<string, typeof IconCash> = {
+  efectivo: IconCash, banco: IconBuildingBank, mercado_pago: IconWallet, tarjeta: IconCreditCard, otra: IconWallet,
+}
+
+const tipoCuenta = (t: string) => TIPOS_CUENTA[t as TipoCuenta] ?? t
+const fechaCorta = (f: string) => new Date(`${f}T12:00:00`).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit' })
+
+function nombreMes(mes: string): string {
+  const t = new Date(`${mes}-15T12:00:00`).toLocaleDateString('es-AR', { month: 'long', year: 'numeric' }).replace(' de ', ' ')
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
+function sumarMes(mes: string, n: number): string {
+  const [a, m] = mes.split('-').map(Number)
+  const d = new Date(Date.UTC(a, m - 1 + n, 1))
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+}
+
+/** Datos de la cuenta en una línea: tipo, banco y alias. */
+function extraDe(c: CuentaResumen): string {
+  return [c.banco, c.alias_cbu].filter(Boolean).join(' · ')
+}
+
+export default function CuentasClient({
+  cuentas, errorCarga, ordenUnidades, cuentaId, mes, mesHoy, hoy, lineas, errorLineas,
+}: {
+  cuentas: CuentaResumen[]
+  errorCarga: string | null
+  ordenUnidades: string[]
+  cuentaId: string | null
+  mes: string
+  mesHoy: string
+  hoy: string
+  lineas: LineaCuenta[] | null
+  errorLineas: string | null
+}) {
+  const acceso = useAcceso()
+  const gestiona = !!acceso && (acceso.esAdmin || puede(acceso, 'tesoreria.gestionar'))
+  const [modal, setModal] = useState<'mover' | 'ajustar' | null>(null)
+  const cuenta = cuentaId ? cuentas.find(c => c.id === cuentaId) ?? null : null
+
+  const acciones = (
+    <>
+      <AyudaLink seccion="admin" ancla="tesoreria-cuentas" />
+      {gestiona && (
+        <>
+          <button
+            type="button"
+            onClick={() => setModal('mover')}
+            className="presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2"
+          >
+            <IconArrowsExchange size={16} aria-hidden /> Mover plata
+          </button>
+          <button
+            type="button"
+            onClick={() => setModal('ajustar')}
+            className="presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-semibold text-black hover:opacity-90"
+          >
+            <IconScale size={16} aria-hidden /> Ajustar saldo
+          </button>
+        </>
+      )}
+    </>
+  )
+
+  return (
+    <div className="space-y-6">
+      {cuentaId ? (
+        <Detalle cuenta={cuenta} acciones={acciones} mes={mes} mesHoy={mesHoy} lineas={lineas} errorLineas={errorLineas} gestiona={gestiona} />
+      ) : (
+        <Lista cuentas={cuentas} errorCarga={errorCarga} ordenUnidades={ordenUnidades} acciones={acciones} />
+      )}
+      {gestiona && (
+        <>
+          <ModalMover open={modal === 'mover'} onClose={() => setModal(null)} cuentas={cuentas} hoy={hoy} origenSugerido={cuenta?.id ?? null} />
+          <ModalAjuste open={modal === 'ajustar'} onClose={() => setModal(null)} cuentas={cuentas} hoy={hoy} cuentaSugerida={cuenta?.id ?? null} />
+        </>
+      )}
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------- lista
+
+function Lista({ cuentas, errorCarga, ordenUnidades, acciones }: {
+  cuentas: CuentaResumen[]
+  errorCarga: string | null
+  ordenUnidades: string[]
+  acciones: React.ReactNode
+}) {
+  const activas = cuentas.filter(c => c.activo)
+  const conSaldo = activas.filter(c => c.saldo != null)
+  const disponible = conSaldo.filter(c => c.tipo !== 'tarjeta').reduce((s, c) => s + (c.saldo ?? 0), 0)
+  const efectivo = conSaldo.filter(c => c.tipo === 'efectivo').reduce((s, c) => s + (c.saldo ?? 0), 0)
+  const tarjetas = activas.filter(c => c.tipo === 'tarjeta')
+  const deudaTarjeta = -tarjetas.filter(c => c.saldo != null).reduce((s, c) => s + (c.saldo ?? 0), 0)
+  const sinSaldo = activas.filter(c => c.saldo_inicial == null)
+
+  // Por unidad, en el orden de Unidades; las sin unidad al final.
+  const pos = (u: string | null) => (u == null ? Number.MAX_SAFE_INTEGER : (ordenUnidades.indexOf(u) + 1 || Number.MAX_SAFE_INTEGER - 1))
+  const por = new Map<string | null, CuentaResumen[]>()
+  for (const c of activas) por.set(c.unidad, [...(por.get(c.unidad) ?? []), c])
+  const grupos = [...por.entries()].sort((a, b) => pos(a[0]) - pos(b[0]))
+
+  return (
+    <>
+      <PageHeader icono={IconBuildingBank} titulo="Cuentas" descripcion="Cajas, bancos, Mercado Pago y tarjetas, con su saldo al día." acciones={acciones} />
+
+      {errorCarga && <p role="alert" className="text-sm text-brand-red">{errorCarga}</p>}
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <KpiCard icon={<IconWallet size={18} aria-hidden />} label="Disponible" value={formatearMonedaExacta(disponible)} detalle="bancos, Mercado Pago y cajas" />
+        <KpiCard icon={<IconCash size={18} aria-hidden />} label="Efectivo en cajas" value={formatearMonedaExacta(efectivo)} detalle="fábrica y locales" />
+        <div className="sm:col-span-2 xl:col-span-1">
+          <KpiCard
+            icon={<IconCreditCard size={18} aria-hidden />}
+            label="Tarjeta a pagar"
+            value={formatearMonedaExacta(deudaTarjeta)}
+            detalle={tarjetas.length ? tarjetas.map(t => t.nombre).join(' · ') : 'Sin tarjetas cargadas'}
+            tono={deudaTarjeta > 0 ? 'alerta' : 'neutro'}
+          />
+        </div>
+      </div>
+
+      {sinSaldo.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-warning bg-warning-bg px-4 py-2 text-sm font-medium text-warning">
+          <IconAlertTriangle size={16} className="shrink-0" aria-hidden />
+          <span className="min-w-48 flex-1">
+            {sinSaldo.length === 1 ? '1 cuenta no tiene' : `${sinSaldo.length} cuentas no tienen`} saldo inicial: no suman hasta que lo cargues.
+          </span>
+          <Link href="/admin/cajas" className="presionable inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4">
+            Cargarlo en Parámetros › Cuentas
+          </Link>
+        </div>
+      )}
+
+      {activas.length === 0 && !errorCarga ? (
+        <EmptyState icono={IconBuildingBank} titulo="Todavía no hay cuentas" descripcion="Cargalas en Parámetros › Cuentas, con su saldo inicial." />
+      ) : (
+        <div className="space-y-5">
+          {grupos.map(([unidad, cs]) => (
+            <section key={unidad ?? '—'} aria-label={unidad ?? 'Sin unidad'} className="space-y-2">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-muted">
+                <IconBuildingStore size={16} aria-hidden /> {unidad ?? 'Sin unidad'}
+                <span className="font-normal">· {cs.length === 1 ? '1 cuenta' : `${cs.length} cuentas`}</span>
+              </h2>
+              <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+                {cs.map(c => <FilaCuenta key={c.id} c={c} />)}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
+    </>
+  )
+}
+
+function FilaCuenta({ c }: { c: CuentaResumen }) {
+  const Icono = ICONO_TIPO[c.tipo] ?? IconWallet
+  const extra = extraDe(c)
+  return (
+    <li>
+      <Link
+        href={`/admin/tesoreria/cuentas?cuenta=${c.id}`}
+        className="presionable flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-surface2"
+      >
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface2 text-accent">
+          <Icono size={18} aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium text-text">{c.nombre}</span>
+          <span className="block text-xs text-muted">
+            {tipoCuenta(c.tipo)}{extra ? ` · ${extra}` : ''} · {c.ultimo_ajuste ? `Último ajuste ${fechaCorta(c.ultimo_ajuste)}` : 'Sin ajustes todavía'}
+          </span>
+        </span>
+        {c.saldo == null ? (
+          <span className="shrink-0 rounded-full border border-warning bg-warning-bg px-2.5 py-1 text-xs font-semibold text-warning">
+            Cargá el saldo inicial
+          </span>
+        ) : (
+          <span className="shrink-0 text-right">
+            <span className={`block font-semibold tabular-nums ${c.saldo < 0 && c.tipo !== 'tarjeta' ? 'text-brand-red' : 'text-text'}`}>
+              {formatearMonedaExacta(c.tipo === 'tarjeta' ? -c.saldo : c.saldo)}
+            </span>
+            <span className="block text-xs text-muted">{c.tipo === 'tarjeta' ? 'a pagar' : 'saldo'}</span>
+          </span>
+        )}
+      </Link>
+    </li>
+  )
+}
+
+// ---------------------------------------------------------------------------- detalle
+
+function Detalle({ cuenta, acciones, mes, mesHoy, lineas, errorLineas, gestiona }: {
+  cuenta: CuentaResumen | null
+  acciones: React.ReactNode
+  mes: string
+  mesHoy: string
+  lineas: LineaCuenta[] | null
+  errorLineas: string | null
+  gestiona: boolean
+}) {
+  const [filtro, setFiltro] = useState<'todos' | LineaCuenta['tipo']>('todos')
+  const [anulando, setAnulando] = useState<LineaCuenta | null>(null)
+
+  const volver = (
+    <Link href="/admin/tesoreria/cuentas" className="presionable inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted hover:text-text">
+      <IconArrowLeft size={16} aria-hidden /> Todas las cuentas
+    </Link>
+  )
+  if (!cuenta) {
+    return (
+      <>
+        {volver}
+        <EmptyState icono={IconBuildingBank} titulo="No encontramos esa cuenta" descripcion="Puede que la hayan desactivado. Volvé a la lista." />
+      </>
+    )
+  }
+
+  const tipos = ['todos', ...new Set((lineas ?? []).map(l => l.tipo))] as ('todos' | LineaCuenta['tipo'])[]
+  const visibles = (lineas ?? []).filter(l => filtro === 'todos' || l.tipo === filtro).slice().reverse()
+  const extra = extraDe(cuenta)
+  const href = (m: string) => `/admin/tesoreria/cuentas?cuenta=${cuenta.id}&mes=${m}`
+  const anterior = sumarMes(mes, -1)
+  const siguiente = sumarMes(mes, 1)
+  const hayAnterior = cuenta.saldo_inicial_fecha == null || anterior >= cuenta.saldo_inicial_fecha.slice(0, 7)
+
+  return (
+    <>
+      {volver}
+      <PageHeader
+        icono={ICONO_TIPO[cuenta.tipo] ?? IconWallet}
+        titulo={cuenta.nombre}
+        descripcion={[tipoCuenta(cuenta.tipo), cuenta.unidad, extra].filter(Boolean).join(' · ')}
+        acciones={acciones}
+      />
+
+      {cuenta.saldo_inicial == null ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-warning bg-warning-bg px-4 py-3 text-sm font-medium text-warning">
+          <IconAlertTriangle size={16} className="shrink-0" aria-hidden />
+          <span className="min-w-48 flex-1">Esta cuenta no tiene saldo inicial: sin él no se puede saber cuánto hay. Cargalo con la fecha del conteo.</span>
+          <Link href="/admin/cajas" className="presionable inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4">
+            Ir a Parámetros › Cuentas
+          </Link>
+        </div>
+      ) : (
+        <div className="max-w-md">
+          <KpiCard
+            icon={<IconWallet size={18} aria-hidden />}
+            label={cuenta.tipo === 'tarjeta' ? 'A pagar hoy' : 'Saldo de hoy'}
+            value={formatearMonedaExacta(cuenta.tipo === 'tarjeta' ? -(cuenta.saldo ?? 0) : cuenta.saldo ?? 0)}
+            detalle={`desde el saldo inicial de ${formatearMonedaExacta(cuenta.saldo_inicial)} al ${fechaCorta(cuenta.saldo_inicial_fecha!)}`}
+          />
+        </div>
+      )}
+
+      {cuenta.saldo_inicial != null && (
+        <section aria-label="Movimientos" className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <ChipGroup
+              opciones={tipos.map(t => ({ value: t, label: t === 'todos' ? 'Todos' : TIPOS_LINEA[t] }))}
+              value={tipos.includes(filtro) ? filtro : 'todos'}
+              onChange={setFiltro}
+            />
+            <nav aria-label="Mes" className="flex items-center gap-1">
+              {hayAnterior ? (
+                <Link href={href(anterior)} aria-label="Mes anterior" className="presionable flex h-11 w-11 items-center justify-center rounded-xl border border-border hover:bg-surface2">
+                  <IconChevronLeft size={18} aria-hidden />
+                </Link>
+              ) : <span className="h-11 w-11" />}
+              <span className="min-w-36 text-center text-sm font-semibold text-text">{nombreMes(mes)}</span>
+              {siguiente <= mesHoy ? (
+                <Link href={href(siguiente)} aria-label="Mes siguiente" className="presionable flex h-11 w-11 items-center justify-center rounded-xl border border-border hover:bg-surface2">
+                  <IconChevronRight size={18} aria-hidden />
+                </Link>
+              ) : <span className="h-11 w-11" />}
+            </nav>
+          </div>
+
+          {errorLineas && <p role="alert" className="text-sm text-brand-red">{errorLineas}</p>}
+          {lineas && (visibles.length === 0 ? (
+            <p className="rounded-xl border border-border bg-surface px-4 py-6 text-center text-sm text-muted">
+              Sin movimientos {filtro === 'todos' ? 'en este mes' : 'con este filtro'}.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+              {visibles.map(l => (
+                <FilaLinea
+                  key={`${l.documento}-${l.documento_id}-${l.importe > 0 ? 'e' : 's'}`}
+                  l={l}
+                  esTarjeta={cuenta.tipo === 'tarjeta'}
+                  onAnular={gestiona && !l.anulado && (l.documento === 'movimientos_cuentas' || l.documento === 'ajustes_saldo') ? () => setAnulando(l) : undefined}
+                />
+              ))}
+            </ul>
+          ))}
+        </section>
+      )}
+
+      <ModalAnular linea={anulando} onClose={() => setAnulando(null)} />
+    </>
+  )
+}
+
+function FilaLinea({ l, esTarjeta, onAnular }: { l: LineaCuenta; esTarjeta: boolean; onAnular?: () => void }) {
+  const entra = l.importe > 0
+  return (
+    <li className={`flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 ${l.anulado ? 'opacity-60' : ''}`}>
+      <div className="min-w-0 flex-1 basis-48">
+        <p className={`text-sm font-medium text-text ${l.anulado ? 'line-through' : ''}`}>{l.descripcion}</p>
+        <p className="text-xs text-muted">
+          {formatearFecha(l.fecha)} · {TIPOS_LINEA[l.tipo]}
+          {l.anulado && ` · Anulado${l.anulado_motivo ? `: ${l.anulado_motivo}` : ''}`}
+        </p>
+      </div>
+      <div className="ml-auto flex items-center gap-3">
+        <div className="text-right">
+          <p className={`text-sm font-semibold tabular-nums ${l.anulado ? 'text-muted line-through' : entra ? 'text-success' : 'text-text'}`}>
+            {entra ? '+' : '−'}{formatearMonedaExacta(Math.abs(l.importe))}
+          </p>
+          {l.acumulado != null && (
+            <p className="text-xs text-muted tabular-nums">
+              {esTarjeta ? 'debe' : 'queda'} {formatearMonedaExacta(esTarjeta ? -l.acumulado : l.acumulado)}
+            </p>
+          )}
+        </div>
+        {onAnular && (
+          <button
+            type="button"
+            onClick={onAnular}
+            className="presionable min-h-11 rounded-xl border border-border px-3 text-xs font-semibold text-muted hover:bg-surface2 hover:text-text"
+          >
+            Anular
+          </button>
+        )}
+      </div>
+    </li>
+  )
+}
+
+function ModalAnular({ linea, onClose }: { linea: LineaCuenta | null; onClose: () => void }) {
+  const toast = useToast()
+  const [motivo, setMotivo] = useState('')
+  const [pendiente, startTransition] = useTransition()
+  const es = linea?.documento === 'ajustes_saldo' ? 'ajuste' : 'movimiento'
+
+  function cerrar() {
+    setMotivo('')
+    onClose()
+  }
+  function anular() {
+    if (!linea) return
+    if (!motivo.trim()) { toast.error('Escribí el motivo de la anulación.'); return }
+    startTransition(async () => {
+      const r = await anularDocumento(linea.documento as 'movimientos_cuentas' | 'ajustes_saldo', linea.documento_id, motivo)
+      if (!r.ok) { toast.error(r.error); return }
+      toast.success(es === 'ajuste' ? 'Ajuste anulado' : 'Movimiento anulado')
+      cerrar()
+    })
+  }
+
+  return (
+    <Modal open={!!linea} onClose={cerrar} title={`Anular ${es}`} accent="red">
+      {linea && (
+        <div className="space-y-4">
+          <p className="text-sm text-muted">
+            <span className="font-medium text-text">{linea.descripcion}</span> · {formatearFecha(linea.fecha)} · {formatearMonedaExacta(Math.abs(linea.importe))}.
+            {' '}Deja de sumar en el saldo, pero se sigue viendo tachado.
+          </p>
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-accent-fg">Motivo (obligatorio)</span>
+            <input className={controlClass} value={motivo} onChange={e => setMotivo(e.target.value)} maxLength={300} autoFocus />
+          </label>
+          <div className="flex gap-2">
+            <button type="button" onClick={cerrar} className="presionable min-h-11 flex-1 rounded-xl border border-border text-sm font-semibold text-text hover:bg-surface2">
+              Cancelar
+            </button>
+            <button type="button" onClick={anular} disabled={pendiente} className="presionable min-h-11 flex-1 rounded-xl bg-red-600 text-sm font-bold text-white hover:bg-red-500 disabled:opacity-40">
+              {pendiente ? 'Anulando…' : 'Anular'}
+            </button>
+          </div>
+        </div>
+      )}
+    </Modal>
+  )
+}

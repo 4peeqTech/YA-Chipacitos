@@ -9,9 +9,10 @@ export const admin: SeccionManual = {
   roles: ['admin'],
   modulos: [],
   resumen: 'Gastos, ventas y conciliación, catálogo, usuarios, parámetros y tareas.',
-  actualizado: '2026-12-08',
+  actualizado: '2026-12-10',
   pendiente: 'Esta sección viene del manual anterior. Se revisa módulo por módulo en próximas entregas; Compras y Fábrica tienen sus propias secciones.',
   novedades: [
+    { fecha: '2026-12-10', texto: 'Nuevo **Tesorería › Cuentas**: el saldo de cada caja, banco, Mercado Pago y tarjeta, calculado desde su saldo inicial. Desde ahí se registra **Mover plata** (incluido el efectivo que un local le rinde a la fábrica) y **Ajustar saldo** contra lo que hay de verdad. **Parámetros › Cajas** pasa a llamarse **Cuentas**, con tipo, unidad y saldo inicial, y cada **forma de pago** tiene un tipo. La forma «Mixto» ya no existe.' },
     { fecha: '2026-12-08', texto: 'En **Nuevo gasto**: proveedor obligatorio con **Dar de alta** rápido, comprobante y número, neto e IVA en la Factura A (la unidad responsable inscripta suma sin IVA), período, vencimientos en cuotas, reparto entre unidades y aviso de **Puede estar repetido**. Un gasto ya no se borra: se **anula** con motivo.' },
     { fecha: '2026-12-08', texto: 'Nuevo en **Parámetros**: **Unidades y razones sociales** (con qué CUIT factura cada unidad y si es responsable inscripta) y **Clientes**. En **Proveedores**, cada uno puede tener cuenta por defecto, plazo de pago y plazos en cuotas, y un **Historial de cambios**. Los montos se escriben con puntos de miles solos (1.500.000,00).' },
     { fecha: '2026-12-04', texto: 'En **Parámetros › Nomenclador › Fudo** decidís qué productos de Fudo sigue el sistema, local por local: los **vinculás** a un ítem del nomenclador o marcás que **no se controlan**. El catálogo de cada local se trae solo todos los días, y lo nuevo aparece arriba.' },
@@ -77,6 +78,31 @@ export const admin: SeccionManual = {
             { situacion: 'Un gasto de Fudo dice "Revisar"', camino: 'Cambió en Fudo después de que lo pagaste acá (se canceló, ya no figura o bajó el monto). Abrilo, mirá los pagos y anulá el que no corresponda.' },
             { situacion: 'Aparece "no se pudo actualizar" con una sucursal', camino: 'Fudo no respondió para ese local (o sus credenciales no andan). Sus gastos se ven como estaban la última vez. Avisá al admin técnico si sigue.' },
             { situacion: 'No puedo eliminar un gasto', camino: 'Si salió de una factura, se anula la factura; si viene de Fudo, se anula en Fudo; si tiene pagos, primero anulalos.' },
+          ],
+        },
+      ],
+    },
+    {
+      ancla: 'tesoreria-cuentas',
+      titulo: 'Tesorería › Cuentas',
+      bloques: [
+        { tipo: 'parrafo', texto: 'En **Tesorería › Cuentas** está cuánta plata hay en cada caja, banco, Mercado Pago y tarjeta, agrupadas por unidad. El saldo **no se carga a mano**: sale del **saldo inicial** de la cuenta más todo lo que pasa en el sistema desde esa fecha (pagos de gastos, movimientos entre cuentas y ajustes). Lo anterior al saldo inicial no suma. Arriba ves lo **Disponible** (todo menos las tarjetas), el **Efectivo en cajas** y lo que hay que pagar de **tarjeta**.' },
+        {
+          tipo: 'pasos',
+          pasos: [
+            { texto: 'Primero, cada cuenta necesita su **saldo inicial** con la fecha del conteo: se carga en **Parámetros › Cuentas**. Hasta que lo tenga, en Tesorería dice **Cargá el saldo inicial** y no suma.' },
+            { texto: 'Tocá una cuenta para ver sus movimientos del mes, con lo que **queda** después de cada uno. Filtrá por tipo (pagos, movimientos, ajustes) y cambiá de mes con las flechas.' },
+            { texto: '**Mover plata**: elegí qué es (**Rendición de efectivo** de un local a la fábrica, **Transferencia**, **Depósito** de una caja al banco o **Extracción**), de qué cuenta sale, en cuál entra, el importe y la fecha. Antes de guardar te muestra cómo quedan las dos cuentas.' },
+            { texto: '**Ajustar saldo**: contá la caja o mirá el home banking, elegí la cuenta y la fecha del conteo y poné el **saldo real**. La app te muestra cuánto dice el sistema y la diferencia; con el motivo, el saldo pasa a ser el real. Si coincide, guardalo igual: queda como control y la cuenta muestra la fecha del **último ajuste**.' },
+            { texto: 'Un movimiento o un ajuste mal cargado se **anula** desde el detalle de la cuenta (tocá **Anular** y contá por qué): deja de sumar, pero se sigue viendo tachado y queda en el historial.' },
+          ],
+        },
+        { tipo: 'parrafo', texto: 'Los pagos con **cheque** o en **cuenta corriente** no mueven ninguna cuenta al registrarse. La tarjeta muestra lo que se **debe**. Para ver Tesorería hace falta el permiso **Ver cuentas, saldos, cheques y cobros**; para mover plata, ajustar y editar cuentas, **Registrar cobros, movimientos, ajustes y cheques**.' },
+        {
+          tipo: 'queHagoSi',
+          casos: [
+            { situacion: 'No me deja mover plata a una cuenta', camino: 'Las dos cuentas necesitan saldo inicial y la fecha no puede ser anterior a él. La rendición de efectivo va de una caja a otra; el depósito, de una caja a un banco; la extracción, al revés.' },
+            { situacion: 'El saldo no coincide con el banco', camino: 'Revisá los movimientos del mes en el detalle de la cuenta. Si falta algo que no está en el sistema (una comisión, un débito), hacé un **Ajuste de saldo** con el motivo.' },
           ],
         },
       ],
@@ -251,8 +277,8 @@ export const admin: SeccionManual = {
           items: [
             '**Proveedores** — alta y edición de proveedores vinculables a gastos.',
             '**APIs** — configuración de claves y conexiones externas (Posberry, Fudo, etc.).',
-            '**Cajas** — administración de cajas disponibles para registrar gastos.',
-            '**Formas de pago** — alta y edición de medios de pago aceptados.',
+            '**Cuentas** — cajas, bancos, Mercado Pago y tarjetas: tipo, unidad, razón social, banco y alias o CBU, y el **saldo inicial con su fecha**, desde donde se calcula el saldo en Tesorería. Una cuenta que ya no se usa se desactiva (no se borra).',
+            '**Formas de pago** — cada una tiene un **tipo** (efectivo, transferencia, débito automático, cheque, tarjeta, cuenta corriente…) que dice qué cuenta lleva y si mueve su saldo. Una forma que ya se usó en pagos no se renombra ni se borra: se desactiva.',
             '**Unidades y razones sociales** — con qué CUIT factura cada unidad y si es responsable inscripta (sus gastos con Factura A suman sin IVA). Cada unidad tiene un tipo: solo las de tipo Local son sucursales; Fábrica, Depósito, Churrería y Administración reciben gastos pero no se eligen como sucursal.',
             '**Clientes** — a quién se le registra un cobro (Supermax, mayoristas). El CUIT es opcional; los que se dan de alta rápido quedan «a revisar».',
             '**Proveedores** — en la ficha: cuenta por defecto (se propone al cargar un gasto), plazo de pago en días y plazos en cuotas (por ejemplo 30/60/90). Un proveedor dado de alta rápido desde un gasto aparece «a revisar»: revisá sus datos y tocá **Marcar revisado**. Abajo de los datos, **Historial de cambios** muestra quién cambió qué y cuándo.',

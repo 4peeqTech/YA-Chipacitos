@@ -26,7 +26,7 @@ export interface AccesoComparable {
 export function accesoSegunReglaVieja(rol: string, modulosPermitidos: string[]): AccesoComparable {
   const modulos = new Set(modulosPermitidos)
   if (rol === 'admin') {
-    return { areas: [...AREAS_DE_ROL.admin].sort(), pantallas: MODULOS.map(m => clavePantalla(m.key)).sort() }
+    return { areas: [...AREAS_DE_ROL.admin].sort(), pantallas: MODULOS.filter(m => !m.permiso).map(m => clavePantalla(m.key)).sort() }
   }
   const areasFijas = AREAS_DE_ROL[rol]
   if (areasFijas) {
@@ -36,7 +36,7 @@ export function accesoSegunReglaVieja(rol: string, modulosPermitidos: string[]):
   // Squad y roles personalizados: /admin con sus módulos, menos los soloAdmin.
   return {
     areas: ['administracion'],
-    pantallas: MODULOS.filter(m => !m.soloAdmin && modulos.has(m.key)).map(m => clavePantalla(m.key)).sort(),
+    pantallas: MODULOS.filter(m => !m.permiso && !m.soloAdmin && modulos.has(m.key)).map(m => clavePantalla(m.key)).sort(),
   }
 }
 
