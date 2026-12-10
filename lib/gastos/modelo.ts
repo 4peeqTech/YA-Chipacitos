@@ -95,8 +95,9 @@ export interface GastoVista {
   /**
    * G9. 'gasto': de Fudo, de un mes cerrado; no suma hasta que se elige el mes.
    * 'cambio': Fudo trajo un cambio para un gasto de un mes cerrado; se aplica al reabrirlo.
+   * mesFudo: el mes de la fecha que manda Fudo; mesGasto: el período del gasto.
    */
-  espera: { tipo: 'gasto' | 'cambio'; mesFudo: string } | null
+  espera: { tipo: 'gasto' | 'cambio'; mesFudo: string; mesGasto: string } | null
 }
 
 /**
@@ -252,8 +253,10 @@ export function armarGastos(filas: GastoFila[], pedidoDeFactura: Record<string, 
       vencimientos: Array.isArray(g.vencimientos) ? (g.vencimientos as { nro: number; fecha: string | null; importe: number }[]) : [],
       anulado: g.anulado_en ? { en: g.anulado_en, motivo: g.anulado_motivo, por: g.anulado_por_nombre } : null,
       espera: g.en_espera && g.estado !== 'Anulado'
-        ? { tipo: 'gasto', mesFudo: (g.fecha ?? '').slice(0, 7) }
-        : g.fudo_espera != null ? { tipo: 'cambio', mesFudo: (g.fecha ?? '').slice(0, 7) } : null,
+        ? { tipo: 'gasto', mesFudo: (g.fecha ?? '').slice(0, 7), mesGasto: (g.periodo || g.fecha || '').slice(0, 7) }
+        : g.fudo_espera != null
+          ? { tipo: 'cambio', mesFudo: fechaDeFudo(g.fudo_espera).slice(0, 7) || (g.fecha ?? '').slice(0, 7), mesGasto: (g.periodo || g.fecha || '').slice(0, 7) }
+          : null,
     })
   }
   return res.sort((a, b) => b.fecha.localeCompare(a.fecha))
@@ -367,8 +370,10 @@ export interface ResumenGastos {
   otrosCount: number
   /** Del período, los de Fudo que todavía no tienen cuenta. */
   sinClasificarCount: number
-  /** G9: los de Fudo en espera por un mes cerrado (de cualquier fecha). */
+  /** G9: los de Fudo en espera por un mes cerrado (de cualquier fecha): no suman hasta elegir el mes. */
   esperaCount: number
+  /** G9: cambios de Fudo a gastos de meses cerrados, sin aplicar (el gasto sí suma). */
+  cambiosEsperaCount: number
   /** Suma de lo que muestra la lista con todos los filtros. */
   filtradoTotal: number
 }
@@ -391,7 +396,14 @@ export function leerResumen(j: unknown): ResumenGastos {
     sinClasificarCount: n('sin_clasificar_count'),
     filtradoTotal: n('filtrado_total'),
     esperaCount: n('espera_count'),
+    cambiosEsperaCount: n('cambios_espera_count'),
   }
+}
+
+/** La fecha del ítem de Fudo guardado en fudo_espera ('' si no tiene). */
+function fechaDeFudo(j: unknown): string {
+  const f = j && typeof j === 'object' && !Array.isArray(j) ? (j as Record<string, unknown>).fecha : null
+  return typeof f === 'string' ? f : ''
 }
 
 function redondear(n: number): number {

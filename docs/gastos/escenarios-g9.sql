@@ -3,7 +3,8 @@
 --
 --   npx supabase db query --remote=fafckqysyvtlslfnpzrh --yes -f docs/gastos/escenarios-g9.sql
 --
--- Antes de aplicar la migración: "begin;" + 20261210200000_gastos_mes_cerrado.sql + este archivo sin su "begin;".
+-- Antes de aplicar las migraciones: "begin;" + 20261210200000_gastos_mes_cerrado.sql + 20261210210000_gastos_mes_cerrado_qa.sql
+-- + este archivo sin su "begin;".
 -- Usuarios: qa-admin 37794588-426a-4699-85df-889b6b828e07, qa-local 93b4b0a1-a7c2-4932-a17e-9be77de9dc60.
 -- Arma documentos de octubre con el mes abierto, cierra octubre y prueba que no se pueda tocar nada de ese mes.
 begin;
@@ -306,6 +307,42 @@ begin
   insert into _r (caso, ok, detalle) values ('54 con octubre reabierto, el pago de Fudo vuelve a su fecha (30/10) en la siguiente sincronización',
     (select p.fecha from gastos g join gastos_pagos a on a.gasto_id = g.id join pagos p on p.id = a.pago_id
       where g.local = 'YA! VERA' and g.fudo_id = 'QA-G9-F3' and p.anulado_en is null) = date '2026-10-30', null);
+end $$;
+
+-- Ajustes del code review (20261210210000).
+do $$
+declare e text; j jsonb; x record; g uuid;
+begin
+  -- Un gasto en espera de noviembre no va a octubre (antes que su fecha).
+  perform pg_temp.fudo('QA-G9-F7', '2026-12-03', 4000, '2026-11-28');
+  perform periodos_cerrar('2026-11');
+  perform pg_temp.fudo('QA-G9-F5', '2026-11-10', 2000, '2026-11-10');
+  g := (select id from gastos where local = 'YA! VERA' and fudo_id = 'QA-G9-F5');
+  e := pg_temp.err(format($q$select gastos_espera_resolver(%L, '2026-10')$q$, g));
+  insert into _r (caso, ok, detalle) values ('55 un gasto en espera no va a un mes anterior al suyo', e like 'Un gasto en espera va a su mes (2026-11)%', e);
+  j := gastos_espera_resolver(g, '2026-12');
+  insert into _r (caso, ok, detalle) values ('56 a diciembre: su pago de noviembre se registra el 01/12',
+    pg_temp.estado(g) = 'Pagado' and (select p.fecha from gastos_pagos a join pagos p on p.id = a.pago_id where a.gasto_id = g) = date '2026-12-01', j::text);
+
+  -- Un pago de Fudo que estaba en noviembre (ahora cerrado) y Fudo lo pasa a diciembre: queda pendiente.
+  perform pg_temp.fudo('QA-G9-F7', '2026-12-03', 4000, '2026-12-02');
+  select g2.fudo_espera, (select p.fecha from gastos_pagos a join pagos p on p.id = a.pago_id where a.gasto_id = g2.id and p.anulado_en is null) f
+    into x from gastos g2 where local = 'YA! VERA' and fudo_id = 'QA-G9-F7';
+  insert into _r (caso, ok, detalle) values ('57 mover un pago de Fudo desde un mes cerrado: no se mueve y queda pendiente',
+    x.fudo_espera is not null and x.f = date '2026-11-28', x.f::text);
+  perform periodos_reabrir('2026-11', 'QA G9 fin');
+
+  -- Un gasto de Fudo con período cargado a mano sigue la fecha de Fudo.
+  perform pg_temp.fudo('QA-G9-F6', '2026-12-05', 1000);
+  update gastos set periodo = '2026-11' where local = 'YA! VERA' and fudo_id = 'QA-G9-F6';
+  perform pg_temp.fudo('QA-G9-F6', '2026-12-06', 1000);
+  j := pg_temp.fudo('QA-G9-F6', '2026-12-06', 1000);
+  insert into _r (caso, ok, detalle) values ('58 con período a mano, la fecha de Fudo se aplica y no queda «cambiado» para siempre',
+    (select fecha from gastos where local = 'YA! VERA' and fudo_id = 'QA-G9-F6') = date '2026-12-06' and (j->>'cambiados')::int = 0, j::text);
+
+  insert into _r (caso, ok, detalle) values ('59 el resumen separa los en espera de los cambios pendientes',
+    gastos_resumen() ? 'cambios_espera_count'
+      and (gastos_resumen()->>'espera_count')::int = (select count(*) from gastos where en_espera and estado <> 'Anulado'), gastos_resumen()::text);
 end $$;
 
 select n, case when ok then 'OK' else 'FALLA' end as r, caso, detalle from _r order by n;

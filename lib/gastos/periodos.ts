@@ -28,8 +28,9 @@ export function avisoMesCerrado(fechaOPeriodo: string | null | undefined, cerrad
 
 /**
  * Los meses a los que puede ir un gasto de Fudo en espera: el suyo (aunque
- * esté cerrado, para mostrarlo) y los abiertos de los últimos 12 hasta el actual,
- * del más nuevo al más viejo.
+ * esté cerrado, para mostrarlo) y los abiertos posteriores hasta el actual, del
+ * más nuevo al más viejo. Uno anterior no: sus pagos de Fudo quedarían antes
+ * del gasto (la base también lo rechaza).
  */
 export function mesesParaElegir(hoy: string, mesFudo: string, cerrados: readonly string[]): { periodo: string; cerrado: boolean }[] {
   const actual = periodoDe(hoy)
@@ -42,15 +43,15 @@ export function mesesParaElegir(hoy: string, mesFudo: string, cerrados: readonly
   }
   if (mesFudo && mesFudo <= actual && !lista.includes(mesFudo)) lista.push(mesFudo)
   return lista
-    .filter(p => p === mesFudo || !cerrados.includes(p))
+    .filter(p => p === mesFudo || (p > mesFudo && !cerrados.includes(p)))
     .sort((x, y) => y.localeCompare(x))
     .map(p => ({ periodo: p, cerrado: cerrados.includes(p) }))
 }
 
-/** El mes que se propone para un gasto en espera: el primero abierto después del suyo, o el actual. */
+/** El mes que se propone para un gasto en espera: el suyo si se reabrió, si no el primero abierto después; '' si no hay ninguno. */
 export function mesPropuesto(hoy: string, mesFudo: string, cerrados: readonly string[]): string {
   const opciones = mesesParaElegir(hoy, mesFudo, cerrados).filter(o => !o.cerrado).map(o => o.periodo).sort()
-  return opciones.find(p => p > mesFudo) ?? opciones[opciones.length - 1] ?? periodoDe(hoy)
+  return opciones[0] ?? ''
 }
 
 function capitalizar(s: string): string {

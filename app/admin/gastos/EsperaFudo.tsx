@@ -28,13 +28,14 @@ export default function EsperaFudo({ gasto, hoy, ocupado, onListo }: {
   const [elegido, setElegido] = useState<string | null>(null)
   if (!espera) return null
 
-  const mes = nombrePeriodo(espera.mesFudo)
   if (espera.tipo === 'cambio') {
+    // El mes cerrado puede ser el del gasto o el de la fecha nueva que manda Fudo.
+    const mesCerrado = cerrados.includes(espera.mesGasto) ? espera.mesGasto : espera.mesFudo
     return (
       <div role="status" className="space-y-1 rounded-xl border border-warning bg-warning-bg px-4 py-3 text-sm text-warning">
         <p className="flex items-center gap-2 font-semibold"><IconLock size={16} aria-hidden /> Cambio de Fudo en espera</p>
         <p>
-          Fudo cambió este gasto (monto, fecha o anulación), pero {mes} está cerrado: el gasto sigue como estaba.
+          Fudo cambió este gasto (monto, fecha, un pago o lo canceló), pero {nombrePeriodo(mesCerrado)} está cerrado: el gasto sigue como estaba.
           El cambio se aplica solo en la próxima actualización de Fudo después de{' '}
           <Link href="/admin/gastos/meses" className="font-semibold underline decoration-2 underline-offset-4">reabrir el mes</Link>.
         </p>
@@ -42,9 +43,10 @@ export default function EsperaFudo({ gasto, hoy, ocupado, onListo }: {
     )
   }
 
+  const mes = nombrePeriodo(espera.mesFudo)
   const opciones = mesesParaElegir(hoy, espera.mesFudo, cerrados)
-  const valor = elegido ?? mesPropuesto(hoy, espera.mesFudo, cerrados)
-  const elegidoCerrado = opciones.find(o => o.periodo === valor)?.cerrado ?? false
+  const valor = elegido ?? (mesPropuesto(hoy, espera.mesFudo, cerrados) || espera.mesFudo)
+  const elegidoCerrado = opciones.find(o => o.periodo === valor)?.cerrado ?? cerrados.includes(valor)
 
   function mandar() {
     if (elegidoCerrado) return
@@ -61,7 +63,7 @@ export default function EsperaFudo({ gasto, hoy, ocupado, onListo }: {
       <p className="flex items-center gap-2 font-semibold text-warning"><IconLock size={16} aria-hidden /> En espera: elegí a qué mes va</p>
       <p className="text-text">
         Fudo lo trajo con fecha de {mes}, que está cerrado. Hasta que elijas el mes no suma en ningún total, no aparece en la agenda y no se puede pagar.
-        Si lo mandás a otro mes, la fecha pasa al día 1 de ese mes y la de Fudo queda en las observaciones.
+        Va a su mes o a uno posterior: si lo mandás a otro, la fecha pasa al día 1 de ese mes y la de Fudo queda en las observaciones.
       </p>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <select className={`${controlClass} min-h-11 w-full sm:w-64`} value={valor} onChange={e => setElegido(e.target.value)} aria-label="Mes al que va el gasto">
