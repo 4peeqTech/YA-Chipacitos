@@ -14,6 +14,7 @@ import { Puntos } from '@/components/ui/Cargando'
 import { Field, controlClass } from '@/components/ui/Field'
 import { useConfirmar, useToast } from '@/components/ui/ProveedorUI'
 import { formatearFecha, formatearFechaHora, formatearMonedaExacta } from '@/lib/formato'
+import { nombreMesCorto } from '@/lib/gastos/tarjeta'
 import { hoyISO } from '@/lib/fechas'
 import { mensajeError } from '@/lib/errores'
 import type { CuentaPlan } from '@/lib/gastos/plan'
@@ -57,6 +58,26 @@ function BotonArchivo({ valor, texto }: { valor: string; texto: string }) {
 }
 
 /** Un pago del historial. Anular pide el motivo acá mismo. */
+/** G8: «Pagado con <tarjeta> en N cuotas», con qué cuota pagó cada resumen. */
+function CuotasPago({ cuotas, caja }: { cuotas: NonNullable<PagoVista['cuotas']>; caja: string | null }) {
+  const pagas = cuotas.filter(c => c.pagada).length
+  return (
+    <details className="text-xs text-muted">
+      <summary className="presionable inline-flex min-h-11 cursor-pointer items-center">
+        Pagado con {caja ?? 'la tarjeta'} en {cuotas.length === 1 ? '1 pago' : `${cuotas.length} cuotas`} · {pagas} de {cuotas.length} {pagas === 1 ? 'paga' : 'pagas'} en resúmenes
+      </summary>
+      <ul className="space-y-0.5 pb-1">
+        {cuotas.map(c => (
+          <li key={c.nro} className="flex flex-wrap gap-x-2">
+            <span className="tabular-nums">Cuota {c.nro} · {nombreMesCorto(c.mes)} · {formatearMonedaExacta(c.importe)}</span>
+            <span className={c.pagada ? 'text-success' : ''}>{c.pagada ? `paga${c.pagadaEl ? ` el ${formatearFecha(c.pagadaEl)}` : ''}` : 'pendiente'}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
+}
+
 function FilaPago({ pago, ocupado, onAnular }: { pago: PagoVista; ocupado: boolean; onAnular: (motivo: string) => void }) {
   const [anulando, setAnulando] = useState(false)
   const [motivo, setMotivo] = useState('')
@@ -82,6 +103,7 @@ function FilaPago({ pago, ocupado, onAnular }: { pago: PagoVista; ocupado: boole
           )}
           {pago.monto < 0 && !pago.rechazo && <p className="text-xs text-success">Nota de crédito aplicada en un pago</p>}
           {pago.cheques && !pago.rechazo && <p className="text-xs text-muted">Con {pago.cheques}</p>}
+          {pago.cuotas && pago.cuotas.length > 0 && !pago.rechazo && <CuotasPago cuotas={pago.cuotas} caja={pago.caja} />}
           {pago.nota && <p className="text-xs text-muted">{pago.nota}</p>}
           {anulado && (
             <p className="text-xs text-muted">
@@ -322,7 +344,9 @@ export default function GastoForm({
   const esNuevo = gasto == null
   // G5: «Ya está pagado» ofrece solo las cuentas que van con la forma (la base lo valida igual).
   const tipoFormaPrevista = pagoCatalogos.formas.find(f => f.nombre === form.formaPago)?.tipo
+  // Con cheques o tarjeta (cuotas) se paga desde Registrar pago, no como «Ya está pagado».
   const conCheque = tipoFormaPrevista === 'cheque_propio' || tipoFormaPrevista === 'echeq_propio' || tipoFormaPrevista === 'cheque_terceros'
+    || tipoFormaPrevista === 'tarjeta'
   const cuentasYaPagado = tipoFormaPrevista && !conCheque ? cuentasParaForma(tipoFormaPrevista, pagoCatalogos.cuentas) : []
   const deFudo = gasto?.fudo != null
   const bloqueo = bloqueoFactura(gasto)

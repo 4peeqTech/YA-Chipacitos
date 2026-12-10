@@ -55,7 +55,7 @@ export const admin: SeccionManual = {
             { texto: 'Arriba de la lista elegís el período (por defecto, el mes actual), el estado, el local, el origen y la cuenta, y buscás por proveedor, cuenta, factura o pedido (sin importar las tildes). El link de la página guarda los filtros: lo podés compartir.' },
           ],
         },
-        { tipo: 'parrafo', texto: '**Pagos.** Se pagan desde la **Agenda de pagos** (varios gastos juntos) o abriendo el gasto y tocando **Registrar pago**: forma de pago, la cuenta de la que sale la plata (solo las que corresponden: efectivo de una caja, transferencia de un banco o Mercado Pago), fecha, importe y comprobante. Si pagás una parte, el gasto queda **Parcial** con lo que falta, y en el gasto se ve qué cuota quedó pagada. Cada pago queda en el historial; si uno está mal, tocá **Anular** y contá por qué: deja de sumar pero no se borra. Si el pago cubría varios gastos, se anula entero. Para pagar con **cheques** mirá **Tesorería › Cheques**.' },
+        { tipo: 'parrafo', texto: '**Pagos.** Se pagan desde la **Agenda de pagos** (varios gastos juntos) o abriendo el gasto y tocando **Registrar pago**: forma de pago, la cuenta de la que sale la plata (solo las que corresponden: efectivo de una caja, transferencia de un banco o Mercado Pago), fecha, importe y comprobante. Si pagás una parte, el gasto queda **Parcial** con lo que falta, y en el gasto se ve qué cuota quedó pagada. Cada pago queda en el historial; si uno está mal, tocá **Anular** y contá por qué: deja de sumar pero no se borra. Si el pago cubría varios gastos, se anula entero. Para pagar con **cheques** mirá **Tesorería › Cheques**; con **tarjeta de crédito**, **Tarjetas de crédito** más abajo.' },
         { tipo: 'parrafo', texto: '**Gastos de Fudo.** La app trae los gastos que los locales cargan en Fudo al abrir Gastos o Pendientes, con el botón **Actualizar** y una vez por día. Lo que en Fudo está en **Cta. Cte.** entra como pendiente de pago (es deuda con el proveedor); lo pagado en efectivo entra pagado con la caja del local. Entran **Sin clasificar**: abrilos y elegí la cuenta (arriba de la lista hay un aviso con los que faltan). Acá se clasifican y se pagan; el monto, la fecha y el proveedor se corrigen en Fudo. La app **nunca cambia nada en Fudo**: si pagás acá, en Fudo sigue figurando impago.' },
         { tipo: 'parrafo', texto: '**Gastos que se repiten** (alquiler, sueldos, servicios): en **Gastos › Que se repiten** cargás el gasto una vez, con el día del mes, y la app lo crea cada mes como pendiente de pago. Si el monto cambia todos los meses (luz, agua), nace con el monto del mes anterior y marcado **monto a confirmar** hasta que lo confirmes o lo corrijas. Si un mes no corresponde, eliminá ese gasto: queda anulado y no se vuelve a generar.' },
         { tipo: 'parrafo', texto: '**Anular.** Un gasto no se borra: abrilo, tocá **Anular gasto** y contá por qué. Deja de sumar y queda en el historial con quién, cuándo y el motivo. Si tiene pagos, primero anulá los pagos. Cambiar un gasto que ya tiene pagos también pide un motivo.' },
@@ -148,6 +148,29 @@ export const admin: SeccionManual = {
             { situacion: 'Rechazaron un cheque de terceros que endosamos', camino: 'Tocá **Lo rechazaron**. Si el pago había dejado saldo a favor, se descuenta primero de ahí; el resto vuelve a deberse en los gastos, empezando por el que vence más tarde. Si ese saldo a favor ya se usó en otro pago, la app te pide anular primero ese pago.' },
             { situacion: 'Rechazaron un cheque que ya depositamos', camino: 'Tocá **Lo rechazaron**: se descuenta del banco en la fecha del rechazo. Lo de antes no cambia.' },
             { situacion: 'Quiero anular un pago con cheques', camino: 'Anulalo desde el gasto: los cheques propios quedan anulados y los de terceros vuelven a la cartera. Si un cheque propio ya se debitó, el pago no se anula; si el banco lo devolvió, hacé un **Ajuste de saldo**.' },
+          ],
+        },
+      ],
+    },
+    {
+      ancla: 'tesoreria-tarjetas',
+      titulo: 'Tarjetas de crédito',
+      bloques: [
+        { tipo: 'parrafo', texto: 'Cada tarjeta es una cuenta de tipo **Tarjeta** en **Parámetros › Cuentas**, con su banco emisor y, si querés, su **día de cierre**. Su saldo es lo que se **debe**: las compras lo suben y el pago de cada resumen lo baja.' },
+        {
+          tipo: 'pasos',
+          pasos: [
+            { texto: '**Pagar con tarjeta**: en **Registrar pago** elegí **Tarjeta de credito**, la tarjeta y en cuántas **cuotas** (de 1 a 24). La app te muestra las cuotas: arrancan en el resumen del mes siguiente, o en el del mismo mes si la compra es antes del día de cierre. Si no da justo, la diferencia de centavos va en la última.' },
+            { texto: 'El gasto queda **pagado** y **entero en su mes**; la deuda pasa a la tarjeta. En la ficha del gasto dice «Pagado con <tarjeta> en N cuotas», con cada cuota y si ya se pagó.' },
+            { texto: '**Pagar el resumen**: en la **Agenda de pagos**, arriba, están los **Resúmenes de tarjeta** por mes. Tocá **Pagar resumen**, elegí de qué cuenta sale la plata y la fecha. Vienen tildadas las cuotas de ese mes; podés sumar o sacar. El pago es la suma de las cuotas elegidas: sale de la cuenta y baja lo que se debe de la tarjeta.' },
+          ],
+        },
+        {
+          tipo: 'queHagoSi',
+          casos: [
+            { situacion: 'Cargué mal el pago de un resumen', camino: 'Anulalo desde **Tesorería › Cuentas**, en la tarjeta o en la cuenta de la que salió: sus cuotas vuelven a quedar pendientes.' },
+            { situacion: 'Quiero anular una compra con tarjeta', camino: 'Anulá el pago desde el gasto. Si alguna cuota ya se pagó en un resumen, primero anulá ese pago del resumen.' },
+            { situacion: 'El resumen trae intereses o impuestos', camino: 'Cargalos como un gasto aparte y pagalos con el resumen o como corresponda.' },
           ],
         },
       ],

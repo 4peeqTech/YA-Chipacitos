@@ -555,6 +555,8 @@ export interface PagoVista {
   cheques: string | null
   /** G6: la fila es la reversión de un cheque rechazado (monto negativo). */
   rechazo: { numero: string; motivo: string | null } | null
+  /** G8: las cuotas de un pago con tarjeta, con su estado. */
+  cuotas: { nro: number; mes: string; importe: number; pagada: boolean; pagadaEl: string | null }[] | null
 }
 
 /** Los vigentes primero (el más reciente arriba) y después los anulados. */
@@ -578,6 +580,10 @@ export function armarPagos(filas: PagoFila[]): PagoVista[] {
       nota: p.nota ?? null,
       cheques: p.pago_cheques ?? null,
       rechazo: p.cheque_id ? { numero: p.cheque_numero ?? '', motivo: p.cheque_rechazo_motivo ?? null } : null,
+      cuotas: Array.isArray(p.pago_cuotas)
+        ? (p.pago_cuotas as { nro: number; mes: string; importe: number; pagada: boolean; pagada_el: string | null }[])
+            .map(c => ({ nro: c.nro, mes: c.mes, importe: Number(c.importe), pagada: c.pagada, pagadaEl: c.pagada_el }))
+        : null,
     }))
     .sort((a, b) => Number(!!a.anulado) - Number(!!b.anulado) || b.fecha.localeCompare(a.fecha))
 }

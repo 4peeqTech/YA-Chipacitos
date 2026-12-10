@@ -110,6 +110,8 @@ const RegistrarPago = z.object({
   cheques: z.array(z.object({ numero: z.string().trim().min(1).max(40), fechaCobro: z.iso.date(), importe: z.number().positive() })).max(50).optional(),
   /** G6: con «Cheque de terceros», los de la cartera (el importe es su suma). */
   chequeIds: z.array(z.uuid()).max(50).optional(),
+  /** G8: con tarjeta, en cuántas cuotas (1 a 24). */
+  cuotas: z.number().int().min(1).max(24).optional(),
 })
 
 /** G5: un pago de uno o varios gastos del mismo proveedor (pagos_registrar valida todo). */
@@ -125,6 +127,7 @@ export async function registrarPago(entrada: z.input<typeof RegistrarPago>): Pro
         comprobante_url: d.comprobanteUrl ?? '', nota: d.nota ?? '',
         ...(d.cheques ? { cheques: d.cheques.map(c => ({ numero: c.numero, fecha_cobro: c.fechaCobro, importe: c.importe })) } : {}),
         ...(d.chequeIds ? { cheque_ids: d.chequeIds } : {}),
+        ...(d.cuotas ? { cuotas: d.cuotas } : {}),
       },
       p_aplicaciones: d.aplicaciones.map(a => (a.monto == null ? { gasto_id: a.gastoId } : { gasto_id: a.gastoId, monto: a.monto })),
     })
@@ -415,5 +418,22 @@ export async function eliminarRecurrente(id: string): Promise<Resultado<null>> {
     return ok(null)
   } catch (e) {
     return fallo(e, 'No se pudo eliminar.')
+  }
+}
+
+/** G8: las cuotas sin pagar de una tarjeta, para «Pagar resumen». Solo lectura. */
+export async function cuotasPendientesTarjeta(cuentaId: string): Promise<Resultado<{
+  id: string; nro: number; de: number; mes: string; importe: number; fechaCompra: string; proveedor: string; detalle: string | null
+}[]>> {
+  if (!z.uuid().safeParse(cuentaId).success) return fallo(null, 'No encontramos esa tarjeta. Recargá la página.')
+  try {
+    const supabase = await createClientTipado()
+    const { data, error } = await supabase.rpc('tarjeta_cuotas_pendientes', { p_cuenta: cuentaId })
+    if (error) return fallo(error, 'No pudimos traer las cuotas de la tarjeta.')
+    return ok((data ?? []).map(c => ({
+      id: c.id, nro: c.nro, de: c.de, mes: c.mes, importe: Number(c.importe), fechaCompra: c.fecha_compra, proveedor: c.proveedor, detalle: c.detalle,
+    })))
+  } catch (e) {
+    return fallo(e, 'No pudimos traer las cuotas de la tarjeta.')
   }
 }

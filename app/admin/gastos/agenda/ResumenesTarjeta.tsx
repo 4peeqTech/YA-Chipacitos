@@ -1,0 +1,194 @@
+'use client'
+
+import { useEffect, useState, useTransition } from 'react'
+import { IconCircleCheck, IconCreditCard } from '@tabler/icons-react'
+import Modal from '@/components/ui/Modal'
+import DatePicker from '@/components/ui/DatePicker'
+import { Puntos } from '@/components/ui/Cargando'
+import { Field, controlClass } from '@/components/ui/Field'
+import { useAcceso } from '@/components/ui/AccesoModulos'
+import { useToast } from '@/components/ui/ProveedorUI'
+import { puede } from '@/lib/permisos/acceso'
+import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
+import { TIPOS_CUENTA, type TipoCuenta } from '@/lib/gastos/formas'
+import { nombreMesCorto } from '@/lib/gastos/tarjeta'
+import { cuotasPendientesTarjeta } from '../acciones'
+import { pagarResumenTarjeta } from '../../tesoreria/acciones'
+
+/** tarjeta_resumenes: lo que se debe de cada tarjeta en un mes. */
+export interface ResumenTarjeta {
+  cuentaId: string
+  tarjeta: string
+  mes: string
+  cuotas: number
+  importe: number
+}
+
+/** Cuenta desde la que se puede pagar un resumen (con saldo inicial, activa, no tarjeta). */
+export interface CuentaOrigen {
+  id: string
+  nombre: string
+  tipo: string
+  unidad: string | null
+  saldoInicialFecha: string
+}
+
+type Cuota = Awaited<ReturnType<typeof cuotasPendientesTarjeta>> extends infer R ? R extends { ok: true; data: infer D } ? D extends (infer X)[] ? X : never : never : never
+
+/**
+ * G8: las cuotas de tarjeta sin pagar, agrupadas en «Resumen <tarjeta> <mes>».
+ * «Pagar resumen» arma el movimiento de una cuenta a la tarjeta con esas cuotas.
+ */
+export default function ResumenesTarjeta({ resumenes, origenes, hoy }: { resumenes: ResumenTarjeta[]; origenes: CuentaOrigen[]; hoy: string }) {
+  const acceso = useAcceso()
+  const gestiona = !!acceso && (acceso.esAdmin || puede(acceso, 'tesoreria.gestionar'))
+  const [pagando, setPagando] = useState<ResumenTarjeta | null>(null)
+  if (resumenes.length === 0) return null
+  const mesHoy = `${hoy.slice(0, 7)}-01`
+  const total = resumenes.reduce((s, r) => s + r.importe, 0)
+
+  return (
+    <section aria-label="Resúmenes de tarjeta" className="space-y-2">
+      <h2 className="flex flex-wrap items-baseline justify-between gap-2 text-sm font-semibold text-muted">
+        <span className="inline-flex items-center gap-1.5"><IconCreditCard size={16} aria-hidden /> Resúmenes de tarjeta</span>
+        <span className="tabular-nums text-text">{formatearMonedaExacta(total)}</span>
+      </h2>
+      <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+        {resumenes.map(r => (
+          <li key={`${r.cuentaId}-${r.mes}`} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3">
+            <div className="min-w-0 flex-1 basis-48">
+              <p className="font-medium text-text">Resumen {r.tarjeta} {nombreMesCorto(r.mes)}</p>
+              <p className="text-xs text-muted">
+                {r.cuotas === 1 ? '1 cuota' : `${r.cuotas} cuotas`}
+                {r.mes < mesHoy && <span className="text-warning"> · de un mes que ya pasó</span>}
+              </p>
+            </div>
+            <p className="shrink-0 font-semibold tabular-nums text-text">{formatearMonedaExacta(r.importe)}</p>
+            {gestiona && (
+              <button type="button" onClick={() => setPagando(r)}
+                className="presionable min-h-11 w-full rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2 sm:w-auto">
+                Pagar resumen
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {gestiona && <PagarResumen resumen={pagando} origenes={origenes} hoy={hoy} onClose={() => setPagando(null)} />}
+    </section>
+  )
+}
+
+function PagarResumen({ resumen, origenes, hoy, onClose }: { resumen: ResumenTarjeta | null; origenes: CuentaOrigen[]; hoy: string; onClose: () => void }) {
+  return (
+    <Modal open={!!resumen} onClose={onClose} title={resumen ? `Pagar resumen ${resumen.tarjeta}` : ''} size="lg" pantallaCompletaMobile>
+      {resumen && <Cuerpo resumen={resumen} origenes={origenes} hoy={hoy} onClose={onClose} />}
+    </Modal>
+  )
+}
+
+function Cuerpo({ resumen, origenes, hoy, onClose }: { resumen: ResumenTarjeta; origenes: CuentaOrigen[]; hoy: string; onClose: () => void }) {
+  const toast = useToast()
+  const [pendiente, startTransition] = useTransition()
+  const [cuotas, setCuotas] = useState<Cuota[] | null>(null)
+  const [elegidas, setElegidas] = useState<Set<string>>(new Set())
+  const [origen, setOrigen] = useState(origenes.length === 1 ? origenes[0].id : '')
+  const [fecha, setFecha] = useState(hoy)
+  const [intento, setIntento] = useState(false)
+
+  // Las cuotas pendientes de la tarjeta; vienen tildadas las del mes elegido.
+  useEffect(() => {
+    let vigente = true
+    void cuotasPendientesTarjeta(resumen.cuentaId).then(r => {
+      if (!vigente) return
+      if (!r.ok) { toast.error(r.error); setCuotas([]); return }
+      setCuotas(r.data)
+      setElegidas(new Set(r.data.filter(c => c.mes === resumen.mes).map(c => c.id)))
+    })
+    return () => { vigente = false }
+  }, [resumen.cuentaId, resumen.mes, toast])
+
+  const cuenta = origenes.find(o => o.id === origen) ?? null
+  const total = Math.round((cuotas ?? []).filter(c => elegidas.has(c.id)).reduce((s, c) => s + c.importe, 0) * 100) / 100
+  const meses = [...new Set((cuotas ?? []).map(c => c.mes))]
+  const error =
+    !cuenta ? 'Elegí de qué cuenta sale la plata.'
+    : !fecha ? 'Elegí la fecha del pago.'
+    : fecha < cuenta.saldoInicialFecha ? `La fecha es anterior al saldo inicial de ${cuenta.nombre}.`
+    : elegidas.size === 0 ? 'Elegí las cuotas que paga el resumen.'
+    : null
+
+  function alternar(id: string) {
+    setElegidas(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  }
+
+  function guardar() {
+    setIntento(true)
+    if (error || !cuenta) return
+    startTransition(async () => {
+      const r = await pagarResumenTarjeta({ fecha, origen: cuenta.id, tarjeta: resumen.cuentaId, importe: total, cuotas: [...elegidas] })
+      if (!r.ok) { toast.error(r.error); return }
+      toast.success(`Resumen pagado · ${formatearMonedaExacta(total)} de ${cuenta.nombre} a ${resumen.tarjeta}`)
+      onClose()
+    })
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Desde la cuenta" obligatorio>
+          <select aria-label="Cuenta desde la que se paga" value={origen} onChange={e => setOrigen(e.target.value)}
+            className={`${controlClass} min-h-11 ${intento && !cuenta ? 'border-brand-red' : ''}`}>
+            <option value="">{origenes.length ? 'Elegí la cuenta…' : 'No hay cuentas con saldo inicial'}</option>
+            {origenes.map(o => <option key={o.id} value={o.id}>{o.nombre} · {TIPOS_CUENTA[o.tipo as TipoCuenta] ?? o.tipo}{o.unidad ? ` · ${o.unidad}` : ''}</option>)}
+          </select>
+        </Field>
+        <Field label="Fecha del pago" obligatorio>
+          <DatePicker value={fecha} onChange={setFecha} max={hoy} min={cuenta?.saldoInicialFecha} ariaLabel="Fecha del pago del resumen" className={`${controlClass} min-h-11`} />
+        </Field>
+      </div>
+
+      <section aria-label="Cuotas que paga" className="space-y-2">
+        <p className="text-xs font-semibold uppercase tracking-wider text-accent-fg">Cuotas que paga</p>
+        {cuotas == null ? <p className="flex min-h-11 items-center"><Puntos /></p> : cuotas.length === 0 ? (
+          <p className="text-sm text-muted">Esta tarjeta no tiene cuotas sin pagar.</p>
+        ) : meses.map(mes => (
+          <div key={mes} className="space-y-1">
+            <p className="text-sm font-semibold text-muted">{nombreMesCorto(mes)}</p>
+            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+              {cuotas.filter(c => c.mes === mes).map(c => (
+                <li key={c.id}>
+                  <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 hover:bg-surface2">
+                    <input type="checkbox" className="size-5 shrink-0 accent-accent" checked={elegidas.has(c.id)} onChange={() => alternar(c.id)} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium text-text">{c.proveedor} · cuota {c.nro} de {c.de}</span>
+                      <span className="block text-xs text-muted">Compra del {formatearFecha(c.fechaCompra)}{c.detalle ? ` · ${c.detalle}` : ''}</span>
+                    </span>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums text-text">{formatearMonedaExacta(c.importe)}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        <p className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-surface2 px-4 py-3 text-sm">
+          <span className="text-muted">El pago es la suma de las cuotas elegidas</span>
+          <span className="font-semibold tabular-nums text-text">{formatearMonedaExacta(total)}</span>
+        </p>
+        <p className="text-xs text-muted">
+          Sale de la cuenta y la tarjeta deja de deber esas cuotas desde la fecha del pago. Si te equivocás, se anula desde Tesorería › Cuentas.
+        </p>
+      </section>
+
+      {intento && error && <p role="alert" className="text-sm font-medium text-brand-red">{error}</p>}
+
+      <div className="sticky bottom-0 -mx-4 grid grid-cols-2 gap-2 border-t border-border bg-surface px-4 py-3 sm:static sm:mx-0 sm:flex sm:justify-end sm:bg-transparent sm:px-0 sm:pb-0">
+        <button type="button" onClick={onClose} disabled={pendiente}
+          className="presionable min-h-11 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2">Cancelar</button>
+        <button type="button" onClick={guardar} disabled={pendiente}
+          className="presionable min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-black hover:opacity-90 disabled:opacity-50">
+          {pendiente ? <Puntos /> : <IconCircleCheck size={16} aria-hidden />} Pagar {formatearMonedaExacta(total)}
+        </button>
+      </div>
+    </div>
+  )
+}

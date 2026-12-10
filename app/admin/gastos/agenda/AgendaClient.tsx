@@ -19,6 +19,7 @@ import { mismoProveedorPorGasto, totalAPagar, type AgendaFila, type CuentaPago, 
 import { useActualizarFudo } from '../useActualizarFudo'
 import type { EstadoFudo } from '../GastosClient'
 import RegistrarPago, { type ItemAPagar } from '../RegistrarPago'
+import ResumenesTarjeta, { type CuentaOrigen, type ResumenTarjeta } from './ResumenesTarjeta'
 
 const POR_GRUPO = 50
 const clave = (f: AgendaFila) => `${f.gastoId}:${f.nro}`
@@ -44,13 +45,15 @@ function aItems(filas: AgendaFila[]): ItemAPagar[] {
   return [...por.values()]
 }
 
-export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo }: {
+export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo, resumenes, origenes }: {
   filas: AgendaFila[]
   error: string | null
   hoy: string
   cuentas: CuentaPago[]
   formas: FormaPago[]
   fudo: EstadoFudo
+  resumenes: ResumenTarjeta[]
+  origenes: CuentaOrigen[]
 }) {
   const toast = useToast()
   const esAdmin = useAcceso()?.esAdmin ?? false
@@ -133,6 +136,8 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo 
           <KpiCard icon={<IconReceiptRefund size={18} aria-hidden />} label="A favor" value={formatearMonedaExacta(aFavor)} detalle="notas de crédito sin usar" tono={aFavor > 0 ? 'exito' : 'neutro'} />
         </div>
       </div>
+
+      <ResumenesTarjeta resumenes={resumenes} origenes={origenes} hoy={hoy} />
 
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-3">

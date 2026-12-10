@@ -27,6 +27,7 @@ export interface CuentaParam {
   alias_cbu: string | null
   saldo_inicial: number | null
   saldo_inicial_fecha: string | null
+  dia_cierre: number | null
 }
 
 interface Form {
@@ -41,9 +42,11 @@ interface Form {
   saldo: number | null
   fecha: string
   activo: boolean
+  /** G8: día de cierre de una tarjeta (vacío: las cuotas arrancan el mes siguiente). */
+  diaCierre: string
 }
 
-const VACIO: Form = { id: null, nombre: '', tipo: 'efectivo', unidad: '', razonSocialId: '', banco: '', aliasCbu: '', saldo: null, fecha: '', activo: true }
+const VACIO: Form = { id: null, nombre: '', tipo: 'efectivo', unidad: '', razonSocialId: '', banco: '', aliasCbu: '', saldo: null, fecha: '', activo: true, diaCierre: '' }
 const conBanco = (t: string) => t === 'banco' || t === 'mercado_pago' || t === 'tarjeta' || t === 'otra'
 const fechaCorta = (f: string) => new Date(`${f}T12:00:00`).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
@@ -59,6 +62,7 @@ function desdeCuenta(c: CuentaParam): Form {
     saldo: c.saldo_inicial == null ? null : c.tipo === 'tarjeta' ? -c.saldo_inicial : c.saldo_inicial,
     fecha: c.saldo_inicial_fecha ?? '',
     activo: c.activo !== false,
+    diaCierre: c.dia_cierre == null ? '' : String(c.dia_cierre),
   }
 }
 
@@ -126,6 +130,7 @@ export default function CuentasParametrosClient({ cuentas, errorCarga, unidades,
         saldoInicial: f.saldo == null ? null : f.tipo === 'tarjeta' ? -f.saldo : f.saldo,
         saldoInicialFecha: f.fecha || null,
         activo: f.activo,
+        diaCierre: f.tipo === 'tarjeta' && f.diaCierre ? Number(f.diaCierre) : null,
       })
       if (!r.ok) { toast.error(r.error); return }
       toast.success(f.id ? `${f.nombre}: guardada` : `${f.nombre}: agregada`)
@@ -227,6 +232,14 @@ export default function CuentasParametrosClient({ cuentas, errorCarga, unidades,
                   <Field label={form.tipo === 'tarjeta' ? 'Últimos números' : 'Alias o CBU'}>
                     <input className={controlClass} value={form.aliasCbu} onChange={e => set('aliasCbu', e.target.value)} maxLength={80} aria-label="Alias o CBU" />
                   </Field>
+                  {form.tipo === 'tarjeta' && (
+                    <Field label="Día de cierre" ayuda="Opcional. Una compra antes de ese día entra en el resumen del mismo mes; sin día, en el del mes siguiente.">
+                      <select className={controlClass} value={form.diaCierre} onChange={e => set('diaCierre', e.target.value)} aria-label="Día de cierre">
+                        <option value="">Sin día de cierre</option>
+                        {Array.from({ length: 31 }, (_, i) => i + 1).map(d => <option key={d} value={String(d)}>{d}</option>)}
+                      </select>
+                    </Field>
+                  )}
                 </>
               )}
               <Field
