@@ -4006,6 +4006,7 @@ export type Database = {
           monto: number
           pago_id: string
         }
+        ComputedFields: never
         Insert: {
           cheque_id?: string | null
           created_at?: string
@@ -4031,10 +4032,31 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "gastos_pagos_gasto_id_fkey"
+            columns: ["gasto_id"]
+            isOneToOne: false
+            referencedRelation: "v_gastos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gastos_pagos_gasto_id_fkey"
+            columns: ["gasto_id"]
+            isOneToOne: false
+            referencedRelation: "v_gastos_costo_unidad"
+            referencedColumns: ["gasto_id"]
+          },
+          {
             foreignKeyName: "gastos_pagos_pago_id_fkey"
             columns: ["pago_id"]
             isOneToOne: false
             referencedRelation: "pagos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gastos_pagos_pago_id_fkey"
+            columns: ["pago_id"]
+            isOneToOne: false
+            referencedRelation: "v_gastos_pagos"
             referencedColumns: ["id"]
           },
         ]
@@ -4057,6 +4079,7 @@ export type Database = {
           proveedor_id: string | null
           registrado_por: string | null
         }
+        ComputedFields: never
         Insert: {
           anulado_en?: string | null
           anulado_motivo?: string | null
@@ -4091,7 +4114,22 @@ export type Database = {
           proveedor_id?: string | null
           registrado_por?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "pagos_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cajas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pagos_proveedor_id_fkey"
+            columns: ["proveedor_id"]
+            isOneToOne: false
+            referencedRelation: "proveedores"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       gastos_recurrentes: {
         Row: {
@@ -4114,6 +4152,7 @@ export type Database = {
           proveedor_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           creado_por?: string | null
@@ -4160,6 +4199,13 @@ export type Database = {
             columns: ["creado_por"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gastos_recurrentes_cuenta_debito_id_fkey"
+            columns: ["cuenta_debito_id"]
+            isOneToOne: false
+            referencedRelation: "cajas"
             referencedColumns: ["id"]
           },
           {
@@ -7309,7 +7355,37 @@ export type Database = {
           registrado_por: string | null
           registrado_por_nombre: string | null
         }
-        Relationships: []
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "gastos_pagos_gasto_id_fkey"
+            columns: ["gasto_id"]
+            isOneToOne: false
+            referencedRelation: "gastos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gastos_pagos_gasto_id_fkey"
+            columns: ["gasto_id"]
+            isOneToOne: false
+            referencedRelation: "v_gastos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gastos_pagos_gasto_id_fkey"
+            columns: ["gasto_id"]
+            isOneToOne: false
+            referencedRelation: "v_gastos_costo_unidad"
+            referencedColumns: ["gasto_id"]
+          },
+          {
+            foreignKeyName: "pagos_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cajas"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       v_gastos_recurrentes: {
         Row: {
@@ -8009,35 +8085,35 @@ export type Database = {
           id: string
           nombre: string
           tipo: string
-          ultimo_ajuste: string | null
-          unidad: string | null
+          ultimo_ajuste: string
+          unidad: string
         }[]
       }
       gastos_agenda: {
         Args: Record<PropertyKey, never>
         Returns: {
-          comprobante: string | null
-          debito_cuenta: string | null
-          debito_cuenta_id: string | null
+          comprobante: string
+          debito_cuenta: string
+          debito_cuenta_id: string
           es_nc: boolean
           estado: string
           fecha: string
-          forma_pago: string | null
+          forma_pago: string
           gasto_id: string
           importe: number
           local: string
           nro: number
-          origen: string | null
+          origen: string
           proveedor: string
-          proveedor_id: string | null
+          proveedor_id: string
           saldo_gasto: number
-          titulo: string | null
+          titulo: string
           vence: string
           vencido: boolean
         }[]
       }
       gastos_recurrente_cuenta_debito: {
-        Args: { p_cuenta_id: string | null; p_id: string }
+        Args: { p_cuenta_id: string; p_id: string }
         Returns: undefined
       }
       gastos_vencimientos_saldo: {

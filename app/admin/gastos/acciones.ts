@@ -164,7 +164,11 @@ export async function cuentaDebitoRecurrente(id: string, cuentaId: string | null
   }
   try {
     const supabase = await createClientTipado()
-    const { error } = await supabase.rpc('gastos_recurrente_cuenta_debito', { p_id: id, p_cuenta_id: cuentaId })
+    const { error } = await supabase.rpc('gastos_recurrente_cuenta_debito', {
+      p_id: id,
+      // null saca la cuenta (la función lo acepta; el tipo generado no lo dice).
+      p_cuenta_id: cuentaId as string,
+    })
     refresh()
     if (error) return fallo(error, 'No se pudo guardar la cuenta del débito.')
     return ok(null)

@@ -218,7 +218,10 @@ begin
   select * into v_g from gastos where id = p_gasto;
   if not found then return; end if;
   v_resto := greatest(_gasto_pagado(p_gasto), 0);
-  for r in select v.nro, v.fecha, v.importe from gastos_vencimientos v where v.gasto_id = p_gasto order by v.fecha, v.nro loop
+  -- Un gasto cargado sin vencimiento guarda su cuota sin fecha: vence cuando el gasto.
+  for r in select v.nro, coalesce(v.fecha, v_g.fecha_vencimiento, v_g.fecha) as fecha, v.importe
+           from gastos_vencimientos v where v.gasto_id = p_gasto
+           order by coalesce(v.fecha, v_g.fecha_vencimiento, v_g.fecha), v.nro loop
     v_hay := true;
     v_ap := least(r.importe, v_resto);
     v_resto := v_resto - v_ap;

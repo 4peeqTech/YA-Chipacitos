@@ -10,6 +10,21 @@ export const metadata = {
   description: 'Lo que hay que pagar, por vencimiento. Elegí uno o varios y pagalos juntos.',
 }
 
+type Cliente = Awaited<ReturnType<typeof createClientTipado>>
+
+// PostgREST corta en 1000 filas: la agenda (con los gastos de Fudo en cuenta corriente) puede tener más.
+async function traerAgenda(supabase: Cliente) {
+  const TANDA = 1000
+  const filas = []
+  for (let desde = 0; desde < 20 * TANDA; desde += TANDA) {
+    const { data, error } = await supabase.rpc('gastos_agenda').range(desde, desde + TANDA - 1)
+    if (error) return { filas, error }
+    filas.push(...(data ?? []))
+    if (!data || data.length < TANDA) break
+  }
+  return { filas, error: null }
+}
+
 export default async function AgendaPage() {
   const supabase = await createClientTipado()
   const { data: { user } } = await supabase.auth.getUser()
@@ -19,11 +34,11 @@ export default async function AgendaPage() {
   await generarRecurrentes(supabase)
 
   const [agenda, catalogos, fudo] = await Promise.all([
-    supabase.rpc('gastos_agenda'),
+    traerAgenda(supabase),
     consultarCatalogosPago(supabase),
     consultarEstadoFudo(supabase),
   ])
-  const filas: AgendaFila[] = (agenda.data ?? []).map(r => ({
+  const filas: AgendaFila[] = agenda.filas.map(r => ({
     gastoId: r.gasto_id,
     nro: r.nro,
     vence: r.vence,

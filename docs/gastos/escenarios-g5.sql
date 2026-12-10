@@ -56,8 +56,8 @@ declare
   g1 uuid; g2 uuid; g3 uuid; g4 uuid; g5 uuid; gv uuid; gf uuid; gn uuid; gx uuid; gy uuid; gz uuid;
   p1 uuid; p2 uuid; pv uuid; e text; s numeric; n int; x record;
 begin
-  v_banco := cuentas_guardar(null, '{"nombre": "QA G5 Banco", "tipo": "banco", "unidad": "YA! FABRICA", "saldo_inicial": 1000000, "saldo_inicial_fecha": "2026-12-01"}'::jsonb);
-  v_caja  := cuentas_guardar(null, '{"nombre": "QA G5 Caja", "tipo": "efectivo", "unidad": "YA! PARAGUAY", "saldo_inicial": 100000, "saldo_inicial_fecha": "2026-12-01"}'::jsonb);
+  v_banco := cuentas_guardar(null, '{"nombre": "QA Esc G5 Banco", "tipo": "banco", "unidad": "YA! FABRICA", "saldo_inicial": 1000000, "saldo_inicial_fecha": "2026-12-01"}'::jsonb);
+  v_caja  := cuentas_guardar(null, '{"nombre": "QA Esc G5 Caja", "tipo": "efectivo", "unidad": "YA! PARAGUAY", "saldo_inicial": 100000, "saldo_inicial_fecha": "2026-12-01"}'::jsonb);
   v_prov  := proveedores_alta_rapida('QA G5 Prov', '20-99999994-9', '5.1.01.01');
   v_otro  := proveedores_alta_rapida('QA G5 Otro', '20-99999995-7', '5.1.01.01');
 
@@ -98,6 +98,8 @@ begin
 
   -- Mezclar proveedores: rechazado.
   gx := pg_temp.gasto(v_otro, 'YA! PARAGUAY', 5000, '2026-12-02');
+  select vence into x from gastos_agenda() where gasto_id = gx;
+  insert into _r (caso, ok, detalle) values ('12b un gasto sin vencimiento vence en su fecha', x.vence = date '2026-12-02', coalesce(x.vence::text, 'null'));
   e := pg_temp.err(format($q$select pagos_registrar('{"fecha": "2026-12-08", "forma": "Transferencia", "cuenta_id": "%s", "importe": 15000}'::jsonb,
        '[{"gasto_id": "%s"}, {"gasto_id": "%s"}]'::jsonb)$q$, v_banco, g1, gx));
   insert into _r (caso, ok, detalle) values ('13 mezclar proveedores: rechazado', e like 'Todos los gastos de un pago tienen que ser del mismo proveedor%', e);
@@ -166,7 +168,7 @@ begin
 
   -- Lo viejo sigue andando: registrar y anular con las RPC de antes.
   gy := pg_temp.gasto(v_prov, 'YA! PARAGUAY', 4000, '2026-12-02');
-  p2 := gastos_registrar_pago(gy, '2026-12-09', 'Efectivo', 'QA G5 Caja', null, 4000);
+  p2 := gastos_registrar_pago(gy, '2026-12-09', 'Efectivo', 'QA Esc G5 Caja', null, 4000);
   insert into _r (caso, ok, detalle) values ('28 gastos_registrar_pago (la de antes) crea un pago', pg_temp.estado(gy) = 'Pagado'
     and exists (select 1 from pagos where id = p2 and cuenta_id = v_caja), pg_temp.estado(gy));
   perform gastos_anular_pago(p2, null);
@@ -175,7 +177,7 @@ begin
   -- Pago inicial al cargar el gasto («Ya está pagado»).
   gy := gastos_guardar(p_fecha => '2026-12-09', p_local => 'YA! PARAGUAY', p_cuenta => '5.1.01.01', p_proveedor_id => v_prov,
     p_monto => 2500, p_forma_pago => 'Efectivo', p_observaciones => 'QA G5',
-    p_comprobante => '{"tipo": "ticket"}'::jsonb, p_pago => '{"fecha_pago": "2026-12-09", "caja": "QA G5 Caja"}'::jsonb);
+    p_comprobante => '{"tipo": "ticket"}'::jsonb, p_pago => '{"fecha_pago": "2026-12-09", "caja": "QA Esc G5 Caja"}'::jsonb);
   insert into _r (caso, ok, detalle) values ('30 «Ya está pagado» crea el pago con la cuenta', pg_temp.estado(gy) = 'Pagado'
     and exists (select 1 from gastos_pagos a join pagos p on p.id = a.pago_id where a.gasto_id = gy and p.cuenta_id = v_caja), pg_temp.estado(gy));
 
