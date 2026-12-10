@@ -61,6 +61,8 @@ export interface CobrosFudoEstado {
   ultimaOk: string | null
   /** Locales cuyo último intento falló. */
   conError: string[]
+  /** G9: importaciones que cambiaron cobros de un mes cerrado y nadie marcó como vistas. */
+  mesCerrado: { ids: string[]; locales: string[]; meses: string[] } | null
 }
 
 /** Lo que se puede usar para mover plata o ajustar: con saldo inicial, activa y que no sea tarjeta. */

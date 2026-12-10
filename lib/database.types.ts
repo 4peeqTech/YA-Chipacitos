@@ -3560,6 +3560,9 @@ export type Database = {
       }
       fudo_cobros_sync: {
         Row: {
+          aviso_visto_en: string | null
+          aviso_visto_por: string | null
+          meses_cerrados: string[] | null
           creado_en: string
           desde: string | null
           error: string | null
@@ -3573,6 +3576,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          aviso_visto_en?: string | null
+          aviso_visto_por?: string | null
+          meses_cerrados?: string[] | null
           creado_en?: string
           desde?: string | null
           error?: string | null
@@ -3585,6 +3591,9 @@ export type Database = {
           total?: number | null
         }
         Update: {
+          aviso_visto_en?: string | null
+          aviso_visto_por?: string | null
+          meses_cerrados?: string[] | null
           creado_en?: string
           desde?: string | null
           error?: string | null
@@ -5527,6 +5536,57 @@ export type Database = {
           {
             foreignKeyName: "persona_sucursales_persona_id_fkey"
             columns: ["persona_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      periodos: {
+        Row: {
+          cerrado_en: string | null
+          cerrado_por: string | null
+          estado: string
+          id: string | null
+          motivo: string | null
+          periodo: string
+          reabierto_en: string | null
+          reabierto_por: string | null
+          updated_at: string
+        }
+        Insert: {
+          cerrado_en?: string | null
+          cerrado_por?: string | null
+          estado?: string
+          id?: never
+          motivo?: string | null
+          periodo: string
+          reabierto_en?: string | null
+          reabierto_por?: string | null
+          updated_at?: string
+        }
+        Update: {
+          cerrado_en?: string | null
+          cerrado_por?: string | null
+          estado?: string
+          id?: never
+          motivo?: string | null
+          periodo?: string
+          reabierto_en?: string | null
+          reabierto_por?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "periodos_cerrado_por_fkey"
+            columns: ["cerrado_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "periodos_reabierto_por_fkey"
+            columns: ["reabierto_por"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -7745,6 +7805,7 @@ export type Database = {
           comprobante_tipo: string | null
           costo: number | null
           en_espera: boolean | null
+          fudo_espera: Json | null
           iva_10_5: number | null
           iva_21: number | null
           iva_27: number | null
@@ -7755,6 +7816,109 @@ export type Database = {
           reparto: Json | null
           signo: number | null
           sin_proveedor_motivo: string | null
+          vencimientos: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gastos_cuenta_fkey"
+            columns: ["cuenta"]
+            isOneToOne: false
+            referencedRelation: "plan_cuentas"
+            referencedColumns: ["codigo"]
+          },
+          {
+            foreignKeyName: "gastos_local_fkey"
+            columns: ["local"]
+            isOneToOne: false
+            referencedRelation: "locales_config"
+            referencedColumns: ["sucursal"]
+          },
+          {
+            foreignKeyName: "gastos_proveedor_id_fkey"
+            columns: ["proveedor_id"]
+            isOneToOne: false
+            referencedRelation: "proveedores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gastos_recurrente_fkey"
+            columns: ["recurrente_id"]
+            isOneToOne: false
+            referencedRelation: "gastos_recurrentes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gastos_recurrente_fkey"
+            columns: ["recurrente_id"]
+            isOneToOne: false
+            referencedRelation: "v_gastos_recurrentes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_gastos_todos: {
+        Row: {
+          a_confirmar: boolean | null
+          adjuntos: number | null
+          anulado_en: string | null
+          anulado_motivo: string | null
+          anulado_por_nombre: string | null
+          caja: string | null
+          categoria: string | null
+          comprobante_motivo: string | null
+          comprobante_numero: string | null
+          comprobante_tipo: string | null
+          comprobante_url: string | null
+          costo: number | null
+          creado_por_nombre: string | null
+          created_at: string | null
+          cuenta: string | null
+          cuenta_automatica: boolean | null
+          cuenta_nombre: string | null
+          en_espera: boolean | null
+          estado: string | null
+          factura_id: string | null
+          factura_numero: string | null
+          factura_pedido_numero: number | null
+          fecha: string | null
+          fecha_pago: string | null
+          fecha_vencimiento: string | null
+          forma_pago: string | null
+          fudo_categoria: string | null
+          fudo_descripcion: string | null
+          fudo_espera: Json | null
+          fudo_estado: string | null
+          fudo_id: string | null
+          fudo_proveedor: string | null
+          fudo_revisar: boolean | null
+          fudo_sincronizado_en: string | null
+          id: string | null
+          iva_10_5: number | null
+          iva_21: number | null
+          iva_27: number | null
+          local: string | null
+          monto: number | null
+          neto: number | null
+          observaciones: string | null
+          origen: string | null
+          otros_impuestos: number | null
+          pagado: number | null
+          pagado_por_nombre: string | null
+          pagos: number | null
+          percep_iibb: number | null
+          percep_iva: number | null
+          periodo: string | null
+          proveedor_id: string | null
+          proveedor_nombre: string | null
+          recurrente_id: string | null
+          reparto: Json | null
+          rubro: string | null
+          saldo: number | null
+          signo: number | null
+          sin_proveedor_motivo: string | null
+          ultimo_pago_forma: string | null
+          uso_gastos: string | null
+          vencido: boolean | null
           vencimientos: Json | null
         }
         Relationships: [
@@ -8628,6 +8792,7 @@ export type Database = {
         }
         Returns: Json
       }
+      fudo_cobros_aviso_visto: { Args: { p_ids: string[] }; Returns: undefined }
       fudo_cobros_registrar_error: {
         Args: {
           p_desde: string
@@ -8897,6 +9062,10 @@ export type Database = {
         }
         Returns: string
       }
+      gastos_espera_resolver: {
+        Args: { p_id: string; p_periodo: string }
+        Returns: Json
+      }
       gastos_listar: {
         Args: {
           p_cuenta?: string
@@ -8959,6 +9128,7 @@ export type Database = {
           comprobante_tipo: string | null
           costo: number | null
           en_espera: boolean | null
+          fudo_espera: Json | null
           iva_10_5: number | null
           iva_21: number | null
           iva_27: number | null
@@ -9193,6 +9363,27 @@ export type Database = {
         Returns: Json
       }
       pedidos_inicio_version: { Args: never; Returns: string }
+      periodos_cerrar: { Args: { p_periodo: string }; Returns: Json }
+      periodos_listar: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          cambios_fudo: number
+          cerrado_en: string
+          cerrado_por_nombre: string
+          en_espera: number
+          estado: string
+          gastos: number
+          motivo: string
+          periodo: string
+          reabierto_en: string
+          reabierto_por_nombre: string
+          sin_cuenta: number
+        }[]
+      }
+      periodos_reabrir: {
+        Args: { p_motivo: string; p_periodo: string }
+        Returns: undefined
+      }
       persona_guardar_acceso: {
         Args: {
           p_ajustes: Json

@@ -1,5 +1,6 @@
 'use client'
 
+import AvisoMesCerrado from '../../gastos/AvisoMesCerrado'
 import { useRef, useState, useTransition } from 'react'
 import { IconCircleCheck, IconPlus, IconUserPlus, IconX } from '@tabler/icons-react'
 import Modal from '@/components/ui/Modal'
@@ -190,6 +191,7 @@ function Cuerpo({ onClose, catalogos, hoy }: Props) {
         <Field label="Fecha del cobro" obligatorio>
           <DatePicker value={fecha} onChange={setFecha} max={hoy} ariaLabel="Fecha del cobro" className={`${controlClass} min-h-11`} />
         </Field>
+        <AvisoMesCerrado fecha={fecha} className="sm:col-span-2" />
       </div>
 
       <Field label="Cómo se cobró" obligatorio>

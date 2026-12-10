@@ -1,5 +1,7 @@
 'use client'
 
+import AvisoMesCerrado from './AvisoMesCerrado'
+import EsperaFudo from './EsperaFudo'
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import {
   IconAlertTriangle, IconBuildingStore, IconCircleCheck, IconCircleX, IconDeviceFloppy, IconFileText, IconLock,
@@ -545,6 +547,7 @@ export default function GastoForm({
           {gasto.anulado.motivo && <> Motivo: {gasto.anulado.motivo}</>}
         </p>
       )}
+      {gasto?.espera && <EsperaFudo gasto={gasto} hoy={hoy} ocupado={ocupado} onListo={onListo} />}
       {gasto && (
         <SeccionPagos
           gasto={gasto}
@@ -717,6 +720,15 @@ export default function GastoForm({
           </Field>
         </div>
         <CampoPeriodo periodo={form.periodo} fecha={form.fecha} onCambio={periodo => cambiar({ periodo })} invalido={marca('periodo') !== ''} />
+        {/* G9: un gasto en espera no suma, así que se puede editar aunque su mes esté cerrado. */}
+        {!gasto?.espera && (
+          <div className="sm:col-span-2 empty:hidden">
+            <AvisoMesCerrado fecha={form.periodo || form.fecha} />
+            {gasto && (gasto.periodo || gasto.fecha) && (form.periodo || form.fecha).slice(0, 7) !== (gasto.periodo || gasto.fecha).slice(0, 7) && (
+              <AvisoMesCerrado fecha={gasto.periodo || gasto.fecha} className="mt-2" />
+            )}
+          </div>
+        )}
         <div className="sm:col-span-2">
           <SeccionVencimientos vencimientos={form.vencimientos} fecha={form.fecha} monto={form.monto}
             onCambio={vencimientos => cambiar({ vencimientos })} invalido={marca('vencimientos') !== ''} />
@@ -794,6 +806,7 @@ export default function GastoForm({
                     className={`${controlClass} min-h-11 ${marca('fechaPago')}`}
                   />
                 </Field>
+                <AvisoMesCerrado fecha={form.fechaPago} className="sm:col-span-2" />
                 <Field label="Cuenta" obligatorio ayuda={cuentasYaPagado.length ? undefined : `Con ${form.formaPago || 'esa forma'} no se carga como pagado: cargalo pendiente y pagalo desde la Agenda.`}>
                   <select
                     aria-label="Cuenta de la que salió la plata"

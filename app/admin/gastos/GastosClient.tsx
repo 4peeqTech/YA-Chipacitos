@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, useTransition } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import {
   IconAlertTriangle, IconBuildingStore, IconCalendarStats, IconChevronLeft, IconChevronRight, IconClock, IconCoin,
-  IconPlus, IconReceipt, IconRefresh, IconRepeat, IconWallet,
+  IconLock, IconPlus, IconReceipt, IconRefresh, IconRepeat, IconWallet,
 } from '@tabler/icons-react'
 import Link from 'next/link'
 import PageHeader from '@/components/ui/PageHeader'
@@ -249,6 +249,11 @@ export default function GastosClient({
         <span className="block min-w-0">
           <span className="block break-words font-medium text-text">
             {g.titulo}
+            {g.espera && (
+              <span className="ml-1.5 inline-flex items-center gap-1 rounded-md border border-warning px-1.5 align-middle text-2xs font-semibold text-warning">
+                <IconLock size={11} aria-hidden /> {g.espera.tipo === 'gasto' ? 'En espera' : 'Cambio en espera'}
+              </span>
+            )}
             {g.fudo?.revisar && (
               <IconAlertTriangle size={14} className="ml-1 inline text-warning" aria-label="Revisar: cambió en Fudo después de pagarlo acá" />
             )}
@@ -376,8 +381,26 @@ export default function GastosClient({
         </div>
       )}
 
+      {resumen.esperaCount > 0 && filtros.estado !== 'espera' && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-warning bg-warning-bg px-4 py-2 text-sm font-medium text-warning">
+          <IconLock size={16} className="shrink-0" aria-hidden />
+          <span className="min-w-48 flex-1">
+            {plural(resumen.esperaCount, 'gasto de Fudo', 'gastos de Fudo')} de un mes cerrado {resumen.esperaCount === 1 ? 'espera' : 'esperan'} que elijas a qué mes {resumen.esperaCount === 1 ? 'va' : 'van'}. No suman hasta entonces.
+          </span>
+          <button type="button" onClick={() => ir({ estado: 'espera' })} className="presionable inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4">
+            Ver cuáles
+          </button>
+        </div>
+      )}
+
       <div className="space-y-3">
-        <ChipGroup opciones={FILTROS} value={filtros.estado === 'anulados' ? 'todos' : filtros.estado} onChange={estado => ir({ estado })} />
+        <ChipGroup
+          opciones={resumen.esperaCount > 0 || filtros.estado === 'espera'
+            ? [...FILTROS, { value: 'espera', label: `En espera (${resumen.esperaCount})` }]
+            : FILTROS}
+          value={filtros.estado === 'anulados' ? 'todos' : filtros.estado}
+          onChange={estado => ir({ estado })}
+        />
         <div className="flex flex-wrap items-center gap-3">
           <DateRangePicker
             desde={filtros.desde}

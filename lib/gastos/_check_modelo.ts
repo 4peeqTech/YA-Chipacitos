@@ -21,7 +21,7 @@ const fila = (p: Partial<GastoFila>): GastoFila => ({
   cuenta: '5.1.01.02', cuenta_nombre: 'Huevos', uso_gastos: 'gasto', cuenta_automatica: false,
   comprobante_tipo: null, comprobante_numero: null, comprobante_motivo: null, sin_proveedor_motivo: null,
   neto: null, iva_21: null, iva_10_5: null, iva_27: null, percep_iva: null, percep_iibb: null, otros_impuestos: null,
-  anulado_en: null, anulado_motivo: null, anulado_por_nombre: null, en_espera: false, signo: 1, costo: null,
+  anulado_en: null, anulado_motivo: null, anulado_por_nombre: null, en_espera: false, fudo_espera: null, signo: 1, costo: null,
   reparto: [], vencimientos: [], ...p,
 })
 

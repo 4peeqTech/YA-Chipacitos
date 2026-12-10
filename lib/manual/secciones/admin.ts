@@ -12,6 +12,7 @@ export const admin: SeccionManual = {
   actualizado: '2026-12-10',
   pendiente: 'Esta sección viene del manual anterior. Se revisa módulo por módulo en próximas entregas; Compras y Fábrica tienen sus propias secciones.',
   novedades: [
+    { fecha: '2026-12-10', texto: 'Nuevo **Gastos › Cerrar mes**: un mes cerrado no se toca (ni gastos, ni pagos, ni cobros con fecha de ese mes) hasta que se reabre con un motivo. Lo que trae Fudo de un mes cerrado queda **En espera** y se elige a qué mes va.' },
     { fecha: '2026-12-10', texto: 'Nueva **Agenda de pagos** (reemplaza a Pendientes de pago): lo que hay que pagar ordenado por vencimiento. Elegí varios gastos del mismo proveedor, aunque sean de locales distintos, y pagalos juntos en un solo pago; la nota de crédito se descuenta sola. Si pagás una parte, se cubre de lo que vence antes a lo que vence después. Los débitos automáticos aparecen «a confirmar».' },
     { fecha: '2026-12-10', texto: 'Nuevo **Tesorería › Cuentas**: el saldo de cada caja, banco, Mercado Pago y tarjeta, calculado desde su saldo inicial. Desde ahí se registra **Mover plata** (incluido el efectivo que un local le rinde a la fábrica) y **Ajustar saldo** contra lo que hay de verdad. **Parámetros › Cajas** pasa a llamarse **Cuentas**, con tipo, unidad y saldo inicial, y cada **forma de pago** tiene un tipo. La forma «Mixto» ya no existe.' },
     { fecha: '2026-12-08', texto: 'En **Nuevo gasto**: proveedor obligatorio con **Dar de alta** rápido, comprobante y número, neto e IVA en la Factura A (la unidad responsable inscripta suma sin IVA), período, vencimientos en cuotas, reparto entre unidades y aviso de **Puede estar repetido**. Un gasto ya no se borra: se **anula** con motivo.' },
@@ -172,6 +173,31 @@ export const admin: SeccionManual = {
             { situacion: 'Cargué mal el pago de un resumen', camino: 'Anulalo desde **Tesorería › Cuentas**, en la tarjeta o en la cuenta de la que salió: sus cuotas vuelven a quedar pendientes.' },
             { situacion: 'Quiero anular una compra con tarjeta', camino: 'Anulá el pago desde el gasto. Si alguna cuota ya se pagó en un resumen, primero anulá ese pago del resumen.' },
             { situacion: 'El resumen trae intereses o impuestos', camino: 'Cargalos como un gasto aparte y pagalos con el resumen o como corresponda.' },
+          ],
+        },
+      ],
+    },
+    {
+      ancla: 'gastos-cerrar-mes',
+      titulo: 'Cerrar mes',
+      bloques: [
+        { tipo: 'parrafo', texto: 'En **Gastos › Cerrar mes** están los últimos meses con su estado. Cuando un mes está **cerrado**, nadie carga, cambia, anula ni paga un gasto de ese mes, y no se registra ni anula ningún pago, cobro, movimiento, ajuste o cheque con fecha en ese mes. Así los números que ya se pasaron al contador no cambian solos. Para cerrar y reabrir hace falta el permiso **Cerrar y reabrir meses**.' },
+        {
+          tipo: 'pasos',
+          pasos: [
+            { texto: '**Cerrar**: tocá **Cerrar mes** en el mes. Si quedan cosas por revisar (gastos de Fudo en espera, gastos sin cuenta), te lo avisa; podés cerrar igual. Queda quién y cuándo lo cerró.' },
+            { texto: '**Reabrir**: tocá **Reabrir** y contá por qué. Queda en el historial del mes. Mientras esté abierto se puede corregir; después volvé a cerrarlo.' },
+            { texto: 'En un gasto vale su **período** (el mes al que se imputa), no la fecha: un gasto con fecha 30/10 imputado a noviembre se puede cargar con octubre cerrado. Un gasto de octubre sí se puede **pagar en diciembre**: el pago es de diciembre.' },
+            { texto: 'Los formularios avisan antes de guardar si la fecha cae en un mes cerrado.' },
+          ],
+        },
+        { tipo: 'parrafo', texto: '**Lo que trae Fudo de un mes cerrado.** Un gasto nuevo queda **En espera**: no suma en ningún total, no aparece en la agenda y no se puede pagar. En **Gastos** aparece el aviso y el filtro **En espera**: abrí el gasto y elegí a qué mes va. Si lo mandás a otro mes, la fecha pasa al día 1 de ese mes, la de Fudo queda en las observaciones y sus pagos se registran ahí. Si Fudo **cambia** un gasto de un mes cerrado (monto, fecha o lo cancela), el gasto sigue como estaba y el cambio se aplica solo en la próxima actualización después de reabrir el mes. Los **cobros** de Fudo de un mes cerrado se guardan igual, porque vienen de Fudo, y **Tesorería › Cuentas** lo avisa para que revises esos saldos.' },
+        {
+          tipo: 'queHagoSi',
+          casos: [
+            { situacion: 'Me dice «El mes … está cerrado» al guardar', camino: 'La fecha (o el período del gasto) cae en un mes cerrado. Si de verdad va en ese mes, pedí que lo reabran en **Gastos › Cerrar mes**; si no, cambiá la fecha.' },
+            { situacion: 'Un gasto de Fudo quedó en espera y va en su mes', camino: 'Reabrí ese mes, abrí el gasto y elegí el mismo mes. Después volvé a cerrarlo.' },
+            { situacion: 'Llegó tarde una factura de un mes ya cerrado', camino: 'Cargala imputada al mes abierto que corresponda, o reabrí el mes con el motivo si tiene que ir ahí.' },
           ],
         },
       ],

@@ -92,6 +92,11 @@ export interface GastoVista {
   reparto: { unidad: string; porcentaje: number | null; importe: number | null }[]
   vencimientos: { nro: number; fecha: string | null; importe: number }[]
   anulado: { en: string; motivo: string | null; por: string | null } | null
+  /**
+   * G9. 'gasto': de Fudo, de un mes cerrado; no suma hasta que se elige el mes.
+   * 'cambio': Fudo trajo un cambio para un gasto de un mes cerrado; se aplica al reabrirlo.
+   */
+  espera: { tipo: 'gasto' | 'cambio'; mesFudo: string } | null
 }
 
 /**
@@ -246,6 +251,9 @@ export function armarGastos(filas: GastoFila[], pedidoDeFactura: Record<string, 
       reparto: Array.isArray(g.reparto) ? (g.reparto as { unidad: string; porcentaje: number | null; importe: number | null }[]) : [],
       vencimientos: Array.isArray(g.vencimientos) ? (g.vencimientos as { nro: number; fecha: string | null; importe: number }[]) : [],
       anulado: g.anulado_en ? { en: g.anulado_en, motivo: g.anulado_motivo, por: g.anulado_por_nombre } : null,
+      espera: g.en_espera && g.estado !== 'Anulado'
+        ? { tipo: 'gasto', mesFudo: (g.fecha ?? '').slice(0, 7) }
+        : g.fudo_espera != null ? { tipo: 'cambio', mesFudo: (g.fecha ?? '').slice(0, 7) } : null,
     })
   }
   return res.sort((a, b) => b.fecha.localeCompare(a.fecha))
@@ -262,8 +270,9 @@ export const pendiente = (g: Pick<GastoVista, 'estado'>) => g.estado === 'Pendie
 
 export const POR_PAGINA = 50
 
-export type FiltroEstadoGasto = 'todos' | 'pendientes' | 'pagados' | 'anulados'
-const ESTADOS_FILTRO: readonly FiltroEstadoGasto[] = ['todos', 'pendientes', 'pagados', 'anulados']
+/** 'espera' (G9): los de Fudo de un mes cerrado, de cualquier fecha. */
+export type FiltroEstadoGasto = 'todos' | 'pendientes' | 'pagados' | 'anulados' | 'espera'
+const ESTADOS_FILTRO: readonly FiltroEstadoGasto[] = ['todos', 'pendientes', 'pagados', 'anulados', 'espera']
 
 export type OrigenGasto = 'manual' | 'factura' | 'fudo' | 'recurrente'
 const ORIGENES: readonly OrigenGasto[] = ['manual', 'factura', 'fudo', 'recurrente']
@@ -358,6 +367,8 @@ export interface ResumenGastos {
   otrosCount: number
   /** Del período, los de Fudo que todavía no tienen cuenta. */
   sinClasificarCount: number
+  /** G9: los de Fudo en espera por un mes cerrado (de cualquier fecha). */
+  esperaCount: number
   /** Suma de lo que muestra la lista con todos los filtros. */
   filtradoTotal: number
 }
@@ -379,6 +390,7 @@ export function leerResumen(j: unknown): ResumenGastos {
     otrosCount: n('otros_count'),
     sinClasificarCount: n('sin_clasificar_count'),
     filtradoTotal: n('filtrado_total'),
+    esperaCount: n('espera_count'),
   }
 }
 

@@ -8,6 +8,7 @@ import { useToast } from '@/components/ui/ProveedorUI'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
 import { esPropio, tipoTexto } from '@/lib/gastos/cheques'
 import { marcarCheque } from '../acciones'
+import AvisoMesCerrado from '../../gastos/AvisoMesCerrado'
 import type { Cheque, CuentaBanco } from './ChequesClient'
 
 export interface AccionCheque {
@@ -117,6 +118,8 @@ function Cuerpo({ accion, bancos, hoy, onClose }: Props & { accion: AccionCheque
           </Field>
         )}
       </div>
+
+      {tipo !== 'anular' && <AvisoMesCerrado fecha={fecha} />}
 
       {(tipo === 'rechazar' || tipo === 'anular') && (
         <Field label="Motivo" obligatorio ayuda={tipo === 'rechazar' ? 'Por ejemplo: «sin fondos» o «firma no coincide».' : 'Por ejemplo: «cargado dos veces».'}>
