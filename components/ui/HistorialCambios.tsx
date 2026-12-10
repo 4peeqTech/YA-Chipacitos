@@ -36,12 +36,14 @@ function valor(v: Json | undefined): string {
 /**
  * Historial de un registro (tabla historial_cambios, que llenan los triggers).
  * Plegado: lee la base recién al abrirlo. `etiquetas` traduce las columnas a lo
- * que dice la pantalla; las que no están se muestran con su nombre.
+ * que dice la pantalla; las que no están se muestran con su nombre. `valores`
+ * traduce el valor de una columna (un id a su nombre, una clave a su texto).
  */
-export default function HistorialCambios({ tabla, registroId, etiquetas = {} }: {
+export default function HistorialCambios({ tabla, registroId, etiquetas = {}, valores = {} }: {
   tabla: string
   registroId: string
   etiquetas?: Record<string, string>
+  valores?: Record<string, (v: string) => string>
 }) {
   const supabase = useMemo(() => createClientTipado(), [])
   const [filas, setFilas] = useState<Fila[] | null>(null)
@@ -68,6 +70,7 @@ export default function HistorialCambios({ tabla, registroId, etiquetas = {} }: 
   }
 
   const nombreCampo = (k: string) => etiquetas[k] ?? k.replace(/_/g, ' ')
+  const mostrar = (k: string, v: Json | undefined) => (typeof v === 'string' && v && valores[k] ? valores[k](v) : valor(v))
 
   return (
     <details className="group rounded-xl border border-border" onToggle={e => { if ((e.target as HTMLDetailsElement).open) cargar() }}>
@@ -96,8 +99,8 @@ export default function HistorialCambios({ tabla, registroId, etiquetas = {} }: 
                       {claves.map(k => (
                         <li key={k} className="break-words">
                           <span className="text-muted">{nombreCampo(k)}:</span>{' '}
-                          <span className="text-faint line-through">{valor(antes[k])}</span>{' → '}
-                          <span className="text-text">{valor(despues[k])}</span>
+                          <span className="text-faint line-through">{mostrar(k, antes[k])}</span>{' → '}
+                          <span className="text-text">{mostrar(k, despues[k])}</span>
                         </li>
                       ))}
                     </ul>
