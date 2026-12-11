@@ -265,7 +265,7 @@ export default function AnalisisSupervision({ sucursales, bloques, visitas, ahor
 
 export function Resultado({ r, auto }: { r: string | null; auto?: boolean }) {
   const [texto, clase] = r === 'C' ? ['Cumple', 'bg-green-bg text-success']
-    : r === 'NC' ? [auto ? 'Sin responder' : 'No cumple', auto ? 'bg-warning-bg text-warning' : 'bg-danger-bg text-brand-red']
+    : r === 'NC' ? [auto ? 'Sin responder' : 'No cumple', auto ? 'bg-warning-bg text-warning' : 'bg-danger-bg text-danger']
     : r === 'NA' ? ['N/A', 'bg-surface2 text-muted']
     : ['–', 'bg-surface2 text-faint']
   return <span className={`shrink-0 rounded-full px-2 py-0.5 text-2xs font-bold uppercase tracking-wider ${clase}`}>{texto}</span>

@@ -269,7 +269,7 @@ function Contenido({ pedido, usuarioId, versionEventos, modoInicial = 'detalle',
             type="button"
             onClick={pedirCancelacion}
             disabled={ocupado}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-brand-red/50 py-2.5 text-sm font-semibold text-brand-red hover:bg-danger-bg disabled:opacity-50 sm:w-auto sm:px-4"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-brand-red/50 py-2.5 text-sm font-semibold text-danger hover:bg-danger-bg disabled:opacity-50 sm:w-auto sm:px-4"
           >
             {enCurso === 'cancelar' ? <><Puntos /> Cancelando</> : <><CircleX size={16} aria-hidden /> Cancelar pedido</>}
           </button>

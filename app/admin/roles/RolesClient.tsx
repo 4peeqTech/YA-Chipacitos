@@ -336,7 +336,7 @@ export default function RolesClient({ rolesIniciales, historialInicial, puedeGes
         </section>
       )}
 
-      {error && <div role="alert" className="bg-danger-bg border border-brand-red/30 rounded-card px-3 py-2.5 text-sm text-brand-red">{error}</div>}
+      {error && <div role="alert" className="bg-danger-bg border border-brand-red/30 rounded-card px-3 py-2.5 text-sm text-danger">{error}</div>}
       {aviso && !hayCambios && <div role="status" className="bg-green-bg rounded-card px-3 py-2.5 text-sm text-success">{aviso}</div>}
 
       {editable && (
@@ -434,7 +434,7 @@ export default function RolesClient({ rolesIniciales, historialInicial, puedeGes
       {/* Nuevo rol */}
       <Modal open={modalNuevo} onClose={() => setModalNuevo(false)} title="Nuevo rol">
         <div className="space-y-4">
-          {errorModal && <div className="bg-danger-bg border border-brand-red/30 rounded-lg p-3 text-brand-red text-sm">{errorModal}</div>}
+          {errorModal && <div className="bg-danger-bg border border-brand-red/30 rounded-lg p-3 text-danger text-sm">{errorModal}</div>}
           <div>
             <label className="block text-xs font-semibold text-accent-fg uppercase tracking-wider mb-1.5">Nombre</label>
             <input type="text" value={form.nombre} autoFocus placeholder="Contador"
@@ -459,7 +459,7 @@ export default function RolesClient({ rolesIniciales, historialInicial, puedeGes
       {/* Cambiar nombre */}
       <Modal open={renombrando} onClose={() => setRenombrando(false)} title="Cambiar nombre">
         <div className="space-y-4">
-          {errorModal && <div className="bg-danger-bg border border-brand-red/30 rounded-lg p-3 text-brand-red text-sm">{errorModal}</div>}
+          {errorModal && <div className="bg-danger-bg border border-brand-red/30 rounded-lg p-3 text-danger text-sm">{errorModal}</div>}
           <div>
             <label className="block text-xs font-semibold text-accent-fg uppercase tracking-wider mb-1.5">Nombre</label>
             <input type="text" value={formEdit.nombre} autoFocus onChange={e => setFormEdit(f => ({ ...f, nombre: e.target.value }))} />
@@ -477,7 +477,7 @@ export default function RolesClient({ rolesIniciales, historialInicial, puedeGes
       {/* Eliminar */}
       <Modal open={eliminando} onClose={() => setEliminando(false)} title="Eliminar rol" accent="red">
         <div className="space-y-4">
-          {errorModal && <div className="bg-danger-bg border border-brand-red/30 rounded-lg p-3 text-brand-red text-sm">{errorModal}</div>}
+          {errorModal && <div className="bg-danger-bg border border-brand-red/30 rounded-lg p-3 text-danger text-sm">{errorModal}</div>}
           <p className="text-sm text-muted">¿Eliminar <span className="text-text font-medium">{rol?.nombre}</span>? No se puede deshacer.</p>
           <div className="flex gap-2 pt-1">
             <button type="button" onClick={() => setEliminando(false)} className={`${btnSecundario} flex-1`}>Cancelar</button>

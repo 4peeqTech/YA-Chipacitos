@@ -102,7 +102,7 @@ export default function EditorItems({ items, productos, guardando, onCancelar, o
                   ) : (
                     <button type="button" disabled={guardando} aria-label={`Sacar ${i.producto_nombre}`} title="Sacar del pedido"
                       onClick={() => setValores(prev => ({ ...prev, [i.id]: 0 }))}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-danger-bg hover:text-brand-red">
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-danger-bg hover:text-danger">
                       <Trash2 size={15} />
                     </button>
                   )}
@@ -131,7 +131,7 @@ export default function EditorItems({ items, productos, guardando, onCancelar, o
               <td className="py-2 pl-1 text-right">
                 <button type="button" disabled={guardando} aria-label={`Quitar ${a.nombre}`}
                   onClick={() => setAgregados(prev => prev.filter(x => x.producto_id !== a.producto_id))}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-danger-bg hover:text-brand-red">
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-danger-bg hover:text-danger">
                   <Trash2 size={15} />
                 </button>
               </td>

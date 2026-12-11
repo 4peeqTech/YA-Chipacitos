@@ -46,7 +46,7 @@ export default function ExternosPanel({ datos, onAbrirItem }: { datos: DatosNome
         const it = e.item_id ? porId.get(e.item_id) : undefined
         if (!it) return (
           <span className="block">
-            <span className="rounded-full bg-danger-bg px-2 py-0.5 text-2xs font-semibold text-brand-red">Sin mapear</span>
+            <span className="rounded-full bg-danger-bg px-2 py-0.5 text-2xs font-semibold text-danger">Sin mapear</span>
             {e.notas && <span className="mt-1 block text-xs text-muted">{e.notas}</span>}
           </span>
         )
