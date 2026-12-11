@@ -142,10 +142,10 @@ var GUIA = {
       titulo: 'Cargar gastos con su comprobante',
       para: 'Que cada gasto quede con proveedor, comprobante, cuenta, período y vencimientos.',
       pasos: [
-        { accion: 'En **Gastos**, tocá **Nuevo gasto**. Elegí un proveedor, la cuenta, **Factura A** con su número, monto **$ 121.000** y tocá **Calcular IVA 21 %**. **Guardar gasto**.', esperado: 'En **YA! FABRICA** (responsable inscripta) el gasto suma **$ 100.000** en «Gastado en el período»: el IVA no es costo.' },
-        { accion: 'Cargá otro gasto, por ejemplo el F.931, tildá **Repartir entre unidades** y repartilo 60 % y 40 % entre dos unidades.', esperado: 'En el filtro de cada unidad, el gasto suma su parte.' },
+        { accion: 'En **Gastos**, tocá **Nuevo gasto**. Elegí un proveedor, la cuenta, **Factura A** con su número y monto **$ 121.000**. Abrí **Neto, IVA e impuestos**, poné el **Neto** en $ 100.000 y tocá **Calcular IVA 21 %**. **Guardar gasto**.', esperado: '«Gastado en el período» sube **$ 100.000**, no 121.000: en una unidad responsable inscripta el IVA no es costo. En **Gastos › Resumen por local**, YA! FABRICA suma esos $ 100.000.' },
+        { accion: 'Cargá otro gasto, por ejemplo el F.931, tildá **Repartir entre unidades** y repartilo 60 % y 40 % entre dos unidades.', esperado: 'En **Gastos › Resumen por local**, cada unidad suma su parte (de $ 50.000: $ 30.000 y $ 20.000).' },
         { accion: 'Cargá una factura de un proveedor con plazo (por ejemplo 30/60/90 días).', esperado: 'Se arman los **Vencimientos** solos; se pueden cambiar a mano.' },
-        { accion: 'Cargá una factura con fecha de noviembre y elegí **Período** diciembre (la luz de noviembre que se paga en diciembre va donde corresponde).', esperado: 'Suma en el período elegido, no en el de la fecha.' },
+        { accion: 'Cargá una factura con fecha de noviembre y elegí **Período** diciembre (la luz de noviembre que se paga en diciembre va donde corresponde).', esperado: 'El gasto queda imputado al mes elegido: se ve en el gasto y cuenta para el cierre de ese mes. Por ahora la lista y el Resumen por local lo siguen mostrando por la fecha.' },
         { accion: 'Intentá cargar la misma factura otra vez (mismo proveedor y número).', esperado: 'La app avisa que puede estar repetida antes de guardar.' },
         { accion: 'Cargá una **Nota de crédito** de ese proveedor.', esperado: 'Queda **A favor**: no se paga, se descuenta al pagarle.' },
       ],
@@ -155,10 +155,10 @@ var GUIA = {
       para: 'Ver qué vence y pagar varios gastos de un proveedor con un solo pago, entero o en partes.',
       pasos: [
         { accion: 'Entrá a **Gastos › Agenda de pagos**.', esperado: 'Lo que hay que pagar, ordenado por vencimiento, con lo **Vencido** arriba.' },
-        { accion: 'Tildá cinco vencimientos del mismo proveedor y tocá **Pagar**.', esperado: 'Se abre el pago con el total de los cinco y, si tiene nota de crédito, la ofrece para descontar.' },
+        { accion: 'Tildá cinco vencimientos del mismo proveedor y tocá **Pagar**.', esperado: 'Se abre el pago con el total de los cinco. Si el proveedor tiene una nota de crédito, aparece en la Agenda como **A favor**: tildala junto con las facturas y se descuenta entera.' },
         { accion: 'Elegí **Forma de pago** Transferencia, **Desde la cuenta** el banco, y **Registrar pago**.', esperado: 'Los cinco quedan **Pagado** con un solo pago y el banco baja en ese importe.' },
         { accion: 'Pagá otro gasto por una parte del importe.', esperado: 'Queda **Parcial** con lo que falta, y vuelve a la Agenda por el resto.' },
-        { accion: 'Abrí un gasto pagado, tocá **Anular** en su pago y contá por qué.', esperado: 'El gasto vuelve a pendiente y la plata vuelve a la cuenta. El pago anulado queda en el historial.' },
+        { accion: 'Abrí un gasto pagado, tocá **Anular** en su pago, contá por qué y tocá **Anular pago**.', esperado: 'El gasto vuelve a pendiente y la plata vuelve a la cuenta. El pago anulado queda en el historial.' },
       ],
     },
     {
@@ -177,7 +177,7 @@ var GUIA = {
       titulo: 'Tarjeta de crédito en cuotas',
       para: 'Que la compra quede en su mes y las cuotas en cada resumen.',
       pasos: [
-        { accion: 'En **Parámetros › Cuentas** tocá **Nueva cuenta**, tipo tarjeta, con su banco y **Día de cierre**.', esperado: 'La tarjeta aparece en Tesorería › Cuentas, con lo que se debe.' },
+        { accion: 'En **Parámetros › Cuentas** tocá **Agregar**: tipo tarjeta, con su banco, **Día de cierre** y **Deuda inicial** (lo que ya se debe, o 0).', esperado: 'La tarjeta aparece en Tesorería › Cuentas, con lo que se debe.' },
         { accion: 'Pagá un gasto con **Tarjeta de credito**, esa tarjeta y 3 **Cuotas**.', esperado: 'El gasto queda pagado entero en su mes y se ven las cuotas con el resumen de cada una.' },
         { accion: 'En la **Agenda de pagos**, arriba, en **Resúmenes de tarjeta**, tocá **Pagar resumen** del mes.', esperado: 'Vienen tildadas las cuotas de ese mes; al pagar, sale de la cuenta y baja lo que se debe de la tarjeta.' },
       ],

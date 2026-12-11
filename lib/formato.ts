@@ -50,8 +50,9 @@ export function formatearMoneda(monto: number): string {
  * compararse contra el papel, centavo por centavo.
  */
 export function formatearMonedaExacta(monto: number): string {
+  // signDisplay 'negative': un cero (o −0, o −0,004) se muestra «$ 0,00», no «-$ 0,00».
   return monto.toLocaleString('es-AR', {
-    style: 'currency', currency: 'ARS', minimumFractionDigits: 2, maximumFractionDigits: 2,
+    style: 'currency', currency: 'ARS', minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'negative',
   })
 }
 

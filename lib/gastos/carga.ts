@@ -92,6 +92,18 @@ export function vencimientosPorPlazo(
   return [{ fecha: fechaVencimiento, importe: monto }]
 }
 
+/**
+ * Los vencimientos que propone el formulario según el comprobante: una nota de crédito
+ * no se paga en cuotas (un solo vencimiento, el día de su fecha, por el total), aunque el
+ * proveedor tenga plazos. La base guarda lo mismo (_gastos_nc_un_vencimiento).
+ */
+export function vencimientosSegunComprobante(
+  tipo: string, fecha: string, monto: number | null, plazoDias: number | null, plazosCuotas: number[] | null,
+): Vencimiento[] {
+  if (tipo === 'NC') return [{ fecha, importe: monto }]
+  return vencimientosPorPlazo(fecha, monto, plazoDias, plazosCuotas)
+}
+
 /** Si cambia el monto: un solo vencimiento lo sigue; varios se vuelven a partir en las mismas fechas. */
 export function ajustarAlMonto(v: Vencimiento[], monto: number | null): Vencimiento[] {
   if (v.length <= 1) return [{ fecha: v[0]?.fecha ?? '', importe: monto }]

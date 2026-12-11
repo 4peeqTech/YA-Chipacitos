@@ -24,7 +24,7 @@ import {
   armarPagos, bloqueoFactura, formInicial, hayCambios, motivoNoAnular, tienePagos, validarGasto,
   type AdjuntoFila, type CampoGasto, type FormGasto, type GastoVista, type PagoVista, type ProveedorGasto,
 } from '@/lib/gastos/modelo'
-import { ajustarAlMonto, conDesglose, repartoParaGuardar, vencimientosPorPlazo } from '@/lib/gastos/carga'
+import { ajustarAlMonto, conDesglose, repartoParaGuardar, vencimientosSegunComprobante } from '@/lib/gastos/carga'
 import {
   agregarAdjuntoGasto, anularGasto, anularPagoGasto, detalleGasto, guardarGasto, posiblesDuplicados, quitarAdjuntoGasto,
   type PosibleDuplicado, type VencimientoSaldo,
@@ -448,7 +448,7 @@ export default function GastoForm({
     cambiar({
       proveedorId: p?.id ?? '',
       cuenta,
-      ...(esNuevo && p ? { vencimientos: vencimientosPorPlazo(form.fecha, form.monto, p.plazo_dias, p.plazos_cuotas) } : {}),
+      ...(esNuevo && p ? { vencimientos: vencimientosSegunComprobante(form.comprobanteTipo, form.fecha, form.monto, p.plazo_dias, p.plazos_cuotas) } : {}),
     })
   }
 
@@ -498,7 +498,9 @@ export default function GastoForm({
         sinProveedorMotivo: form.proveedorId || !form.sinProveedor ? null : form.sinProveedorMotivo.trim(),
         periodo: form.periodo || null,
         reparto: repartoParaGuardar(form.repartir, form.reparto, form.repartoModo),
-        vencimientos: form.vencimientos.map(v => ({ fecha: v.fecha || null, importe: v.importe ?? 0 })),
+        // Una NC va con un solo vencimiento (la base también lo asegura).
+        vencimientos: (form.comprobanteTipo === 'NC' ? [{ fecha: form.fecha, importe: form.monto }] : form.vencimientos)
+          .map(v => ({ fecha: v.fecha || null, importe: v.importe ?? 0 })),
         motivo: conPagos ? form.motivoCambio.trim() : null,
       })
       if (!r.ok) {
@@ -733,8 +735,12 @@ export default function GastoForm({
           </div>
         )}
         <div className="sm:col-span-2">
-          <SeccionVencimientos vencimientos={form.vencimientos} fecha={form.fecha} monto={form.monto}
-            onCambio={vencimientos => cambiar({ vencimientos })} invalido={marca('vencimientos') !== ''} />
+          {form.comprobanteTipo === 'NC' ? (
+            <p className="text-sm text-muted">Una nota de crédito no tiene vencimientos: queda a favor y se descuenta entera al pagarle al proveedor.</p>
+          ) : (
+            <SeccionVencimientos vencimientos={form.vencimientos} fecha={form.fecha} monto={form.monto}
+              onCambio={vencimientos => cambiar({ vencimientos })} invalido={marca('vencimientos') !== ''} />
+          )}
         </div>
       </div>
 
@@ -745,7 +751,7 @@ export default function GastoForm({
           motivo={form.comprobanteMotivo}
           desglose={form.desglose}
           monto={form.monto}
-          onCambio={c => cambiar(c.comprobanteTipo === 'NC' ? { ...c, yaPagado: false } : c)}
+          onCambio={c => cambiar(c.comprobanteTipo === 'NC' ? { ...c, yaPagado: false, vencimientos: [{ fecha: form.fecha, importe: form.monto }] } : c)}
           // Con pagos no se pasa a NC: el pago quedaría adentro de algo a favor (la base también lo rechaza).
           ncBloqueada={tienePagos(gasto) && gasto?.comprobante?.tipo !== 'NC'}
           invalido={marca('comprobante') !== ''}

@@ -100,7 +100,7 @@ export default function ComposicionEditor({
                 opciones={UNIDADES.map(u => ({ value: u, label: u }))} />
               <Input inputMode="decimal" value={l.merma} onChange={e => cambiar(l.key, { merma: e.target.value })} placeholder="Merma %" aria-label="Merma %" />
               <button onClick={() => setLineas(ls => ls.filter(x => x.key !== l.key))} aria-label="Quitar componente"
-                className="justify-self-end rounded-lg p-2 text-muted hover:bg-danger-bg hover:text-brand-red">
+                className="justify-self-end rounded-lg p-2 text-muted hover:bg-danger-bg hover:text-danger">
                 <IconTrash size={16} />
               </button>
             </li>

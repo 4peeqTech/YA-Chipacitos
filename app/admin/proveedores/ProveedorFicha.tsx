@@ -374,7 +374,7 @@ export default function ProveedorFicha({
                 type="button"
                 onClick={pedirEliminar}
                 disabled={ocupado}
-                className="flex min-h-11 items-center gap-1.5 rounded-xl border border-transparent px-4 py-2 text-sm font-medium text-brand-red transition-colors hover:bg-danger-bg disabled:opacity-50 sm:min-h-9"
+                className="flex min-h-11 items-center gap-1.5 rounded-xl border border-transparent px-4 py-2 text-sm font-medium text-danger transition-colors hover:bg-danger-bg disabled:opacity-50 sm:min-h-9"
               >
                 {accion === 'eliminar' ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />} Eliminar
               </button>

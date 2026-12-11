@@ -269,7 +269,7 @@ export default function DetalleVisita({ visita: v, lugares, bloques, esAdmin, an
 
           {esAdmin && (
             <button type="button" onClick={pedirEliminar} disabled={eliminando}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-brand-red/50 px-4 py-3 text-sm font-bold text-brand-red hover:bg-danger-bg disabled:opacity-50">
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-brand-red/50 px-4 py-3 text-sm font-bold text-danger hover:bg-danger-bg disabled:opacity-50">
               <IconTrash size={16} aria-hidden /> {eliminando ? 'Eliminando…' : 'Eliminar visita'}
             </button>
           )}

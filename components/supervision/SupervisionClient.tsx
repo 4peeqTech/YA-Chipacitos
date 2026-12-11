@@ -161,7 +161,7 @@ export default function SupervisionClient({ lugares: lugaresIniciales, puedeEdit
       </div>
 
       {errorCarga && (
-        <p role="alert" className="rounded-card border border-brand-red/40 bg-danger-bg px-4 py-3 text-sm text-brand-red">
+        <p role="alert" className="rounded-card border border-brand-red/40 bg-danger-bg px-4 py-3 text-sm text-danger">
           No se pudieron traer las visitas. Revisá la conexión y tocá Actualizar.
         </p>
       )}

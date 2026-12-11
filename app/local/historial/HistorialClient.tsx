@@ -318,7 +318,7 @@ export default function HistorialClient({ usuarioId, localId, enCursoIniciales, 
       </div>
 
       {errorCarga && (
-        <p role="alert" className="flex items-start gap-2 rounded-xl border border-brand-red/40 bg-danger-bg px-3 py-2 text-sm text-brand-red">
+        <p role="alert" className="flex items-start gap-2 rounded-xl border border-brand-red/40 bg-danger-bg px-3 py-2 text-sm text-danger">
           <TriangleAlert size={16} className="mt-0.5 shrink-0" aria-hidden />
           No se pudieron cargar todos tus pedidos. Recargá la página en un momento.
         </p>

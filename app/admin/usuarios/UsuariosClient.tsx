@@ -628,7 +628,7 @@ export default function UsuariosClient({ datos, yo, soyAdmin, puedeGestionar }: 
         )}
       </section>
 
-      {error && <div role="alert" className="bg-danger-bg border border-brand-red/30 rounded-card px-3 py-2.5 text-sm text-brand-red">{error}</div>}
+      {error && <div role="alert" className="bg-danger-bg border border-brand-red/30 rounded-card px-3 py-2.5 text-sm text-danger">{error}</div>}
       {aviso && !hayCambios && <div role="status" className="bg-green-bg rounded-card px-3 py-2.5 text-sm text-success">{aviso}</div>}
 
       {editable && (
@@ -643,7 +643,7 @@ export default function UsuariosClient({ datos, yo, soyAdmin, puedeGestionar }: 
     </div>
   )
 
-  const errorBox = errorModal && <div className="bg-danger-bg border border-brand-red/30 rounded-lg p-3 text-brand-red text-sm">{errorModal}</div>
+  const errorBox = errorModal && <div className="bg-danger-bg border border-brand-red/30 rounded-lg p-3 text-danger text-sm">{errorModal}</div>
 
   return (
     <div className="space-y-5 w-full">

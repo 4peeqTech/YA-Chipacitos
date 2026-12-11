@@ -625,7 +625,7 @@ export default function InsumoModal({
                   onClick={() => quitar(l.key)}
                   aria-label={`Quitar ${l.proveedorId ? nombreProveedor(l.proveedorId) : 'esta línea'}`}
                   title={l.existente ? 'Quitar. Si tiene pedidos o facturas con este proveedor, se desactiva y queda en «Proveedores anteriores».' : 'Quitar esta línea'}
-                  className="order-3 flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-danger-bg hover:text-brand-red sm:order-7 sm:h-9 sm:w-9"
+                  className="order-3 flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-danger-bg hover:text-danger sm:order-7 sm:h-9 sm:w-9"
                 >
                   <Trash2 size={16} />
                 </button>
@@ -834,7 +834,7 @@ export default function InsumoModal({
                 type="button"
                 onClick={pedirEliminar}
                 disabled={bloqueado}
-                className="flex min-h-11 items-center gap-1.5 rounded-xl border border-transparent px-4 py-2 text-sm font-medium text-brand-red transition-colors hover:bg-danger-bg disabled:opacity-50 sm:min-h-9"
+                className="flex min-h-11 items-center gap-1.5 rounded-xl border border-transparent px-4 py-2 text-sm font-medium text-danger transition-colors hover:bg-danger-bg disabled:opacity-50 sm:min-h-9"
               >
                 {accion === 'eliminar' ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />} Eliminar
               </button>

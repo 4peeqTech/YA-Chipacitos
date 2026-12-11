@@ -513,10 +513,13 @@ export function validarGasto(
     const e = validarReparto(f.reparto, f.repartoModo, f.monto)
     if (e) return { campo: 'reparto', mensaje: e }
   }
-  const ev = validarVencimientos(f.vencimientos, f.monto)
-  if (ev) return { campo: 'vencimientos', mensaje: ev }
-  if (f.vencimientos.some(v => v.fecha && v.fecha < f.fecha)) {
-    return { campo: 'vencimientos', mensaje: 'Un vencimiento no puede ser antes de la fecha del gasto.' }
+  // Una NC no muestra vencimientos: se guarda con uno solo, su fecha y el monto.
+  if (f.comprobanteTipo !== 'NC') {
+    const ev = validarVencimientos(f.vencimientos, f.monto)
+    if (ev) return { campo: 'vencimientos', mensaje: ev }
+    if (f.vencimientos.some(v => v.fecha && v.fecha < f.fecha)) {
+      return { campo: 'vencimientos', mensaje: 'Un vencimiento no puede ser antes de la fecha del gasto.' }
+    }
   }
   if (!esNuevo && opciones.conPagos && !f.motivoCambio.trim()) {
     return { campo: 'motivoCambio', mensaje: 'Este gasto ya tiene pagos: contá por qué lo cambiás.' }

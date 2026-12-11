@@ -221,7 +221,7 @@ export default function ChecklistEditor({ puedeEditar, toast }: Props) {
       {cargando ? (
         <p className="flex items-center gap-2 py-6 text-sm text-muted"><IconLoader2 size={16} className="animate-spin" aria-hidden /> Cargando el checklist…</p>
       ) : errorCarga ? (
-        <p role="alert" className="rounded-card border border-brand-red/40 bg-danger-bg px-4 py-3 text-sm text-brand-red">
+        <p role="alert" className="rounded-card border border-brand-red/40 bg-danger-bg px-4 py-3 text-sm text-danger">
           No se pudo traer el checklist. Revisá la conexión y volvé a abrir esta sección.
         </p>
       ) : (
