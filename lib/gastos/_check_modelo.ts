@@ -77,7 +77,7 @@ const casos: { nombre: string; real: unknown; esperado: unknown }[] = [
   { nombre: 'valores inválidos caen al defecto', real: JSON.stringify(leerFiltros({ estado: 'x', origen: 'y', pagina: '-2', desde: '2026-13' }, hoy)), esperado: JSON.stringify(porDefecto) },
   { nombre: 'solo "hasta" no completa el desde', real: leerFiltros({ hasta: '2026-10-31' }, hoy).desde, esperado: '' },
   // Resumen
-  { nombre: 'resumen desde el jsonb', real: JSON.stringify(leerResumen({ pendiente: '10.005', pendientes_count: 2, filtrado_total: null })), esperado: JSON.stringify({ pendiente: 10.01, pendientesCount: 2, pagadoPeriodo: 0, totalPeriodo: 0, gastosPeriodo: 0, otrosPeriodo: 0, otrosCount: 0, sinClasificarCount: 0, filtradoTotal: 0 }) },
+  { nombre: 'resumen desde el jsonb', real: JSON.stringify(leerResumen({ pendiente: '10.005', pendientes_count: 2, filtrado_total: null })), esperado: JSON.stringify({ pendiente: 10.01, pendientesCount: 2, pagadoPeriodo: 0, totalPeriodo: 0, gastosPeriodo: 0, otrosPeriodo: 0, otrosCount: 0, sinClasificarCount: 0, filtradoTotal: 0, esperaCount: 0, cambiosEsperaCount: 0 }) },
   { nombre: 'resumen vacío', real: leerResumen(null).pendiente, esperado: 0 },
   // Pagos
   { nombre: 'pagos: vigentes primero, el más reciente arriba', real: pagos.map(p => p.id).join(), esperado: 'p3,p2,p1' },
