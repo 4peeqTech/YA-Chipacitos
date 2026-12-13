@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 2026-12-11
+Última actualización: 2026-12-13
 
 ## Próxima entrega
 
@@ -12,7 +12,7 @@
 
 - [ ] Terminar la prueba de Gastos y Tesorería en la rama qa y pasarla a producción.
 - [ ] Decidir si los importes se suman por período.
-- [ ] Después de Gastos: cuenta corriente de clientes. El plan todavía no está escrito y falta ver en Posberry de dónde salen las facturas.
+- [ ] Después de Gastos: cuenta corriente de clientes (primero mayoristas; las sucursales vienen después, con la liquidación semanal). Ya está decidido cómo funciona; falta definir de dónde salen las facturas de venta. Posberry ahora tendría una API: Santiago lo consulta con Marcos el lunes 14-12 a la mañana, y con esa respuesta se escribe el plan.
 - [ ] Nomenclador de productos: hoy está vacío en producción y no está conectado a ningún módulo. Plan en etapas: validarlo, después Fudo por local, después conectar los módulos (primero Compras) y al final el costeo.
 
 ## Bloqueos
