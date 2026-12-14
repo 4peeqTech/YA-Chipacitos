@@ -57,6 +57,7 @@ export const MODULOS: Modulo[] = [
 
   { key: 'integraciones_ventas', label: 'Ventas Fudo', icon: <Receipt size={16} />, href: '/admin/integraciones/ventas', section: 'Integraciones' },
   { key: 'integraciones_fudo',   label: 'Conexión Fudo', icon: <IconPlugConnected size={16} />, href: '/admin/integraciones/fudo', section: 'Integraciones', soloAdmin: true },
+  { key: 'integraciones_posberry', label: 'Conexión Posberry', icon: <IconPlugConnected size={16} />, href: '/admin/integraciones/posberry', section: 'Integraciones', soloAdmin: true },
 
   { key: 'cajas',        label: 'Cuentas',         icon: <Landmark size={16} />, href: '/admin/cajas',        section: 'Parámetros' },
   { key: 'formas_pago',  label: 'Formas de pago',  icon: <CreditCard size={16} />, href: '/admin/formas-pago',  section: 'Parámetros' },

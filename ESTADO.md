@@ -12,7 +12,7 @@
 
 - [ ] Terminar la prueba de Gastos y Tesorería en la rama qa y pasarla a producción.
 - [ ] Decidir si los importes se suman por período.
-- [ ] Cuenta corriente de los clientes mayoristas: está en la rama qa desde el 14-12 para que Ceci la pruebe con Nico el miércoles 16-12. Las facturas de venta y los clientes se traen solos de Posberry (Martín sigue facturando allá) y los cobros se registran en el sistema, eligiendo qué facturas cancelan. Falta: cargar la clave de Posberry en el entorno de producción, darle a Martín el permiso «Ver la cuenta corriente de los clientes» y que Ceci cargue los cobros de octubre a diciembre que no están en Posberry. Las sucursales vienen después, con la liquidación semanal.
+- [ ] Cuenta corriente de los clientes mayoristas: está en la rama qa desde el 14-12 para que Ceci la pruebe con Nico el miércoles 16-12. Las facturas de venta y los clientes se traen solos de Posberry (Martín sigue facturando allá) y los cobros se registran en el sistema, eligiendo qué facturas cancelan. Las claves de Posberry se cargan desde Integraciones › Conexión Posberry (también se pueden conectar los locales que venden con Posberry, como Goya e Ituzaingó). Falta: preguntarle a Nico desde qué unidad cobra el mayorista y qué hacer con los cobros de octubre a diciembre que no están en Posberry, darle a Martín el permiso «Ver la cuenta corriente de los clientes» y pasar las dos migraciones a producción. Las sucursales vienen después, con la liquidación semanal.
 - [ ] Nomenclador de productos: hoy está vacío en producción y no está conectado a ningún módulo. Plan en etapas: validarlo, después Fudo por local, después conectar los módulos (primero Compras) y al final el costeo.
 
 ## Bloqueos
@@ -21,7 +21,7 @@
 
 ## Hecho recientemente
 
-- 2026-12-14: Cuenta corriente de clientes mayoristas con las ventas de Posberry (Tesorería › Clientes) y prueba de la nota de crédito en qa.
+- 2026-12-14: Cuenta corriente de clientes mayoristas con las ventas de Posberry (Tesorería › Clientes), pantalla de Conexión Posberry, guía de prueba para Nico y prueba de la nota de crédito en qa.
 - 2026-12-11: Arreglos de la prueba guiada de Gastos y Tesorería; una nota de crédito tiene un solo vencimiento.
 - 2026-12-10: Pasada de pantallas y menú de Gastos, con guía de prueba.
 - 2026-12-10: Ricardo puede reabrir meses, y el aviso de pedidos pendientes aparece antes de cerrar el mes.

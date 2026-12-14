@@ -5,7 +5,7 @@ import { cargarAcceso } from '@/lib/permisos/servidor'
 import { puede } from '@/lib/permisos/acceso'
 import { createClientTipado } from '@/lib/supabase/server'
 import { gastosOculto } from '@/lib/gastosOculto'
-import { posberryConfigurado } from '@/lib/posberry'
+import { credencialesMayorista } from '@/lib/posberry'
 import { importarPosberry } from '@/lib/gastos/posberrySync'
 
 export const dynamic = 'force-dynamic'
@@ -24,14 +24,14 @@ export async function POST(req: NextRequest) {
   if (!acceso || !(acceso.esAdmin || puede(acceso, 'tesoreria.ver') || puede(acceso, 'tesoreria.gestionar') || puede(acceso, 'clientes.ver_cc'))) {
     return NextResponse.json({ error: 'No autorizado' }, { status: 403 })
   }
-  if (!posberryConfigurado()) {
-    return NextResponse.json({ error: 'Falta configurar la conexión con Posberry.' }, { status: 503 })
-  }
   const cuerpo = await req.json().catch(() => ({})) as { alAbrir?: unknown }
   const alAbrir = cuerpo.alAbrir === true
   const admin = createAdminClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
+  if (!(await credencialesMayorista(admin))) {
+    return NextResponse.json({ error: 'Falta cargar la conexión del mayorista en Integraciones › Conexión Posberry.' }, { status: 503 })
+  }
   try {
     const r = await importarPosberry(admin, { origen: alAbrir ? 'pantalla' : 'boton', vencidoMinutos: alAbrir ? 10 : undefined, limiteMs: 45_000 })
     return NextResponse.json(r)

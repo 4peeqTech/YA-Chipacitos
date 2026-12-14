@@ -206,6 +206,27 @@ export const admin: SeccionManual = {
       ],
     },
     {
+      ancla: 'integraciones-posberry',
+      titulo: 'Integraciones › Conexión Posberry',
+      bloques: [
+        { tipo: 'parrafo', texto: 'Las claves de la API de Posberry. Solo las ve y las cambia un administrador. En Posberry se sacan en **Apps Externas**: tocá **Ver** en la integración y copiá el **API Key** y el **API Secret**.' },
+        {
+          tipo: 'pasos',
+          pasos: [
+            { texto: '**Mayorista**: la cuenta de Posberry del mayorista. De ahí salen las facturas y los clientes de Tesorería › Clientes. Tocá **Cargar claves** (o **Cambiar claves**), pegá las dos y tocá **Probar y guardar**: si Posberry las rechaza, no se guardan.' },
+            { texto: '**Locales con Posberry**: los locales que venden con Posberry en vez de Fudo (Goya, Ituzaingó). Tocá **Conectar un local**, elegilo y pegá sus claves. Se van a usar en la liquidación semanal.' },
+          ],
+        },
+        {
+          tipo: 'queHagoSi',
+          casos: [
+            { situacion: 'Regeneraron el secret en Posberry', camino: 'El anterior deja de andar: tocá **Cambiar claves** y cargá el nuevo.' },
+            { situacion: 'Tesorería › Clientes dice que falló la importación', camino: 'Mirá acá si Posberry rechazó las claves y cargalas de nuevo.' },
+          ],
+        },
+      ],
+    },
+    {
       ancla: 'tesoreria-clientes',
       titulo: 'Tesorería › Clientes (cuenta corriente)',
       bloques: [

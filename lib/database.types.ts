@@ -5898,6 +5898,61 @@ export type Database = {
           },
         ]
       }
+      posberry_conexiones: {
+        Row: {
+          actualizado_por: string | null
+          api_key: string
+          id: string
+          local: string | null
+          probada_en: string | null
+          probada_error: string | null
+          probada_ok: boolean | null
+          secret_id: string
+          updated_at: string
+          uso: string
+        }
+        ComputedFields: never
+        Insert: {
+          actualizado_por?: string | null
+          api_key: string
+          id?: string
+          local?: string | null
+          probada_en?: string | null
+          probada_error?: string | null
+          probada_ok?: boolean | null
+          secret_id: string
+          updated_at?: string
+          uso: string
+        }
+        Update: {
+          actualizado_por?: string | null
+          api_key?: string
+          id?: string
+          local?: string | null
+          probada_en?: string | null
+          probada_error?: string | null
+          probada_ok?: boolean | null
+          secret_id?: string
+          updated_at?: string
+          uso?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posberry_conexiones_actualizado_por_fkey"
+            columns: ["actualizado_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "posberry_conexiones_local_fkey"
+            columns: ["local"]
+            isOneToOne: false
+            referencedRelation: "locales_config"
+            referencedColumns: ["sucursal"]
+          },
+        ]
+      }
       posberry_sync: {
         Row: {
           creado_en: string
@@ -9805,6 +9860,43 @@ export type Database = {
       }
       personas_con_alguno: { Args: { p_claves: string[] }; Returns: string[] }
       posberry_clientes_aplicar: { Args: { p_filas: Json }; Returns: Json }
+      posberry_conexion_desconectar: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      posberry_conexion_guardar: {
+        Args: {
+          p_api_key?: string
+          p_api_secret?: string
+          p_local?: string
+          p_probada_error?: string
+          p_probada_ok?: boolean
+          p_uso?: string
+        }
+        Returns: string
+      }
+      posberry_conexion_leer: {
+        Args: { p_local?: string; p_uso?: string }
+        Returns: {
+          api_key: string
+          api_secret: string
+        }[]
+      }
+      posberry_conexiones_estado: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          api_key_fin: string
+          id: string
+          local: string
+          probada_en: string
+          probada_error: string
+          probada_ok: boolean
+          ultimo_error: string
+          ultimo_ok: string
+          updated_at: string
+          uso: string
+        }[]
+      }
       posberry_sync_registrar: {
         Args: {
           p_error: string
