@@ -6,7 +6,7 @@
 // última importación buena (updatedon). Cada intento queda en posberry_sync.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database, Json } from '@/lib/database.types'
-import { posberryGet } from '@/lib/posberry'
+import { credencialesMayorista, posberryGet, type CredencialesPosberry } from '@/lib/posberry'
 import {
   CAMPOS_CLIENTE, CAMPOS_VENTA, clienteParaAplicar, masNuevo, ventaParaAplicar,
   type ClientePosberry, type VentaPosberry,
@@ -41,7 +41,7 @@ async function aplicarClientes(admin: Admin, filas: ClientePosberry[]): Promise<
   if (error) throw new Error(`Clientes: ${error.message}`)
 }
 
-async function aplicarVentas(admin: Admin, filas: VentaPosberry[]): Promise<void> {
+async function aplicarVentas(admin: Admin, cred: CredencialesPosberry, filas: VentaPosberry[]): Promise<void> {
   const mapeadas = filas.map(ventaParaAplicar).filter(v => v !== null)
   if (!mapeadas.length) return
   const { data, error } = await admin.rpc('posberry_ventas_aplicar', { p_filas: mapeadas as unknown as Json })
@@ -49,14 +49,14 @@ async function aplicarVentas(admin: Admin, filas: VentaPosberry[]): Promise<void
   const faltan = ((data as { clientes_faltantes?: string[] } | null)?.clientes_faltantes ?? []).filter(Boolean)
   if (!faltan.length) return
   // Ventas de clientes que todavía no estaban: se traen esos clientes y se reintenta.
-  const clientes = await posberryGet<ClientePosberry[]>('Clientes', { where: { id: { inq: faltan } }, fields: CAMPOS_CLIENTE })
+  const clientes = await posberryGet<ClientePosberry[]>(cred, 'Clientes', { where: { id: { inq: faltan } }, fields: CAMPOS_CLIENTE })
   await aplicarClientes(admin, clientes)
   const deEsos = mapeadas.filter(v => faltan.includes(v.cliente_posberry_id))
   const r2 = await admin.rpc('posberry_ventas_aplicar', { p_filas: deEsos as unknown as Json })
   if (r2.error) throw new Error(`Ventas: ${r2.error.message}`)
 }
 
-async function sincronizar(admin: Admin, recurso: Recurso, origen: string, vence: number): Promise<{ filas: number; completo: boolean }> {
+async function sincronizar(admin: Admin, cred: CredencialesPosberry, recurso: Recurso, origen: string, vence: number): Promise<{ filas: number; completo: boolean }> {
   const desde = await ultimoHasta(admin, recurso)
   const inicio = new Date(Date.now() - MARGEN_MS).toISOString()
   const ruta = recurso === 'clientes' ? 'Clientes' : 'Ventas'
@@ -70,9 +70,9 @@ async function sincronizar(admin: Admin, recurso: Recurso, origen: string, vence
       const filtro = desde
         ? { where: { updatedon: { gt: desde } }, order: 'updatedon ASC', limit: TANDA, skip, fields }
         : { order: 'id ASC', limit: TANDA, skip, fields }
-      const filas = await posberryGet<(ClientePosberry & VentaPosberry)[]>(ruta, filtro)
+      const filas = await posberryGet<(ClientePosberry & VentaPosberry)[]>(cred, ruta, filtro)
       if (recurso === 'clientes') await aplicarClientes(admin, filas)
-      else await aplicarVentas(admin, filas)
+      else await aplicarVentas(admin, cred, filas)
       total += filas.length
       if (desde) hasta = masNuevo(hasta, filas)
       if (filas.length < TANDA) break
@@ -105,9 +105,11 @@ export async function importarPosberry(
       return { salteado: true, clientes: 0, ventas: 0, completo: true, error: null }
     }
   }
-  const c = await sincronizar(admin, 'clientes', origen, vence)
+  const cred = await credencialesMayorista(admin)
+  if (!cred) throw new Error('Falta cargar la conexión del mayorista en Integraciones › Conexión Posberry.')
+  const c = await sincronizar(admin, cred, 'clientes', origen, vence)
   const v = c.completo
-    ? await sincronizar(admin, 'ventas', origen, vence)
+    ? await sincronizar(admin, cred, 'ventas', origen, vence)
     : { filas: 0, completo: false }
   return { salteado: false, clientes: c.filas, ventas: v.filas, completo: c.completo && v.completo, error: null }
 }
