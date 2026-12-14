@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 2026-12-13
+Última actualización: 2026-12-14
 
 ## Próxima entrega
 
@@ -12,7 +12,7 @@
 
 - [ ] Terminar la prueba de Gastos y Tesorería en la rama qa y pasarla a producción.
 - [ ] Decidir si los importes se suman por período.
-- [ ] Después de Gastos: cuenta corriente de clientes (primero mayoristas; las sucursales vienen después, con la liquidación semanal). Ya está decidido cómo funciona; falta definir de dónde salen las facturas de venta. Posberry ahora tendría una API: Santiago lo consulta con Marcos el lunes 14-12 a la mañana, y con esa respuesta se escribe el plan.
+- [ ] Cuenta corriente de los clientes mayoristas: está en la rama qa desde el 14-12 para que Ceci la pruebe con Nico el miércoles 16-12. Las facturas de venta y los clientes se traen solos de Posberry (Martín sigue facturando allá) y los cobros se registran en el sistema, eligiendo qué facturas cancelan. Falta: cargar la clave de Posberry en el entorno de producción, darle a Martín el permiso «Ver la cuenta corriente de los clientes» y que Ceci cargue los cobros de octubre a diciembre que no están en Posberry. Las sucursales vienen después, con la liquidación semanal.
 - [ ] Nomenclador de productos: hoy está vacío en producción y no está conectado a ningún módulo. Plan en etapas: validarlo, después Fudo por local, después conectar los módulos (primero Compras) y al final el costeo.
 
 ## Bloqueos
@@ -21,6 +21,7 @@
 
 ## Hecho recientemente
 
+- 2026-12-14: Cuenta corriente de clientes mayoristas con las ventas de Posberry (Tesorería › Clientes) y prueba de la nota de crédito en qa.
 - 2026-12-11: Arreglos de la prueba guiada de Gastos y Tesorería; una nota de crédito tiene un solo vencimiento.
 - 2026-12-10: Pasada de pantallas y menú de Gastos, con guía de prueba.
 - 2026-12-10: Ricardo puede reabrir meses, y el aviso de pedidos pendientes aparece antes de cerrar el mes.

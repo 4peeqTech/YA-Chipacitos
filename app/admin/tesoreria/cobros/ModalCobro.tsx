@@ -1,7 +1,7 @@
 'use client'
 
 import AvisoMesCerrado from '../../gastos/AvisoMesCerrado'
-import { useRef, useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import { IconCircleCheck, IconPlus, IconUserPlus, IconX } from '@tabler/icons-react'
 import Modal from '@/components/ui/Modal'
 import DatePicker from '@/components/ui/DatePicker'
@@ -15,7 +15,9 @@ import { cuitValido } from '@/lib/cuit'
 import { formatearMonedaExacta } from '@/lib/formato'
 import { TIPOS_CUENTA, cuentasParaForma, type TipoCuenta, type TipoForma } from '@/lib/gastos/formas'
 import { totalCheques } from '@/lib/gastos/cheques'
-import { altaRapidaCliente, registrarCobro } from '../acciones'
+import { aplicacionesCobro, propuestaInicial, type FacturaPendiente } from '@/lib/gastos/cuentaCorriente'
+import { altaRapidaCliente, pendientesDeCliente, registrarCobro } from '../acciones'
+import SeleccionFacturas from '../clientes/SeleccionFacturas'
 import type { CatalogosCobro } from './CobrosClient'
 
 interface Props {
@@ -23,6 +25,9 @@ interface Props {
   onClose: () => void
   catalogos: CatalogosCobro
   hoy: string
+  /** Desde la ficha de un cliente (Tesorería › Clientes). */
+  clienteInicial?: string
+  unidadInicial?: string
 }
 
 interface ChequeForm {
@@ -46,17 +51,17 @@ export default function ModalCobro(props: Props) {
   )
 }
 
-function Cuerpo({ onClose, catalogos, hoy }: Props) {
+function Cuerpo({ onClose, catalogos, hoy, clienteInicial, unidadInicial }: Props) {
   const toast = useToast()
   const [pendiente, startTransition] = useTransition()
   const claves = useRef(1)
   const [clientes, setClientes] = useState(catalogos.clientes)
-  const [clienteId, setClienteId] = useState('')
+  const [clienteId, setClienteId] = useState(clienteInicial ?? '')
   const [alta, setAlta] = useState(false)
   const [nombreNuevo, setNombreNuevo] = useState('')
   const [cuitNuevo, setCuitNuevo] = useState('')
   const [errorAlta, setErrorAlta] = useState('')
-  const [unidad, setUnidad] = useState('')
+  const [unidad, setUnidad] = useState(unidadInicial ?? '')
   const [fecha, setFecha] = useState(hoy)
   const [forma, setForma] = useState(catalogos.formas.find(f => f.tipo === 'transferencia')?.nombre ?? catalogos.formas[0]?.nombre ?? '')
   const [cuentaId, setCuentaId] = useState('')
@@ -64,6 +69,22 @@ function Cuerpo({ onClose, catalogos, hoy }: Props) {
   const [concepto, setConcepto] = useState('')
   const [cheques, setCheques] = useState<ChequeForm[]>([])
   const [intento, setIntento] = useState(false)
+  // Cuenta corriente: lo que debe el cliente elegido y qué facturas cancela este cobro.
+  const [facturas, setFacturas] = useState<{ cliente: string; lista: FacturaPendiente[] } | null>(null)
+  const [elegidas, setElegidas] = useState<Set<string>>(new Set())
+
+  useEffect(() => {
+    if (!clienteId) return
+    let vigente = true
+    pendientesDeCliente(clienteId).then(r => {
+      if (!vigente) return
+      const lista = r.ok ? r.data : []
+      setFacturas({ cliente: clienteId, lista })
+      setElegidas(propuestaInicial(lista))
+    })
+    return () => { vigente = false }
+  }, [clienteId])
+  const facturasCliente = facturas && facturas.cliente === clienteId ? facturas.lista : null
 
   const tipo = catalogos.formas.find(f => f.nombre === forma)?.tipo as TipoForma | undefined
   const conCheques = tipo === 'cheque_terceros' || tipo === 'echeq_terceros'
@@ -135,6 +156,7 @@ function Cuerpo({ onClose, catalogos, hoy }: Props) {
           numero: c.numero.trim(), banco: c.banco.trim(), librador: c.librador.trim() || null, cuitLibrador: c.cuit.trim() || null,
           importe: c.importe ?? 0, fechaEmision: null, fechaCobro: c.fechaCobro,
         })) : [],
+        aplicaciones: facturasCliente ? aplicacionesCobro(facturasCliente, elegidas, total).aplicaciones : [],
       })
       if (!r.ok) { toast.error(r.error); return }
       toast.success(conCheques
@@ -260,6 +282,10 @@ function Cuerpo({ onClose, catalogos, hoy }: Props) {
           </div>
           <p className="text-xs text-muted">Los cheques quedan en la cartera (Tesorería › Cheques): no suman a ninguna cuenta hasta que se depositan.</p>
         </section>
+      )}
+
+      {cliente && (
+        <SeleccionFacturas facturas={facturasCliente ?? []} cargando={!facturasCliente} elegidas={elegidas} onCambiar={setElegidas} importe={total} />
       )}
 
       <Field label="Concepto" ayuda="Opcional. Por ejemplo, el número de factura o de pedido.">

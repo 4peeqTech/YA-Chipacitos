@@ -287,29 +287,50 @@ export type Database = {
         Row: {
           a_revisar: boolean
           activo: boolean
+          codigo: string | null
+          condicion_iva: string | null
           created_at: string
+          credito: boolean
           cuit: string | null
+          es_sucursal: boolean
           id: string
+          limite_credito: number | null
           nombre: string
+          posberry_actualizado: string | null
+          posberry_id: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           a_revisar?: boolean
           activo?: boolean
+          codigo?: string | null
+          condicion_iva?: string | null
           created_at?: string
+          credito?: boolean
           cuit?: string | null
+          es_sucursal?: boolean
           id?: string
+          limite_credito?: number | null
           nombre: string
+          posberry_actualizado?: string | null
+          posberry_id?: string | null
           updated_at?: string
         }
         Update: {
           a_revisar?: boolean
           activo?: boolean
+          codigo?: string | null
+          condicion_iva?: string | null
           created_at?: string
+          credito?: boolean
           cuit?: string | null
+          es_sucursal?: boolean
           id?: string
+          limite_credito?: number | null
           nombre?: string
+          posberry_actualizado?: string | null
+          posberry_id?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -385,6 +406,56 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "locales_config"
             referencedColumns: ["sucursal"]
+          },
+        ]
+      }
+      cobros_aplicaciones: {
+        Row: {
+          cobro_id: string
+          creado_por: string | null
+          created_at: string
+          factura_id: string
+          id: string
+          monto: number
+        }
+        ComputedFields: never
+        Insert: {
+          cobro_id: string
+          creado_por?: string | null
+          created_at?: string
+          factura_id: string
+          id?: string
+          monto: number
+        }
+        Update: {
+          cobro_id?: string
+          creado_por?: string | null
+          created_at?: string
+          factura_id?: string
+          id?: string
+          monto?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cobros_aplicaciones_cobro_id_fkey"
+            columns: ["cobro_id"]
+            isOneToOne: false
+            referencedRelation: "cobros"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cobros_aplicaciones_factura_id_fkey"
+            columns: ["factura_id"]
+            isOneToOne: false
+            referencedRelation: "facturas_venta"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cobros_aplicaciones_factura_id_fkey"
+            columns: ["factura_id"]
+            isOneToOne: false
+            referencedRelation: "v_facturas_venta"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3294,6 +3365,120 @@ export type Database = {
         }
         Relationships: []
       }
+      facturas_venta: {
+        Row: {
+          anulada: boolean
+          anulada_en: string | null
+          aviso: string | null
+          cae: string | null
+          cliente_id: string
+          contado: boolean
+          created_at: string
+          es_nc: boolean | null
+          fecha: string
+          fecha_hora: string | null
+          id: string
+          impuestos: number | null
+          nc_de: string | null
+          nc_ref_numero: number | null
+          nc_ref_tipo: string | null
+          neto: number | null
+          numero: number | null
+          origen: string
+          posberry_actualizado: string | null
+          posberry_id: string | null
+          punto_venta: number | null
+          saldo_posberry: number | null
+          tipo: string
+          total: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          anulada?: boolean
+          anulada_en?: string | null
+          aviso?: string | null
+          cae?: string | null
+          cliente_id: string
+          contado?: boolean
+          created_at?: string
+          es_nc?: never
+          fecha: string
+          fecha_hora?: string | null
+          id?: string
+          impuestos?: number | null
+          nc_de?: string | null
+          nc_ref_numero?: number | null
+          nc_ref_tipo?: string | null
+          neto?: number | null
+          numero?: number | null
+          origen?: string
+          posberry_actualizado?: string | null
+          posberry_id?: string | null
+          punto_venta?: number | null
+          saldo_posberry?: number | null
+          tipo: string
+          total: number
+          updated_at?: string
+        }
+        Update: {
+          anulada?: boolean
+          anulada_en?: string | null
+          aviso?: string | null
+          cae?: string | null
+          cliente_id?: string
+          contado?: boolean
+          created_at?: string
+          es_nc?: never
+          fecha?: string
+          fecha_hora?: string | null
+          id?: string
+          impuestos?: number | null
+          nc_de?: string | null
+          nc_ref_numero?: number | null
+          nc_ref_tipo?: string | null
+          neto?: number | null
+          numero?: number | null
+          origen?: string
+          posberry_actualizado?: string | null
+          posberry_id?: string | null
+          punto_venta?: number | null
+          saldo_posberry?: number | null
+          tipo?: string
+          total?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "facturas_venta_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "facturas_venta_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "v_clientes_cc"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "facturas_venta_nc_de_fkey"
+            columns: ["nc_de"]
+            isOneToOne: false
+            referencedRelation: "facturas_venta"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "facturas_venta_nc_de_fkey"
+            columns: ["nc_de"]
+            isOneToOne: false
+            referencedRelation: "v_facturas_venta"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       formas_pago: {
         Row: {
           activo: boolean | null
@@ -5713,6 +5898,40 @@ export type Database = {
           },
         ]
       }
+      posberry_sync: {
+        Row: {
+          creado_en: string
+          error: string | null
+          filas: number
+          hasta: string | null
+          id: string
+          ok: boolean
+          origen: string | null
+          recurso: string
+        }
+        ComputedFields: never
+        Insert: {
+          creado_en?: string
+          error?: string | null
+          filas?: number
+          hasta?: string | null
+          id?: string
+          ok: boolean
+          origen?: string | null
+          recurso: string
+        }
+        Update: {
+          creado_en?: string
+          error?: string | null
+          filas?: number
+          hasta?: string | null
+          id?: string
+          ok?: boolean
+          origen?: string | null
+          recurso?: string
+        }
+        Relationships: []
+      }
       producto_mapeos: {
         Row: {
           created_at: string | null
@@ -7002,6 +7221,34 @@ export type Database = {
           },
         ]
       }
+      v_clientes_cc: {
+        Row: {
+          a_cuenta: number | null
+          activo: boolean | null
+          codigo: string | null
+          con_aviso: number | null
+          condicion_iva: string | null
+          credito: boolean | null
+          cuit: string | null
+          d0_15: number | null
+          d16_30: number | null
+          d31_60: number | null
+          d61: number | null
+          de_posberry: boolean | null
+          es_sucursal: boolean | null
+          facturas_pendientes: number | null
+          id: string | null
+          limite_credito: number | null
+          mas_vieja: string | null
+          nombre: string | null
+          pendiente: number | null
+          saldo: number | null
+          ultima_factura: string | null
+          ultimo_cobro: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_compras_conteos_historial: {
         Row: {
           cerrado_en: string | null
@@ -7814,6 +8061,68 @@ export type Database = {
           },
         ]
       }
+      v_facturas_venta: {
+        Row: {
+          anulada: boolean | null
+          anulada_en: string | null
+          aplicado: number | null
+          aviso: string | null
+          cae: string | null
+          cliente: string | null
+          cliente_id: string | null
+          cobrado_posberry: number | null
+          contado: boolean | null
+          dias: number | null
+          es_nc: boolean | null
+          fecha: string | null
+          fecha_hora: string | null
+          id: string | null
+          impuestos: number | null
+          nc_de: string | null
+          nc_ref_numero: number | null
+          nc_ref_tipo: string | null
+          neto: number | null
+          numero: number | null
+          origen: string | null
+          pendiente: number | null
+          posberry_id: string | null
+          punto_venta: number | null
+          saldo_posberry: number | null
+          tipo: string | null
+          total: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "facturas_venta_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "facturas_venta_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "v_clientes_cc"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "facturas_venta_nc_de_fkey"
+            columns: ["nc_de"]
+            isOneToOne: false
+            referencedRelation: "facturas_venta"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "facturas_venta_nc_de_fkey"
+            columns: ["nc_de"]
+            isOneToOne: false
+            referencedRelation: "v_facturas_venta"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       v_gastos: {
         Row: {
           a_confirmar: boolean | null
@@ -8169,6 +8478,11 @@ export type Database = {
     }
     Functions: {
       _acceso_json: { Args: { p_persona: string }; Returns: Json }
+      _clientes_cc_ver: { Args: Record<PropertyKey, never>; Returns: boolean }
+      _cobros_aplicar: {
+        Args: { p_aplicaciones: Json; p_cobro: string }
+        Returns: undefined
+      }
       _compras_anular_nc_de_devolucion: {
         Args: {
           p_dev: Database["public"]["Tables"]["compras_devoluciones"]["Row"]
@@ -8371,6 +8685,7 @@ export type Database = {
       _compras_pesos_txt: { Args: { p: number }; Returns: string }
       _cuit_normalizar: { Args: { p: string }; Returns: string }
       _cuit_valido: { Args: { p: string }; Returns: boolean }
+      _factura_venta_pendiente: { Args: { p_id: string }; Returns: number }
       _fudo_nombre_base: { Args: { p: string }; Returns: string }
       _fudo_normalizar: { Args: { p: string }; Returns: string }
       _gastos_cuenta_valida: { Args: { p_cuenta: string }; Returns: boolean }
@@ -8479,8 +8794,17 @@ export type Database = {
         Args: { p_id: string; p_motivo: string }
         Returns: undefined
       }
+      cobros_aplicar: {
+        Args: { p_aplicaciones: Json; p_cobro: string }
+        Returns: undefined
+      }
+      cobros_quitar_aplicacion: { Args: { p_id: string }; Returns: undefined }
       cobros_registrar: {
         Args: { p_cheques?: Json; p_cobro: Json }
+        Returns: string
+      }
+      cobros_registrar_y_aplicar: {
+        Args: { p_aplicaciones?: Json; p_cheques?: Json; p_cobro: Json }
         Returns: string
       }
       compras_ajustar_stock: {
@@ -9480,6 +9804,19 @@ export type Database = {
         Returns: boolean
       }
       personas_con_alguno: { Args: { p_claves: string[] }; Returns: string[] }
+      posberry_clientes_aplicar: { Args: { p_filas: Json }; Returns: Json }
+      posberry_sync_registrar: {
+        Args: {
+          p_error: string
+          p_filas: number
+          p_hasta: string
+          p_ok: boolean
+          p_origen: string
+          p_recurso: string
+        }
+        Returns: undefined
+      }
+      posberry_ventas_aplicar: { Args: { p_filas: Json }; Returns: Json }
       proveedores_alta_rapida: {
         Args: { p_cuenta?: string; p_cuit?: string; p_nombre?: string }
         Returns: string
