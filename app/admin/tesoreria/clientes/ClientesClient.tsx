@@ -1,0 +1,446 @@
+'use client'
+
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { IconAlertTriangle, IconCash, IconClockHour4, IconPlus, IconRefresh, IconUsers, IconWallet, IconX } from '@tabler/icons-react'
+import PageHeader from '@/components/ui/PageHeader'
+import AyudaLink from '@/components/ui/AyudaLink'
+import KpiCard from '@/components/ui/KpiCard'
+import EmptyState from '@/components/ui/EmptyState'
+import SearchInput from '@/components/ui/SearchInput'
+import Modal from '@/components/ui/Modal'
+import { ChipGroup } from '@/components/ui/Chip'
+import { Puntos } from '@/components/ui/Cargando'
+import { useAcceso } from '@/components/ui/AccesoModulos'
+import { useToast } from '@/components/ui/ProveedorUI'
+import { puede } from '@/lib/permisos/acceso'
+import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
+import { aplicacionesCobro, comprobanteTexto, propuestaInicial, type FacturaPendiente } from '@/lib/gastos/cuentaCorriente'
+import { aplicarCobro, quitarAplicacion } from '../acciones'
+import type { CatalogosCobro } from '../cobros/CobrosClient'
+import ModalCobro from '../cobros/ModalCobro'
+import SeleccionFacturas from './SeleccionFacturas'
+
+export interface ClienteCC {
+  id: string
+  nombre: string
+  cuit: string | null
+  codigo: string | null
+  credito: boolean
+  limite_credito: number | null
+  es_sucursal: boolean
+  activo: boolean
+  de_posberry: boolean
+  pendiente: number
+  a_cuenta: number
+  saldo: number
+  d0_15: number
+  d16_30: number
+  d31_60: number
+  d61: number
+  facturas_pendientes: number
+  mas_vieja: string | null
+  ultima_factura: string | null
+  ultimo_cobro: string | null
+  con_aviso: number
+}
+
+interface Comprobante {
+  id: string
+  tipo: string
+  punto_venta: number | null
+  numero: number | null
+  fecha: string
+  total: number
+  pendiente: number
+  contado: boolean
+  anulada: boolean
+  aviso: string | null
+  cobradoPosberry: number
+  aplicado: number
+}
+
+interface CobroFicha {
+  id: string
+  fecha: string
+  forma: string
+  importe: number
+  concepto: string | null
+  anulado: boolean
+  aplicaciones: { id: string; monto: number; comprobante: { tipo: string; punto_venta: number | null; numero: number | null } | null }[]
+}
+
+export interface FichaCliente {
+  clienteId: string
+  pendientes: (FacturaPendiente & { aviso: string | null })[]
+  comprobantes: Comprobante[]
+  cobros: CobroFicha[]
+  error: string | null
+}
+
+type Filtro = 'saldo' | 'todos' | 'sucursales'
+
+const n = (v: number | null | undefined) => Number(v ?? 0)
+const boton = 'presionable min-h-11 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-semibold'
+
+function haceCuanto(iso: string | null): string {
+  if (!iso) return 'nunca'
+  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60_000)
+  if (min < 1) return 'recién'
+  if (min < 60) return `hace ${min} min`
+  const h = Math.round(min / 60)
+  if (h < 24) return `hace ${h} h`
+  return `hace ${Math.round(h / 24)} días`
+}
+
+export default function ClientesClient({ clientes, errorCarga, posberry, ficha, catalogos, hoy }: {
+  clientes: ClienteCC[]
+  errorCarga: string | null
+  posberry: { ultimaOk: string | null; error: string | null }
+  ficha: FichaCliente | null
+  catalogos: CatalogosCobro
+  hoy: string
+}) {
+  const router = useRouter()
+  const toast = useToast()
+  const acceso = useAcceso()
+  const gestiona = !!acceso && (acceso.esAdmin || puede(acceso, 'tesoreria.gestionar'))
+  const [busqueda, setBusqueda] = useState('')
+  const [filtro, setFiltro] = useState<Filtro>('saldo')
+  const [importando, setImportando] = useState(false)
+  const yaImporto = useRef(false)
+
+  async function importar(alAbrir: boolean) {
+    setImportando(true)
+    try {
+      const res = await fetch('/api/tesoreria/posberry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ alAbrir }) })
+      const j = await res.json().catch(() => ({})) as { salteado?: boolean; clientes?: number; ventas?: number; error?: string }
+      if (!res.ok) { if (!alAbrir) toast.error(j.error ?? 'No pudimos traer las ventas de Posberry.'); return }
+      if (!j.salteado) router.refresh()
+      if (!alAbrir) toast.success(j.ventas ? `Listo: ${j.ventas} comprobantes nuevos o cambiados en Posberry` : 'Listo: no había nada nuevo en Posberry')
+    } catch {
+      if (!alAbrir) toast.error('No pudimos traer las ventas de Posberry.')
+    } finally {
+      setImportando(false)
+    }
+  }
+
+  useEffect(() => {
+    if (yaImporto.current) return
+    yaImporto.current = true
+    void importar(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const base = clientes.filter(c => !c.es_sucursal)
+  const visibles = useMemo(() => {
+    const q = busqueda.trim().toLowerCase()
+    return clientes
+      .filter(c => filtro === 'sucursales' ? c.es_sucursal : !c.es_sucursal)
+      .filter(c => filtro !== 'saldo' || Math.abs(n(c.saldo)) >= 0.01 || n(c.a_cuenta) >= 0.01)
+      .filter(c => !q || c.nombre.toLowerCase().includes(q) || (c.cuit ?? '').replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§') || (c.codigo ?? '') === q)
+      .sort((a, b) => filtro === 'todos' ? a.nombre.localeCompare(b.nombre) : n(b.saldo) - n(a.saldo))
+  }, [clientes, busqueda, filtro])
+
+  const aCobrar = base.reduce((s, c) => s + Math.max(n(c.saldo), 0), 0)
+  const viejo = base.reduce((s, c) => s + Math.max(n(c.d31_60) + n(c.d61), 0), 0)
+  const aCuenta = base.reduce((s, c) => s + n(c.a_cuenta), 0)
+  const conSaldo = base.filter(c => n(c.saldo) >= 0.01).length
+  const clienteFicha = ficha ? clientes.find(c => c.id === ficha.clienteId) ?? null : null
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        icono={IconUsers}
+        titulo="Clientes"
+        descripcion="Cuánto debe cada cliente y desde cuándo. Las facturas vienen solas de Posberry; los cobros se registran acá."
+        acciones={
+          <>
+            <AyudaLink seccion="admin" ancla="tesoreria-clientes" />
+            <button type="button" onClick={() => importar(false)} disabled={importando}
+              className={`${boton} border border-border text-text hover:bg-surface2 disabled:opacity-50`}>
+              {importando ? <Puntos /> : <IconRefresh size={16} aria-hidden />} Actualizar
+            </button>
+          </>
+        }
+      />
+
+      <p className="text-sm text-muted" aria-live="polite">
+        {importando ? 'Trayendo lo nuevo de Posberry…' : `Posberry: actualizado ${haceCuanto(posberry.ultimaOk)}.`}
+        {!importando && posberry.error && <span className="text-brand-red"> La última vez falló: {posberry.error}</span>}
+      </p>
+
+      {errorCarga && <p role="alert" className="text-sm text-brand-red">{errorCarga}</p>}
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <KpiCard icon={<IconWallet size={18} aria-hidden />} label="A cobrar" value={formatearMonedaExacta(aCobrar)} detalle={`${conSaldo} ${conSaldo === 1 ? 'cliente' : 'clientes'} con saldo`} />
+        <KpiCard icon={<IconClockHour4 size={18} aria-hidden />} label="De más de 30 días" value={formatearMonedaExacta(viejo)} detalle="facturas viejas sin cobrar" tono={viejo > 0 ? 'alerta' : 'neutro'} />
+        <KpiCard icon={<IconCash size={18} aria-hidden />} label="A cuenta" value={formatearMonedaExacta(aCuenta)} detalle="cobrado sin aplicar" />
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
+        <SearchInput value={busqueda} onChange={setBusqueda} placeholder="Buscar por nombre, CUIT o código" />
+        <ChipGroup value={filtro} onChange={v => setFiltro(v as Filtro)}
+          opciones={[{ value: 'saldo', label: 'Con saldo' }, { value: 'todos', label: 'Todos' }, { value: 'sucursales', label: 'Sucursales' }]} />
+      </div>
+
+      {visibles.length === 0 ? (
+        <EmptyState icono={IconUsers}
+          titulo={clientes.length === 0 ? 'Todavía no hay clientes' : busqueda ? 'No hay clientes con esa búsqueda' : 'Ningún cliente debe nada'}
+          descripcion={clientes.length === 0 ? 'Se traen solos de Posberry: tocá «Actualizar».' : undefined} />
+      ) : (
+        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+          {visibles.map(c => <FilaCliente key={c.id} c={c} />)}
+        </ul>
+      )}
+
+      {filtro === 'sucursales' && (
+        <p className="text-xs text-muted">Las sucursales se liquidan por semana (en preparación): acá se ve lo que la fábrica les facturó en Posberry.</p>
+      )}
+
+      {ficha && (
+        <Ficha ficha={ficha} cliente={clienteFicha} gestiona={gestiona} catalogos={catalogos} hoy={hoy}
+          onCerrar={() => router.push('/admin/tesoreria/clientes', { scroll: false })} />
+      )}
+    </div>
+  )
+}
+
+function FilaCliente({ c }: { c: ClienteCC }) {
+  const saldo = n(c.saldo)
+  const excede = c.limite_credito != null && saldo > n(c.limite_credito)
+  const tramos: [string, number][] = [['0-15', n(c.d0_15)], ['16-30', n(c.d16_30)], ['31-60', n(c.d31_60)], ['+60', n(c.d61)]]
+  return (
+    <li>
+      <Link href={`/admin/tesoreria/clientes?cliente=${c.id}`} scroll={false}
+        className="flex min-h-14 flex-col gap-2 px-4 py-3 hover:bg-surface2 sm:flex-row sm:items-center sm:gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold text-text">{c.nombre}</p>
+          <p className="truncate text-xs text-muted">
+            {[c.cuit, c.codigo ? `código ${c.codigo}` : null, c.ultima_factura ? `última factura ${formatearFecha(c.ultima_factura)}` : null, c.ultimo_cobro ? `último cobro ${formatearFecha(c.ultimo_cobro)}` : null].filter(Boolean).join(' · ') || 'Sin movimientos'}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-1.5 sm:justify-end">
+          {tramos.filter(([, v]) => Math.abs(v) >= 0.01).map(([t, v]) => (
+            <span key={t} className={`rounded-lg px-2 py-1 text-xs tabular-nums ${t === '+60' || t === '31-60' ? 'bg-warning-bg text-warning' : 'bg-surface2 text-muted'}`}>
+              {t} días: {formatearMonedaExacta(v)}
+            </span>
+          ))}
+          {n(c.a_cuenta) >= 0.01 && <span className="rounded-lg bg-info-bg px-2 py-1 text-xs tabular-nums text-info">a cuenta {formatearMonedaExacta(n(c.a_cuenta))}</span>}
+          {c.con_aviso > 0 && <span className="inline-flex items-center gap-1 rounded-lg bg-danger-bg px-2 py-1 text-xs text-danger"><IconAlertTriangle size={13} aria-hidden /> revisar</span>}
+        </div>
+        <div className="shrink-0 sm:w-40 sm:text-right">
+          <p className={`text-lg font-semibold tabular-nums ${saldo < 0 ? 'text-success' : 'text-text'}`}>{formatearMonedaExacta(saldo)}</p>
+          {excede
+            ? <p className="text-xs font-medium text-danger">pasó el límite de {formatearMonedaExacta(n(c.limite_credito))}</p>
+            : saldo < 0 ? <p className="text-xs text-muted">a favor del cliente</p> : null}
+        </div>
+      </Link>
+    </li>
+  )
+}
+
+function Ficha({ ficha, cliente, gestiona, catalogos, hoy, onCerrar }: {
+  ficha: FichaCliente
+  cliente: ClienteCC | null
+  gestiona: boolean
+  catalogos: CatalogosCobro
+  hoy: string
+  onCerrar: () => void
+}) {
+  const [cobrar, setCobrar] = useState(false)
+  const [aplicar, setAplicar] = useState<CobroFicha | null>(null)
+  const [quitando, startQuitar] = useTransition()
+  const toast = useToast()
+  const disponibles = ficha.cobros
+    .filter(c => !c.anulado)
+    .map(c => ({ ...c, libre: Math.round((c.importe - c.aplicaciones.reduce((s, a) => s + a.monto, 0)) * 100) / 100 }))
+    .filter(c => c.libre >= 0.01)
+
+  function quitar(id: string) {
+    startQuitar(async () => {
+      const r = await quitarAplicacion(id)
+      if (!r.ok) toast.error(r.error)
+      else toast.success('Listo: lo aplicado volvió a quedar a cuenta')
+    })
+  }
+
+  const titulo = cliente?.nombre ?? 'Cliente'
+  return (
+    <>
+      <Modal open={!cobrar && !aplicar} onClose={onCerrar} title={titulo} size="xl" pantallaCompletaMobile>
+        <div className="space-y-6">
+          {ficha.error && <p role="alert" className="text-sm text-brand-red">{ficha.error}</p>}
+          {cliente && (
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Dato titulo="Saldo" valor={formatearMonedaExacta(n(cliente.saldo))} destacado />
+              <Dato titulo="A cuenta" valor={formatearMonedaExacta(n(cliente.a_cuenta))} />
+              <Dato titulo="Límite de crédito" valor={cliente.limite_credito != null ? formatearMonedaExacta(n(cliente.limite_credito)) : 'Sin límite'} />
+            </div>
+          )}
+
+          {gestiona && (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => setCobrar(true)} className={`${boton} bg-accent text-black hover:opacity-90`}>
+                <IconPlus size={16} aria-hidden /> Registrar cobro
+              </button>
+              {disponibles.length > 0 && ficha.pendientes.some(p => p.pendiente > 0) && (
+                <button type="button" onClick={() => setAplicar(disponibles[0])} className={`${boton} border border-border text-text hover:bg-surface2`}>
+                  Aplicar lo que está a cuenta
+                </button>
+              )}
+            </div>
+          )}
+
+          <section className="space-y-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-accent-fg">Lo que debe</h3>
+            {ficha.pendientes.length === 0 ? (
+              <p className="text-sm text-muted">No tiene facturas pendientes.</p>
+            ) : (
+              <ul className="divide-y divide-border rounded-xl border border-border">
+                {ficha.pendientes.map(f => (
+                  <li key={f.id} className="flex items-center gap-3 px-3 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-text">{comprobanteTexto(f)}</p>
+                      <p className="text-xs text-muted">{formatearFecha(f.fecha)}{f.pendiente > 0 ? ` · hace ${f.dias} días` : ' · a favor del cliente'}{f.pendiente > 0 && f.pendiente < f.total ? ` · de ${formatearMonedaExacta(f.total)}` : ''}</p>
+                      {f.aviso && <p className="text-xs text-danger">{f.aviso}</p>}
+                    </div>
+                    <p className={`shrink-0 text-sm font-semibold tabular-nums ${f.pendiente < 0 ? 'text-success' : f.dias > 30 ? 'text-warning' : 'text-text'}`}>{formatearMonedaExacta(f.pendiente)}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="space-y-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-accent-fg">Cobros</h3>
+            {ficha.cobros.length === 0 ? (
+              <p className="text-sm text-muted">Todavía no se registró ningún cobro de este cliente.</p>
+            ) : (
+              <ul className="divide-y divide-border rounded-xl border border-border">
+                {ficha.cobros.map(c => {
+                  const libre = Math.round((c.importe - c.aplicaciones.reduce((s, a) => s + a.monto, 0)) * 100) / 100
+                  return (
+                    <li key={c.id} className={`space-y-1.5 px-3 py-2.5 ${c.anulado ? 'opacity-60' : ''}`}>
+                      <div className="flex items-center gap-3">
+                        <p className="min-w-0 flex-1 truncate text-sm text-text">
+                          <span className="font-medium">{formatearFecha(c.fecha)}</span> · {c.forma}{c.concepto ? ` · ${c.concepto}` : ''}{c.anulado ? ' · ANULADO' : ''}
+                        </p>
+                        <p className="shrink-0 text-sm font-semibold tabular-nums text-text">{formatearMonedaExacta(c.importe)}</p>
+                      </div>
+                      {c.aplicaciones.length > 0 && (
+                        <ul className="space-y-1 pl-3">
+                          {c.aplicaciones.map(a => (
+                            <li key={a.id} className="flex items-center gap-2 text-xs text-muted">
+                              <span className="min-w-0 flex-1 truncate">{a.comprobante ? comprobanteTexto(a.comprobante) : 'Comprobante'}: {formatearMonedaExacta(a.monto)}</span>
+                              {gestiona && !c.anulado && (
+                                <button type="button" onClick={() => quitar(a.id)} disabled={quitando} aria-label={`Sacar la aplicación a ${a.comprobante ? comprobanteTexto(a.comprobante) : 'este comprobante'}`}
+                                  className="presionable flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface2 hover:text-brand-red disabled:opacity-50">
+                                  <IconX size={14} aria-hidden />
+                                </button>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {!c.anulado && libre >= 0.01 && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 pl-3">
+                          <p className="text-xs text-info">A cuenta: {formatearMonedaExacta(libre)}</p>
+                          {gestiona && ficha.pendientes.some(p => p.pendiente > 0) && (
+                            <button type="button" onClick={() => setAplicar(c)} className="presionable min-h-9 text-xs font-semibold underline underline-offset-4">Aplicar a facturas</button>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
+
+          <section className="space-y-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-accent-fg">Últimos comprobantes (de Posberry)</h3>
+            {ficha.comprobantes.length === 0 ? (
+              <p className="text-sm text-muted">No hay comprobantes.</p>
+            ) : (
+              <div className="overflow-x-auto rounded-xl border border-border">
+                <table className="w-full text-sm">
+                  <thead className="bg-surface2 text-left text-xs text-muted">
+                    <tr><th className="px-3 py-2 font-medium">Fecha</th><th className="px-3 py-2 font-medium">Comprobante</th><th className="px-3 py-2 text-right font-medium">Total</th><th className="px-3 py-2 text-right font-medium">Debe</th></tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {ficha.comprobantes.map(f => (
+                      <tr key={f.id} className={f.anulada ? 'text-muted line-through' : ''}>
+                        <td className="whitespace-nowrap px-3 py-2">{formatearFecha(f.fecha)}</td>
+                        <td className="px-3 py-2">
+                          {comprobanteTexto(f)}
+                          {f.contado && <span className="ml-1.5 text-xs text-muted no-underline">contado</span>}
+                          {f.anulada && <span className="ml-1.5 text-xs text-muted">anulada</span>}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{formatearMonedaExacta(f.total)}</td>
+                        <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{Math.abs(f.pendiente) >= 0.01 ? formatearMonedaExacta(f.pendiente) : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <p className="text-xs text-muted">«Debe» parte de lo que Posberry tiene sin cobrar y le resta los cobros registrados acá.</p>
+          </section>
+        </div>
+      </Modal>
+
+      {cobrar && (
+        <ModalCobro open onClose={() => setCobrar(false)} catalogos={catalogos} hoy={hoy} clienteInicial={ficha.clienteId} />
+      )}
+      {aplicar && (
+        <ModalAplicar cobro={aplicar} pendientes={ficha.pendientes} onClose={() => setAplicar(null)} />
+      )}
+    </>
+  )
+}
+
+function Dato({ titulo, valor, destacado }: { titulo: string; valor: string; destacado?: boolean }) {
+  return (
+    <div className="rounded-xl border border-border bg-surface2 px-3 py-2.5">
+      <p className="text-xs text-muted">{titulo}</p>
+      <p className={`tabular-nums text-text ${destacado ? 'text-lg font-semibold' : 'font-medium'}`}>{valor}</p>
+    </div>
+  )
+}
+
+function ModalAplicar({ cobro, pendientes, onClose }: { cobro: CobroFicha; pendientes: FacturaPendiente[]; onClose: () => void }) {
+  const toast = useToast()
+  const [pendiente, start] = useTransition()
+  const libre = Math.round((cobro.importe - cobro.aplicaciones.reduce((s, a) => s + a.monto, 0)) * 100) / 100
+  const [elegidas, setElegidas] = useState(() => propuestaInicial(pendientes))
+  const { aplicaciones } = aplicacionesCobro(pendientes, elegidas, libre)
+
+  function guardar() {
+    if (aplicaciones.length === 0) { toast.error('Elegí al menos una factura.'); return }
+    start(async () => {
+      const r = await aplicarCobro(cobro.id, aplicaciones)
+      if (!r.ok) { toast.error(r.error); return }
+      toast.success('Listo: el cobro quedó aplicado')
+      onClose()
+    })
+  }
+
+  return (
+    <Modal open onClose={onClose} title="Aplicar lo que está a cuenta" size="lg" pantallaCompletaMobile>
+      <div className="space-y-5">
+        <p className="text-sm text-text">
+          Cobro del {formatearFecha(cobro.fecha)} ({cobro.forma}): quedan <span className="font-semibold tabular-nums">{formatearMonedaExacta(libre)}</span> sin aplicar.
+        </p>
+        <SeleccionFacturas facturas={pendientes} elegidas={elegidas} onCambiar={setElegidas} importe={libre} />
+        <div className="sticky bottom-0 -mx-4 grid grid-cols-2 gap-2 border-t border-border bg-surface px-4 py-3 sm:static sm:mx-0 sm:flex sm:justify-end sm:bg-transparent sm:px-0 sm:pb-0">
+          <button type="button" onClick={onClose} disabled={pendiente} className={`${boton} border border-border text-text hover:bg-surface2`}>Cancelar</button>
+          <button type="button" onClick={guardar} disabled={pendiente} className={`${boton} bg-accent text-black hover:opacity-90 disabled:opacity-50`}>
+            {pendiente ? <Puntos /> : null} Aplicar
+          </button>
+        </div>
+      </div>
+    </Modal>
+  )
+}

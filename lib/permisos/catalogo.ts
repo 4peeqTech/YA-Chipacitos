@@ -71,6 +71,7 @@ export const ACCIONES = {
   reabrirMesGastos: 'gastos.reabrir_mes',
   verTesoreria: 'tesoreria.ver',
   gestionarTesoreria: 'tesoreria.gestionar',
+  verCuentaCorrienteClientes: 'clientes.ver_cc',
 } as const
 
 const LISTA_ACCIONES: PermisoCatalogo[] = [
@@ -114,6 +115,10 @@ const LISTA_ACCIONES: PermisoCatalogo[] = [
   {
     clave: ACCIONES.gestionarTesoreria, tipo: 'accion', area: 'administracion', nombre: 'Registrar cobros, movimientos, ajustes y cheques',
     ayuda: 'Cobros, plata entre cuentas, ajustes contra el saldo real, clientes y cheques.',
+  },
+  {
+    clave: ACCIONES.verCuentaCorrienteClientes, tipo: 'accion', area: 'administracion', nombre: 'Ver la cuenta corriente de los clientes',
+    ayuda: 'Cuánto debe cada cliente y desde cuándo (Tesorería › Clientes), sin registrar cobros. Pensado para el mayorista.',
   },
   {
     clave: ACCIONES.gestionarUsuarios, tipo: 'accion', area: null, nombre: 'Gestionar usuarios y roles',

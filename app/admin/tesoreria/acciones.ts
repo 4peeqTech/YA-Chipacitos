@@ -4,6 +4,7 @@ import { refresh } from 'next/cache'
 import { z } from 'zod'
 import { createClientTipado } from '@/lib/supabase/server'
 import { ok, fallo, type Resultado } from '@/lib/acciones'
+import type { FacturaPendiente } from '@/lib/gastos/cuentaCorriente'
 
 // Acciones de Tesorería (G4). La autorización (tesoreria.gestionar) y las
 // reglas viven en las RPC: estas acciones son alcanzables por POST directo.
@@ -190,7 +191,11 @@ const Cobro = z.object({
   importe: z.number().nonnegative(),
   concepto: z.string().trim().max(300).nullable(),
   cheques: z.array(ChequeCobro).max(50),
+  /** Cuenta corriente: las facturas que cancela (una NC en negativo). Lo que sobra queda a cuenta. */
+  aplicaciones: z.array(z.object({ facturaId: z.uuid(), monto: z.number() })).max(500).optional(),
 })
+
+const Aplicaciones = z.array(z.object({ facturaId: z.uuid(), monto: z.number() })).min(1).max(500)
 
 /** Un cobro a mano. Con cheque de terceros, los cheques van a la cartera (cobros_registrar valida todo). */
 export async function registrarCobro(entrada: z.input<typeof Cobro>): Promise<Resultado<string>> {
@@ -199,7 +204,7 @@ export async function registrarCobro(entrada: z.input<typeof Cobro>): Promise<Re
   const d = p.data
   try {
     const supabase = await createClientTipado()
-    const { data, error } = await supabase.rpc('cobros_registrar', {
+    const { data, error } = await supabase.rpc('cobros_registrar_y_aplicar', {
       p_cobro: {
         fecha: d.fecha, cliente_id: d.clienteId, unidad: d.unidad, forma: d.forma, cuenta_id: d.cuentaId ?? '',
         importe: d.importe, concepto: d.concepto ?? '',
@@ -208,12 +213,64 @@ export async function registrarCobro(entrada: z.input<typeof Cobro>): Promise<Re
         numero: c.numero, banco: c.banco, librador: c.librador ?? '', cuit_librador: c.cuitLibrador ?? '',
         importe: c.importe, fecha_emision: c.fechaEmision ?? '', fecha_cobro: c.fechaCobro,
       })),
+      p_aplicaciones: (d.aplicaciones ?? []).filter(a => a.monto !== 0).map(a => ({ factura_id: a.facturaId, monto: a.monto })),
     })
     refresh()
     if (error) return fallo(error, 'No se pudo registrar el cobro.')
     return ok(data as string)
   } catch (e) {
     return fallo(e, 'No se pudo registrar el cobro.')
+  }
+}
+
+/** Lo que le queda por cobrar a un cliente: facturas con saldo y NC a favor, de la más vieja a la más nueva. */
+export async function pendientesDeCliente(clienteId: string): Promise<Resultado<FacturaPendiente[]>> {
+  if (!z.uuid().safeParse(clienteId).success) return ok([])
+  try {
+    const supabase = await createClientTipado()
+    const { data, error } = await supabase.from('v_facturas_venta')
+      .select('id, tipo, es_nc, punto_venta, numero, fecha, total, pendiente, dias')
+      .eq('cliente_id', clienteId).neq('pendiente', 0)
+      .order('fecha', { ascending: true }).limit(500)
+    if (error) return fallo(error, 'No pudimos traer lo que debe el cliente.')
+    return ok((data ?? []).map(f => ({
+      id: f.id!, tipo: f.tipo!, es_nc: !!f.es_nc, punto_venta: f.punto_venta, numero: f.numero, fecha: f.fecha!,
+      total: Number(f.total), pendiente: Number(f.pendiente), dias: Number(f.dias),
+    })))
+  } catch (e) {
+    return fallo(e, 'No pudimos traer lo que debe el cliente.')
+  }
+}
+
+/** Aplica a facturas lo que quedó a cuenta de un cobro ya registrado. */
+export async function aplicarCobro(cobroId: string, aplicaciones: z.input<typeof Aplicaciones>): Promise<Resultado<null>> {
+  const a = Aplicaciones.safeParse(aplicaciones)
+  if (!z.uuid().safeParse(cobroId).success || !a.success) return fallo(null, 'Elegí qué facturas cancela.')
+  try {
+    const supabase = await createClientTipado()
+    const { error } = await supabase.rpc('cobros_aplicar', {
+      p_cobro: cobroId,
+      p_aplicaciones: a.data.filter(x => x.monto !== 0).map(x => ({ factura_id: x.facturaId, monto: x.monto })),
+    })
+    refresh()
+    if (error) return fallo(error, 'No se pudo aplicar el cobro.')
+    return ok(null)
+  } catch (e) {
+    return fallo(e, 'No se pudo aplicar el cobro.')
+  }
+}
+
+/** Saca una aplicación mal hecha: lo aplicado vuelve a quedar a cuenta del cliente. */
+export async function quitarAplicacion(id: string): Promise<Resultado<null>> {
+  if (!z.uuid().safeParse(id).success) return fallo(null, 'No encontramos esa aplicación. Recargá la página.')
+  try {
+    const supabase = await createClientTipado()
+    const { error } = await supabase.rpc('cobros_quitar_aplicacion', { p_id: id })
+    refresh()
+    if (error) return fallo(error, 'No se pudo sacar la aplicación.')
+    return ok(null)
+  } catch (e) {
+    return fallo(e, 'No se pudo sacar la aplicación.')
   }
 }
 

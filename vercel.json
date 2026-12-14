@@ -20,6 +20,10 @@
     {
       "path": "/api/cron/fudo-catalogo",
       "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/posberry",
+      "schedule": "30 9 * * *"
     }
   ]
 }

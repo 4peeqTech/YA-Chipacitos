@@ -206,6 +206,32 @@ export const admin: SeccionManual = {
       ],
     },
     {
+      ancla: 'tesoreria-clientes',
+      titulo: 'Tesorería › Clientes (cuenta corriente)',
+      bloques: [
+        { tipo: 'parrafo', texto: 'Cuánto debe cada cliente del mayorista y desde cuándo. **Las facturas vienen solas de Posberry**: Martín sigue facturando allá y acá no se cargan. Se traen al abrir la pantalla (si pasaron más de 10 minutos), con **Actualizar** y todas las mañanas. Los **cobros** se registran acá.' },
+        {
+          tipo: 'pasos',
+          pasos: [
+            { texto: 'Arriba: **A cobrar** (lo que deben todos), **De más de 30 días** y **A cuenta** (lo cobrado que todavía no se aplicó a ninguna factura).' },
+            { texto: 'Cada cliente muestra su saldo y cuánto debe según la antigüedad (0-15, 16-30, 31-60 y más de 60 días). Si pasó su **límite de crédito** de Posberry, aparece en rojo. Por defecto se ven los que tienen saldo; **Todos** muestra el resto y **Sucursales**, las sucursales.' },
+            { texto: 'Tocá un cliente para ver su ficha: lo que debe (factura por factura), sus cobros y los últimos comprobantes de Posberry.' },
+            { texto: 'En la ficha, **Registrar cobro** abre el cobro con el cliente elegido. Abajo aparece **Qué facturas cancela**: se proponen todas, primero las notas de crédito y después de la más vieja a la más nueva. Destildá las que no correspondan (por ejemplo, si el detalle del cheque dice otras). Lo que sobra queda **a cuenta** del cliente.' },
+          ],
+        },
+        {
+          tipo: 'queHagoSi',
+          casos: [
+            { situacion: 'Un cobro quedó a cuenta y ya sé qué facturas paga', camino: 'En la ficha del cliente, tocá **Aplicar a facturas** en ese cobro (o **Aplicar lo que está a cuenta**) y elegí las facturas.' },
+            { situacion: 'Apliqué un cobro a la factura equivocada', camino: 'En la ficha, tocá la **X** al lado de esa factura dentro del cobro: lo aplicado vuelve a quedar a cuenta y lo podés aplicar de nuevo.' },
+            { situacion: 'Una factura dice «Se anuló en Posberry»', camino: 'Se anuló allá después de que le aplicaste un cobro: la plata quedó a cuenta del cliente. Aplicala a otra factura.' },
+            { situacion: 'Lo que debe no coincide con lo que sé', camino: 'Lo pendiente parte de lo que Posberry tiene sin cobrar (hasta septiembre los cobros se cargaban allá) y le resta los cobros registrados acá. Si falta un cobro de estos meses, registralo con su fecha.' },
+          ],
+        },
+        { tipo: 'parrafo', texto: 'Quien tiene el permiso **Ver la cuenta corriente de los clientes** (por ejemplo, el mayorista) ve esta pantalla y la ficha, pero no registra cobros.' },
+      ],
+    },
+    {
       ancla: 'tesoreria-cobros',
       titulo: 'Tesorería › Cobros',
       bloques: [
@@ -216,6 +242,7 @@ export const admin: SeccionManual = {
             { texto: 'Tocá **Registrar cobro** y elegí el **cliente**. Si es nuevo, **Dar de alta** con el nombre (el CUIT es opcional).' },
             { texto: 'Elegí la **unidad que cobró**, la fecha y **cómo se cobró**. Con **Efectivo** o **Transferencia**, elegí la cuenta a la que entra y el importe: desde esa fecha suma a esa cuenta.' },
             { texto: 'Con **Cheque de terceros** o **E-Cheq de terceros**, cargá cada cheque: número, banco, fecha de cobro e importe (el librador, si lo dejás vacío, es el cliente). El importe del cobro es la suma, y los cheques van a la **cartera** de Tesorería › Cheques para depositarlos o pagar con ellos.' },
+            { texto: 'Si el cliente tiene facturas pendientes (de Posberry), aparece **Qué facturas cancela**: ver Tesorería › Clientes.' },
             { texto: 'La lista muestra los cobros del mes, con filtros por cliente y unidad. Cambiá de mes con las flechas.' },
           ],
         },
