@@ -21,6 +21,7 @@
 
 ## Hecho recientemente
 
+- 2026-12-14: Entregables de cada mes para la planificación en Peeqhouse: dos guías de uso nuevas (Compras y fábrica, para agosto y septiembre; Pedidos de locales y nomenclador, para octubre) y el PDF de las presentaciones y guías que estaban solo en HTML, todo en docs/entregas. Las tareas del programa Desarrollo de julio a diciembre ya están cargadas en el Gantt de Peeqhouse.
 - 2026-12-14: Cuenta corriente de clientes mayoristas con las ventas de Posberry (Tesorería › Clientes), pantalla de Conexión Posberry, guía de prueba para Nico y prueba de la nota de crédito en qa.
 - 2026-12-11: Arreglos de la prueba guiada de Gastos y Tesorería; una nota de crédito tiene un solo vencimiento.
 - 2026-12-10: Pasada de pantallas y menú de Gastos, con guía de prueba.

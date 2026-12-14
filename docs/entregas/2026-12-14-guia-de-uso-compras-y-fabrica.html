@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compras y fábrica: cómo se usa</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 14mm 14mm; }
+  :root { --text: #161616; --muted: #555; --border: #dadada; --accent: #e8c547; --accent-bg: #fbf3d4; --accent-fg: #7a5c00; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: #fff; color: var(--text); font-family: 'DM Sans', system-ui, sans-serif; font-size: 10.5pt; line-height: 1.45; padding: 16px; max-width: 900px; margin: 0 auto; }
+  @media print { body { padding: 0; max-width: none; } }
+  h1, h2 { font-family: 'Syne', sans-serif; margin: 0; line-height: 1.15; }
+  h1 { font-size: 26pt; }
+  h2 { font-size: 13.5pt; display: flex; gap: 8px; align-items: baseline; break-after: avoid; }
+  h2 .n { background: var(--accent); color: #111; border-radius: 6px; padding: 0 7px; font-size: 10.5pt; }
+  .parte { font-family: 'Syne', sans-serif; font-size: 18pt; margin-top: 26px; padding-top: 10px; border-top: 3px solid var(--accent); }
+  p { margin: 0; }
+  ul, ol { margin: 0; padding-left: 18px; }
+  li { margin-bottom: 3px; }
+  .logo { display: inline-block; font-family: 'Syne', sans-serif; font-weight: 800; background: var(--accent); color: #111; border-radius: 7px; padding: 2px 8px; font-size: 11pt; margin-bottom: 10px; }
+  .sub { color: var(--muted); font-size: 11.5pt; margin-top: 6px; }
+  .caja { background: var(--accent-bg); border-radius: 10px; padding: 11px 14px; margin: 14px 0; }
+  .caja b { color: var(--accent-fg); }
+  .circuito { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 12px 0 4px; }
+  .circuito div { border: 1px solid var(--border); border-radius: 8px; padding: 7px 8px; font-size: 9.5pt; }
+  .circuito b { display: block; font-family: 'Syne', sans-serif; font-size: 10.5pt; }
+  .paso { break-inside: avoid; margin-top: 20px; display: flex; flex-direction: column; gap: 6px; }
+  .paso p, .paso li { color: #333; }
+  .shot { max-width: 100%; max-height: 88mm; width: auto; border-radius: 9px; border: 1px solid #222; display: block; }
+  .chica { max-height: 70mm; }
+  .dos .shot { width: 100%; max-height: 80mm; object-fit: cover; object-position: top; }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+  .cel { display: grid; grid-template-columns: 1fr 120px; gap: 14px; align-items: start; }
+  .cel img { width: 120px; border-radius: 12px; border: 1px solid #222; }
+  .nota { font-size: 9.5pt; color: var(--muted); }
+  .preg { break-inside: avoid; margin-top: 22px; border-top: 3px solid var(--accent); padding-top: 8px; }
+  .preg table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 10pt; }
+  .preg td { border-bottom: 1px solid var(--border); padding: 6px 6px; vertical-align: top; }
+  .preg td:first-child { width: 38%; font-weight: 600; }
+  .salto { break-before: page; }
+  @media screen and (max-width: 640px) { .dos, .cel { grid-template-columns: 1fr; } .circuito { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+
+<span class="logo">YA!</span>
+<h1>Compras y fábrica: cómo se usa</h1>
+<p class="sub">Para administración y fábrica · diciembre de 2026 · Lo que se entregó en agosto y septiembre, paso a paso.</p>
+
+<div class="caja"><b>Dónde practicar:</b> qa.yachipacitos.com.ar, con tu usuario de prueba. Es una copia: podés cargar y borrar sin miedo. Las pantallas tienen un <b>?</b> arriba a la derecha que abre la ayuda de esa parte.</div>
+
+<p><b>El circuito, de punta a punta.</b> Nada se carga dos veces: cada paso sale del anterior.</p>
+<div class="circuito">
+  <div><b>1 Conteo</b>Fábrica cuenta una vez por semana.</div>
+  <div><b>2 Solicitud</b>Sale sola del conteo o del pedido base.</div>
+  <div><b>3 Pedidos</b>Uno por proveedor, con un clic.</div>
+  <div><b>4 WhatsApp</b>El mensaje sale armado.</div>
+  <div><b>5 Remito</b>Se carga lo que llegó y suma al stock.</div>
+  <div><b>6 Factura</b>Lo que se paga, contra lo que llegó.</div>
+</div>
+
+<h2 class="parte">Fábrica</h2>
+
+<div class="paso">
+  <h2><span class="n">1</span> El registro del día</h2>
+  <div class="cel">
+    <div>
+      <p>Desde el celular, en <b>Registro</b>:</p>
+      <ul>
+        <li><b>Producción</b>: la fécula y la masa de cada turno, con el operario que la hizo.</li>
+        <li><b>Congelados</b>: las presentaciones de producto congelado, por sabor y tamaño.</li>
+        <li><b>Devolución</b>: el producto que vuelve, de dónde viene y si se reinserta o es pérdida.</li>
+      </ul>
+      <p style="margin-top:6px">Se puede cargar o corregir cualquier día, no solo hoy: elegí el día arriba y tocá el lápiz de lo que quedó mal.</p>
+      <p class="nota" style="margin-top:6px">Si falta un lugar en "de dónde viene", lo agrega un administrador en Fábrica › Parámetros › Procedencias. Los operarios están en <b>Personal</b>.</p>
+    </div>
+    <img src="guia-compras-fabrica/15-registro-cel.jpg" alt="Registro de fábrica en el celular">
+  </div>
+</div>
+
+<div class="paso">
+  <h2><span class="n">2</span> El conteo semanal</h2>
+  <div class="cel">
+    <div>
+      <ol>
+        <li>Una vez por semana, en <b>Stock</b>, cargá las <b>masas proyectadas</b> y lo que contaste de cada insumo.</li>
+        <li>Si sobra al menos una unidad de compra entera (por ejemplo, una bolsa de fécula), la tarjeta se pone ámbar con <b>Sobrestock</b>.</li>
+        <li>Tocá <b>Cerrar control y pedir a Compras</b> y confirmá con <b>Cerrar y pedir</b>.</li>
+      </ol>
+      <p style="margin-top:6px">Con ese conteo el sistema calcula solo qué comprar. Ejemplo: 40 masas × 90 huevos = 3.600; contaste 1.500; faltan 2.100 → se piden 6 cajones de 360.</p>
+      <p class="nota" style="margin-top:6px">Si hay que contar otro día, se puede: pide un motivo y queda como "Fuera de día". Si Compras rechaza la solicitud, te llega el motivo y volvés a contar.</p>
+    </div>
+    <img src="guia-compras-fabrica/16-stock-cel.jpg" alt="Conteo semanal en el celular">
+  </div>
+</div>
+
+<div class="paso">
+  <h2><span class="n">3</span> Lo que ve administración de fábrica</h2>
+  <p>En <b>Fábrica</b> (área Administración): los registros de cada día, los conteos con sus diferencias contra el stock del sistema (no cambian nada hasta que las aplicás) y los reportes de masa producida, fécula usada, rendimiento, congelados y devoluciones, por fecha y por operario, exportables a Excel.</p>
+  <img class="shot" src="guia-compras-fabrica/14-conteos.jpg" alt="Conteos de fábrica">
+</div>
+
+<h2 class="parte salto">Compras</h2>
+
+<div class="paso">
+  <h2><span class="n">4</span> Insumos y stock</h2>
+  <p>En <b>Compras › Insumos</b> está cada insumo con su proveedor, su stock, el pedido abierto y el precio de referencia. La ficha define la unidad de compra, cuánto lleva cada masa, el stock mínimo y máximo, el IVA y si <b>se pide a demanda</b>. En <b>Stock</b> está lo actual y el historial de cada movimiento: quién lo cambió, cuándo y por qué.</p>
+  <img class="shot" src="guia-compras-fabrica/01-insumos.jpg" alt="Insumos">
+</div>
+
+<div class="paso">
+  <h2><span class="n">5</span> De la solicitud al pedido</h2>
+  <ol>
+    <li>Cuando fábrica cierra el conteo llega una <b>Solicitud</b>. El <b>Pedido base</b> (la lista fija de cada semana) se genera desde su pestaña con <b>Generar pedido base</b> y también llega como solicitud.</li>
+    <li>Si el conteo marcó sobrestock, la línea dice "Sugerencia: pedir N menos". <b>Aplicar sugerencia</b> o <b>Aplicar todas</b>; se deshace con <b>Deshacer</b>. Nunca se aplica sola.</li>
+    <li>Tocá <b>Generar pedidos</b>: sale un pedido por proveedor, con número (P-0121).</li>
+    <li>Desde el pedido se manda por <b>WhatsApp</b> con el mensaje ya armado según la plantilla del proveedor (qué se pide, dónde se entrega y a quién se factura).</li>
+  </ol>
+  <div class="dos">
+    <img class="shot" src="guia-compras-fabrica/03-solicitudes.jpg" alt="Solicitudes">
+    <img class="shot" src="guia-compras-fabrica/04-pedidos.jpg" alt="Pedidos a proveedores">
+  </div>
+  <p class="nota">Si un conteo estuvo mal, en la solicitud tocá <b>Descartar</b> con el motivo y fábrica vuelve a contar. Las plantillas de mensaje se editan en Proveedores › Plantillas.</p>
+</div>
+
+<div class="paso">
+  <h2><span class="n">6</span> Seguir cada pedido</h2>
+  <p>Cada pedido tiene su estado: <b>Sin enviar</b>, <b>Enviado</b>, <b>Parcialmente recibido</b> (muestra qué falta), <b>Recibido</b> y <b>Facturado</b>. Se puede editar después de mandarlo y reenviar el mensaje. Si lo que falta no va a llegar, se cierra con motivo (y se puede reabrir). Si ya hay un pedido abierto con ese proveedor, el sistema avisa.</p>
+</div>
+
+<div class="paso">
+  <h2><span class="n">7</span> Cargar lo que llegó: el remito</h2>
+  <ol>
+    <li>Abrí el pedido y cargá el remito con lo que llegó. Un pedido puede llegar en varios remitos (R-0012-01, -02…).</li>
+    <li>Cargá el <b>número impreso en el remito del proveedor</b>: es el que se ve en el historial.</li>
+    <li>Los insumos que se compran en cajas o bolsas pero se miden en kg piden los <b>kg reales</b>.</li>
+  </ol>
+  <p>El stock suma solo. Lo que llega de más o lo que no estaba en el pedido se marca en ámbar. Si se corrige un remito, el stock se acomoda.</p>
+  <img class="shot chica" src="guia-compras-fabrica/06-remitos.jpg" alt="Remitos">
+</div>
+
+<div class="paso">
+  <h2><span class="n">8</span> La factura del proveedor</h2>
+  <ol>
+    <li>En <b>Facturas</b> arriba están los pedidos esperando su factura. Tocá uno o <b>Cargar factura</b>.</li>
+    <li>Cargá número, fecha y vencimiento. Cada línea trae su IVA (se puede cambiar) y el sistema calcula el subtotal, el IVA y el total: tiene que coincidir con el papel. Un flete se carga como línea sin insumo y no mueve stock.</li>
+    <li>Si la factura llegó antes que la mercadería, queda "Facturado · falta recibir"; si ya llegó sin remito, el remito se crea desde la factura.</li>
+    <li>Al confirmarla se crea su gasto, que después se paga desde Gastos.</li>
+  </ol>
+  <img class="shot" src="guia-compras-fabrica/07-facturas.jpg" alt="Facturas de proveedores">
+  <p><b>¿No coincide con lo que llegó?</b> La pestaña <b>Con diferencias</b> compara lo recibido con lo facturado. Cada diferencia se resuelve: <b>ajustar el stock</b> a lo facturado, <b>reclamar al proveedor</b> o <b>ignorar</b>. Todo se puede revertir y queda quién lo decidió. Una factura mal cargada se anula con motivo.</p>
+</div>
+
+<div class="paso">
+  <h2><span class="n">9</span> Avisos y reportes</h2>
+  <p>En <b>Avisos</b> están los pedidos enviados que todavía no tienen remito. En <b>Reportes</b>, las compras con gráficos, incluido lo que el sistema sugirió comprar contra lo que se compró.</p>
+  <img class="shot chica" src="guia-compras-fabrica/11-reportes.jpg" alt="Reportes de compras">
+</div>
+
+<div class="preg">
+  <h2>¿Qué hago si…?</h2>
+  <table>
+    <tr><td>Apliqué una sugerencia por error</td><td>Tocá <b>Deshacer</b> en la línea. Mientras la solicitud no se convirtió en pedidos, siempre se puede.</td></tr>
+    <tr><td>La sal, la leche o el pategrás se acumulan y no avisa</td><td>Se piden a demanda: no avisan salvo que tengan un tope. Cargales un <b>Stock máximo</b> en su ficha de Insumos.</td></tr>
+    <tr><td>Un insumo nunca avisa sobrestock</td><td>Le falta la receta o la unidad de compra. Insumos lo marca con un aviso.</td></tr>
+    <tr><td>El proveedor no tiene todo</td><td>Cargá el remito con lo que llegó: el pedido queda parcial. Si lo que falta no viene, cerralo con motivo.</td></tr>
+    <tr><td>Toco Eliminar conteo y dice que ya movió stock</td><td>No se borra: corregí las cantidades que estén mal y cerralo.</td></tr>
+  </table>
+</div>
+
+</body>
+</html>

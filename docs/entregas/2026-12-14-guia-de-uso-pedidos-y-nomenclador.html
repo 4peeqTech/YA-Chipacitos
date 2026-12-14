@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedidos de locales y nomenclador: cómo se usa</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 14mm 14mm; }
+  :root { --text: #161616; --muted: #555; --border: #dadada; --accent: #e8c547; --accent-bg: #fbf3d4; --accent-fg: #7a5c00; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: #fff; color: var(--text); font-family: 'DM Sans', system-ui, sans-serif; font-size: 10.5pt; line-height: 1.45; padding: 16px; max-width: 900px; margin: 0 auto; }
+  @media print { body { padding: 0; max-width: none; } }
+  h1, h2 { font-family: 'Syne', sans-serif; margin: 0; line-height: 1.15; }
+  h1 { font-size: 26pt; }
+  h2 { font-size: 13.5pt; display: flex; gap: 8px; align-items: baseline; break-after: avoid; }
+  h2 .n { background: var(--accent); color: #111; border-radius: 6px; padding: 0 7px; font-size: 10.5pt; }
+  .parte { font-family: 'Syne', sans-serif; font-size: 18pt; margin-top: 26px; padding-top: 10px; border-top: 3px solid var(--accent); }
+  p { margin: 0; }
+  ul, ol { margin: 0; padding-left: 18px; }
+  li { margin-bottom: 3px; }
+  .logo { display: inline-block; font-family: 'Syne', sans-serif; font-weight: 800; background: var(--accent); color: #111; border-radius: 7px; padding: 2px 8px; font-size: 11pt; margin-bottom: 10px; }
+  .sub { color: var(--muted); font-size: 11.5pt; margin-top: 6px; }
+  .caja { background: var(--accent-bg); border-radius: 10px; padding: 11px 14px; margin: 14px 0; }
+  .caja b { color: var(--accent-fg); }
+  .paso { break-inside: avoid; margin-top: 20px; display: flex; flex-direction: column; gap: 6px; }
+  .paso p, .paso li { color: #333; }
+  .shot { max-width: 100%; max-height: 88mm; width: auto; border-radius: 9px; border: 1px solid #222; display: block; }
+  .cel { display: grid; grid-template-columns: 1fr 120px; gap: 14px; align-items: start; }
+  .cel img { width: 120px; border-radius: 12px; border: 1px solid #222; }
+  .estados { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 4px; }
+  .estados div { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: 9.5pt; }
+  .estados b { display: block; }
+  .nota { font-size: 9.5pt; color: var(--muted); }
+  .preg { break-inside: avoid; margin-top: 22px; border-top: 3px solid var(--accent); padding-top: 8px; }
+  .preg table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 10pt; }
+  .preg td { border-bottom: 1px solid var(--border); padding: 6px 6px; vertical-align: top; }
+  .preg td:first-child { width: 38%; font-weight: 600; }
+  .salto { break-before: page; }
+  @media screen and (max-width: 640px) { .cel { grid-template-columns: 1fr; } .estados { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+
+<span class="logo">YA!</span>
+<h1>Pedidos de locales y nomenclador: cómo se usa</h1>
+<p class="sub">Para locales, mayorista y administración · diciembre de 2026 · Lo que se entregó en octubre, paso a paso.</p>
+
+<div class="caja"><b>Dónde practicar:</b> qa.yachipacitos.com.ar, con tu usuario de prueba. Es una copia: los pedidos de prueba no llegan a nadie. Cada pantalla tiene <b>Ayuda</b> (abajo en el celular, o el <b>?</b> arriba a la derecha).</div>
+
+<h2 class="parte">Pedidos de los locales al mayorista</h2>
+
+<div class="paso">
+  <h2><span class="n">1</span> Hacer un pedido (local)</h2>
+  <div class="cel">
+    <div>
+      <ol>
+        <li>Entrá a <b>Pedir</b>. Arriba están <b>Tus habituales</b>, con la cantidad de la última vez.</li>
+        <li>Escribí la cantidad en el producto o sumá con <b>+5</b>, <b>+10</b>, <b>+25</b> (se aceptan decimales, por ejemplo 1,5). Con una cantidad, el producto ya está en el pedido.</li>
+        <li>Para cargar rápido, en el buscador escribí <b>código*cantidad</b> (por ejemplo <code>12*3</code>) y Enter.</li>
+        <li>¿Pedís casi siempre lo mismo? Tocá <b>Repetir el último</b> y ajustá.</li>
+        <li>Revisá <b>Tu pedido</b> (en el celular, la barra de abajo), escribí las observaciones y tocá <b>Enviar pedido</b>.</li>
+      </ol>
+      <p class="nota" style="margin-top:6px">El carrito se guarda en el equipo: si se cierra la página, sigue ahí. Un producto en gris dice <b>Sin stock por ahora</b>: el mayorista no tiene. Si trabajás con más de una sucursal, elegí en cuál estás en <b>Sucursal</b>.</p>
+    </div>
+    <img src="guia-pedidos-nomenclador/01-local-inicio.jpg" alt="Pedir desde el local">
+  </div>
+</div>
+
+<div class="paso">
+  <h2><span class="n">2</span> Seguir el pedido y recibirlo (local)</h2>
+  <div class="cel">
+    <div>
+      <p>En <b>Pedidos</b> se ve en vivo en qué está cada uno:</p>
+      <div class="estados">
+        <div><b>Pendiente</b>Lo mandaste y nadie lo empezó.</div>
+        <div><b>En preparación</b>El mayorista lo arma.</div>
+        <div><b>En camino</b>Salió para tu local.</div>
+        <div><b>Recibido</b>Confirmaste lo que llegó.</div>
+        <div><b>Cancelado</b>Con su motivo.</div>
+      </div>
+      <ul style="margin-top:8px">
+        <li>Si el mayorista cambió algo antes de mandarlo, el pedido dice <b>El mayorista cambió el pedido</b> y muestra lo pedido y lo que se manda.</li>
+        <li>Se puede cancelar hasta que salga, con <b>Cancelar pedido</b>.</li>
+        <li>Cuando llega: <b>Llegó todo bien</b>, o corregís lo que llegó distinto (el $ es opcional) y <b>Guardar recepción</b>.</li>
+        <li>Para algo urgente, <b>Chat con el mayorista</b> dentro del pedido.</li>
+      </ul>
+    </div>
+    <img src="guia-pedidos-nomenclador/02-local-historial.jpg" alt="Mis pedidos">
+  </div>
+</div>
+
+<div class="paso">
+  <h2><span class="n">3</span> Preparar y despachar (mayorista)</h2>
+  <ol>
+    <li>El <b>Tablero</b> tiene tres columnas: <b>Nuevos</b>, <b>En preparación</b> y <b>En camino</b>. Cuando entra un pedido suena un aviso (activá los avisos desde la <b>campana</b>).</li>
+    <li>Abrí el pedido y tocá <b>Empezar preparación</b>: el local lo ve al instante.</li>
+    <li>Si falta algo, <b>Editar pedido</b>: cambiá lo que <b>Se manda</b> (0 para no mandarlo) o agregá un producto. Al local le llega el aviso.</li>
+    <li>Cuando sale, <b>Marcar como enviado</b> → <b>Sí, sale ahora</b>. Ya no se puede editar.</li>
+  </ol>
+  <p>La <b>Hoja de preparación</b> suma el total por producto de todo lo que hay que armar y se imprime con casillas para tildar. En <b>Catálogo</b>, cada producto se marca <b>Con stock</b> o <b>Sin stock</b>: lo sin stock los locales lo ven en gris y no lo pueden pedir.</p>
+  <p class="nota">Los pedidos de insumos y packaging van al <b>Depósito</b>, que los pasa de Pendiente a En preparación y a Enviado de la misma forma.</p>
+</div>
+
+<div class="paso">
+  <h2><span class="n">4</span> Lo que ve administración</h2>
+  <p>En <b>Mayorista › Pedidos de locales</b> están todos los pedidos de todas las sucursales, con filtro por sucursal, estado y período, y la marca <b>Con diferencias</b> cuando el local recibió algo distinto. Es para consultar: los pedidos los prepara el mayorista desde su pantalla.</p>
+  <img class="shot" src="guia-pedidos-nomenclador/05-admin-pedidos.jpg" alt="Pedidos de locales en administración">
+  <p class="nota">Los pedidos anteriores al 20/10/2026 son de la versión anterior del sistema: los que estaban en camino se cerraron solos como recibidos.</p>
+</div>
+
+<h2 class="parte salto">Nomenclador</h2>
+
+<div class="paso">
+  <h2><span class="n">5</span> Una sola lista, con código</h2>
+  <p>El mismo producto se llamaba distinto en Posberry, en Fudo y en la fábrica. El <b>nomenclador</b> es una sola lista donde cada cosa tiene un nombre y un código, y sabe cómo se llama en cada sistema. Está en <b>Parámetros › Nomenclador</b>.</p>
+  <ul>
+    <li><b>Siete tipos</b>: materia prima, insumo, semielaborado, producto, presentación de venta, combo y concepto.</li>
+    <li><b>Se busca como se lo conoce</b>: por el nombre de cualquier sistema, por el código o sin tildes ("Roquefort" encuentra el Queso Azul).</li>
+    <li><b>Cada ítem sabe qué lleva</b>: la bolsa de ½ kg apunta al chipá clásico, y el chipá a su masa.</li>
+    <li><b>Avisa lo que falta</b>: un código de Posberry o de Fudo que no está asignado a ningún ítem queda marcado (filtros <b>A revisar</b> y <b>Sin códigos externos</b>).</li>
+  </ul>
+  <img class="shot" src="guia-pedidos-nomenclador/06-nomenclador.jpg" alt="Nomenclador">
+</div>
+
+<div class="paso">
+  <h2><span class="n">6</span> Dar de alta y vincular</h2>
+  <ol>
+    <li><b>Nuevo ítem</b>: tipo, nombre, categoría, unidad y, si corresponde, sabor y presentación. El código se asigna solo con el prefijo del tipo (IN-0001, CB-0001…). <b>Generar variantes</b> crea de una vez las combinaciones de un producto por sabor y presentación (por ejemplo, Chipá → Chipá Jamón · ½ kg congelado).</li>
+    <li>En la pestaña <b>Códigos Posberry</b> se asigna cada código del mayorista a su ítem.</li>
+    <li>En la pestaña <b>Fudo</b> cada producto se decide <b>por local</b> (el mismo número puede ser otra cosa en otro local): <b>Vincular</b> a un ítem, <b>No se controla</b> (cafés, bebidas) o dejarlo en <b>Nuevos</b>. Si trae una sugerencia de otro local, viene marcada.</li>
+    <li>Si algo quedó mal, en Vinculados tocá <b>Cambiar</b> o <b>Deshacer</b>.</li>
+  </ol>
+  <p class="nota">El catálogo de Fudo se trae solo todos los días a las 6, o con <b>Traer ahora</b>. Lo que decidís acá no cambia nada en Fudo.</p>
+</div>
+
+<div class="preg">
+  <h2>¿Qué hago si…?</h2>
+  <table>
+    <tr><td>Se cortó internet al enviar el pedido</td><td>No se manda nada a medias y el carrito queda igual. Probá de nuevo cuando vuelva.</td></tr>
+    <tr><td>El pedido ya está En camino y hay un problema</td><td>No se puede cancelar: avisá por el chat del pedido y marcá las diferencias al recibirlo.</td></tr>
+    <tr><td>Un producto no aparece para pedir</td><td>Está sin stock en el mayorista (se ve en gris) o no está en el catálogo. Consultá al mayorista.</td></tr>
+    <tr><td>Un producto de Fudo cambió de nombre</td><td>La decisión se mantiene y la fila avisa el nombre anterior: <b>Sigue bien</b> si es lo mismo, <b>Cambiar</b> si no.</td></tr>
+    <tr><td>Un local no trae el catálogo de Fudo</td><td>Sus claves no andan: cargalas de nuevo en Integraciones › Conexión Fudo.</td></tr>
+  </table>
+</div>
+
+</body>
+</html>
