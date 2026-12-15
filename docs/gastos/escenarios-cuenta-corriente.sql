@@ -167,6 +167,33 @@ begin
   insert into _r (caso, ok, detalle) values ('21 lo cobrado en Posberry cuenta: de 40.000 quedan 15.000',
     x.pendiente = 15000 and x.cobrado_posberry = 25000, x.pendiente || ' / ' || x.cobrado_posberry);
 
+  -- QA 15-12: un duplicado inactivo de Posberry con el mismo CUIT no se une (ni desactiva) al que ya existía.
+  v_previo := clientes_alta_rapida('QA CC Previo activo', '20-22222222-3');
+  perform set_config('role', 'postgres', true);
+  r := posberry_clientes_aplicar(jsonb_build_array(
+    jsonb_build_object('posberry_id', '44444444-4444-4444-8444-444444444444', 'razon_social', 'QA CC Viejo inactivo', 'cuit', '20222222223', 'activo', false)));
+  insert into _r (caso, ok, detalle) values ('22 un inactivo de Posberry no se une por CUIT al que ya existía',
+    (select activo and posberry_id is null from clientes where id = v_previo), r::text);
+
+  -- Una venta sin fecha no frena la tanda.
+  r := posberry_ventas_aplicar(jsonb_build_array(
+    jsonb_build_object('posberry_id', 'aaaaaaaa-0000-4000-8000-000000000009', 'cliente_posberry_id', c3, 'tipo', 'FCA', 'numero', 109, 'total', 500, 'fecha_hora', null),
+    pg_temp.venta('aaaaaaaa-0000-4000-8000-000000000010', c3, 'FCA', 110, 700)));
+  insert into _r (caso, ok, detalle) values ('23 una venta sin fecha se saltea y la otra entra', (r->>'nuevas')::int = 1, r::text);
+
+  -- Cobrada en los dos lados: se aplica un cobro acá y Posberry después la da por cobrada.
+  perform pg_temp.como('37794588-426a-4699-85df-889b6b828e07');
+  perform cobros_registrar_y_aplicar(
+    jsonb_build_object('fecha', '2026-12-11', 'cliente_id', (select id from clientes where posberry_id = c3::uuid), 'unidad', 'YA! FABRICA',
+                       'forma', 'Transferencia', 'cuenta_id', v_banco, 'importe', 15000),
+    '[]'::jsonb, jsonb_build_array(jsonb_build_object('factura_id', (select id from facturas_venta where posberry_id = 'aaaaaaaa-0000-4000-8000-000000000008'), 'monto', 15000)));
+  perform set_config('role', 'postgres', true);
+  r := posberry_ventas_aplicar(jsonb_build_array(pg_temp.venta('aaaaaaaa-0000-4000-8000-000000000008', c3, 'FCA', 108, 40000, p_saldo => 0)));
+  perform pg_temp.como('37794588-426a-4699-85df-889b6b828e07');
+  select pendiente, aviso into x from v_facturas_venta where posberry_id = 'aaaaaaaa-0000-4000-8000-000000000008';
+  insert into _r (caso, ok, detalle) values ('24 cobrada en los dos lados: queda en negativo y con aviso',
+    x.pendiente = -15000 and x.aviso like 'Posberry la da por cobrada%', x.pendiente || ' / ' || coalesce(x.aviso, 'sin aviso'));
+
   -- Sin permiso no se ve nada ni se cobra.
   perform pg_temp.como('00000000-0000-4000-8000-0000000000ff');
   insert into _r (caso, ok, detalle) values ('19 sin permiso no se ven saldos ni facturas',

@@ -22,7 +22,7 @@ export interface VentaPosberry {
   idpv?: number | null
   idnumdoc?: number | null
   cae?: string | null
-  fdocumento: string
+  fdocumento: string | null
   rtotneto?: number | null
   rtotimpuestos?: number | null
   rtotbruto?: number | null
@@ -60,10 +60,12 @@ export function clienteParaAplicar(c: ClientePosberry) {
   }
 }
 
-/** null si la venta no sirve para la cuenta corriente (sin cliente o sin tipo). */
+/** null si la venta no sirve para la cuenta corriente (sin cliente, sin tipo o sin ninguna fecha). */
 export function ventaParaAplicar(v: VentaPosberry) {
   const tipo = texto(v.idtipodoc).toUpperCase()
-  if (!v.idcliente || !/^[A-Z]{2,4}$/.test(tipo)) return null
+  // Sin fecha del comprobante (un borrador roto) se usa la de modificación: una fila así no frena la importación.
+  const fecha = v.fdocumento ?? v.updatedon ?? null
+  if (!v.idcliente || !/^[A-Z]{2,4}$/.test(tipo) || !fecha) return null
   const anulada = v.banulado === 'T' || Boolean(v.deletedon)
   return {
     posberry_id: v.id,
@@ -72,7 +74,7 @@ export function ventaParaAplicar(v: VentaPosberry) {
     punto_venta: v.idpv ?? null,
     numero: v.idnumdoc ?? null,
     cae: texto(v.cae) || null,
-    fecha_hora: v.fdocumento,
+    fecha_hora: fecha,
     neto: v.rtotneto ?? null,
     impuestos: v.rtotimpuestos ?? null,
     total: Math.abs(v.rtotbruto ?? 0),
@@ -91,4 +93,14 @@ export function masNuevo(actual: string | null, filas: { updatedon?: string | nu
   let max = actual
   for (const f of filas) if (f.updatedon && (!max || f.updatedon > max)) max = f.updatedon
   return max
+}
+
+/**
+ * Lo que cambió desde la última importación, desde esa fecha inclusive. Posberry
+ * guarda la fecha con más precisión que la que devuelve: con «gt» o con igualdad
+ * se pierden o se repiten filas del borde; con «gte» solo se repiten (y la
+ * importación no duplica).
+ */
+export function filtroIncremental(desde: string) {
+  return { updatedon: { gte: desde } }
 }

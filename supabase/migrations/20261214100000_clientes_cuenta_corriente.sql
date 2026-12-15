@@ -127,6 +127,11 @@ create table if not exists public.posberry_sync (
   origen     text,
   creado_en  timestamptz not null default now()
 );
+-- Importación completa que se cortó por tiempo: sigue desde cursor_id (QA 15-12).
+alter table public.posberry_sync
+  add column if not exists cursor_id text,
+  add column if not exists completa_en_curso boolean not null default false,
+  add column if not exists parcial boolean not null default false;
 create index if not exists posberry_sync_recurso_idx on public.posberry_sync (recurso, creado_en desc);
 
 alter table public.posberry_sync enable row level security;
@@ -250,8 +255,9 @@ begin
   loop
     v_cuit := _cuit_normalizar(r.cuit);
     select id into v_id from clientes where posberry_id = r.pid::uuid;
-    if not found and v_cuit is not null then
-      -- Un cliente que ya existía en YA! (Cobros G7) se une por CUIT, si hay uno solo.
+    if not found and v_cuit is not null and r.activo then
+      -- Un cliente que ya existía en YA! (Cobros G7) se une por CUIT, si hay uno solo y el de
+      -- Posberry está activo (un duplicado viejo e inactivo no lo desactiva).
       select min(id::text)::uuid into v_id from clientes
       where posberry_id is null and _cuit_normalizar(cuit) = v_cuit
       having count(*) = 1;
@@ -319,6 +325,9 @@ begin
            nullif(x->>'saldo_posberry', '')::numeric as saldo, nullif(x->>'actualizado', '')::timestamptz as actualizado
     from jsonb_array_elements(coalesce(p_filas, '[]'::jsonb)) x
   loop
+    if r.fecha_hora is null then
+      continue;  -- sin fecha: no frena la tanda (el servidor ya usa la de modificación)
+    end if;
     select id into v_cliente from clientes where posberry_id = r.cpid::uuid;
     if not found then
       if not r.cpid = any(v_faltan) then v_faltan := v_faltan || r.cpid; end if;
@@ -356,6 +365,14 @@ begin
           where id = v_fac.id;
         end if;
       end if;
+      -- Posberry la da por cobrada (bajó su saldo) y acá ya tiene un cobro aplicado:
+      -- se cargó en los dos lados. Queda con lo pendiente en negativo y un aviso.
+      if not r.tipo like 'NC%' and not r.anulada and not r.contado
+         and coalesce(r.saldo, r.total) < (select coalesce(sum(a.monto), 0) from cobros_aplicaciones a join cobros c on c.id = a.cobro_id
+                                          where a.factura_id = v_fac.id and c.anulado_en is null) - 0.005 then
+        update facturas_venta set aviso = 'Posberry la da por cobrada y acá también tiene un cobro aplicado: revisá si el cobro se cargó en los dos lados.'
+        where id = v_fac.id;
+      end if;
     end if;
   end loop;
 
@@ -369,14 +386,17 @@ begin
   return jsonb_build_object('nuevas', v_nuevas, 'actualizadas', v_cambian, 'clientes_faltantes', to_jsonb(v_faltan));
 end $$;
 
-create or replace function public.posberry_sync_registrar(p_recurso text, p_hasta timestamptz, p_filas int, p_ok boolean, p_error text, p_origen text)
+drop function if exists public.posberry_sync_registrar(text, timestamptz, int, boolean, text, text);
+create or replace function public.posberry_sync_registrar(p_recurso text, p_hasta timestamptz, p_filas int, p_ok boolean, p_error text, p_origen text,
+  p_cursor_id text default null, p_completa_en_curso boolean default false, p_parcial boolean default false)
 returns void
 language sql
 volatile
 security definer
 set search_path = public
 as $$
-  insert into posberry_sync (recurso, hasta, filas, ok, error, origen) values (p_recurso, p_hasta, p_filas, p_ok, left(p_error, 500), p_origen);
+  insert into posberry_sync (recurso, hasta, filas, ok, error, origen, cursor_id, completa_en_curso, parcial)
+  values (p_recurso, p_hasta, p_filas, p_ok, left(p_error, 500), p_origen, p_cursor_id, coalesce(p_completa_en_curso, false), coalesce(p_parcial, false));
 $$;
 
 -- ---------------------------------------------------------------------------- 8. aplicar cobros
@@ -492,10 +512,10 @@ end $$;
 -- ---------------------------------------------------------------------------- 9. permisos de ejecución
 revoke execute on function public.posberry_clientes_aplicar(jsonb) from anon, authenticated, public;
 revoke execute on function public.posberry_ventas_aplicar(jsonb) from anon, authenticated, public;
-revoke execute on function public.posberry_sync_registrar(text, timestamptz, int, boolean, text, text) from anon, authenticated, public;
+revoke execute on function public.posberry_sync_registrar(text, timestamptz, int, boolean, text, text, text, boolean, boolean) from anon, authenticated, public;
 grant execute on function public.posberry_clientes_aplicar(jsonb) to service_role;
 grant execute on function public.posberry_ventas_aplicar(jsonb) to service_role;
-grant execute on function public.posberry_sync_registrar(text, timestamptz, int, boolean, text, text) to service_role;
+grant execute on function public.posberry_sync_registrar(text, timestamptz, int, boolean, text, text, text, boolean, boolean) to service_role;
 grant execute on function public.cobros_registrar_y_aplicar(jsonb, jsonb, jsonb) to authenticated;
 grant execute on function public.cobros_aplicar(uuid, jsonb) to authenticated;
 grant execute on function public.cobros_quitar_aplicacion(uuid) to authenticated;

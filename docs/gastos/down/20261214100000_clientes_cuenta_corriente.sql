@@ -5,7 +5,7 @@ drop function if exists public.cobros_quitar_aplicacion(uuid);
 drop function if exists public.cobros_aplicar(uuid, jsonb);
 drop function if exists public.cobros_registrar_y_aplicar(jsonb, jsonb, jsonb);
 drop function if exists public._cobros_aplicar(uuid, jsonb);
-drop function if exists public.posberry_sync_registrar(text, timestamptz, int, boolean, text, text);
+drop function if exists public.posberry_sync_registrar(text, timestamptz, int, boolean, text, text, text, boolean, boolean);
 drop function if exists public.posberry_ventas_aplicar(jsonb);
 drop function if exists public.posberry_clientes_aplicar(jsonb);
 drop view if exists public.v_clientes_cc;
