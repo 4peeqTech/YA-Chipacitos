@@ -65,7 +65,7 @@ export interface CobrosFudoEstado {
   mesCerrado: { ids: string[]; locales: string[]; meses: string[] } | null
 }
 
-/** Lo que se puede usar para mover plata o ajustar: con saldo inicial, activa y que no sea tarjeta. */
+/** Lo que se puede usar para transferir entre cuentas o ajustar: con saldo inicial, activa y que no sea tarjeta. */
 export function cuentaOperable(c: CuentaResumen): boolean {
   return c.activo && c.saldo_inicial != null && c.tipo !== 'tarjeta'
 }

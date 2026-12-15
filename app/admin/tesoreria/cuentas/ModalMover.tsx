@@ -48,7 +48,7 @@ interface Props {
 // El cuerpo se monta al abrir (Modal no dibuja nada cerrado): arranca limpio cada vez.
 export default function ModalMover(props: Props) {
   return (
-    <Modal open={props.open} onClose={props.onClose} title="Mover plata" size="lg">
+    <Modal open={props.open} onClose={props.onClose} title="Transferencia entre cuentas" size="lg">
       <Cuerpo {...props} />
     </Modal>
   )
@@ -136,7 +136,7 @@ function Cuerpo({ onClose, cuentas, hoy, origenSugerido }: Props) {
         )}
         {intento && error && <p role="alert" className="text-sm font-medium text-brand-red">{error}</p>}
         {operables.length < 2 && (
-          <p className="text-sm text-warning">Para mover plata hacen falta dos cuentas con saldo inicial. Cargalo en Parámetros › Cuentas.</p>
+          <p className="text-sm text-warning">Para transferir entre cuentas hacen falta dos cuentas con saldo inicial. Cargalo en Parámetros › Cuentas.</p>
         )}
 
         <div className="flex gap-2">

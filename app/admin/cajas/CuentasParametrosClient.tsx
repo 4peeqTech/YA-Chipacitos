@@ -254,7 +254,7 @@ export default function CuentasParametrosClient({ cuentas, errorCarga, unidades,
             </div>
             <label className="flex min-h-11 items-center gap-3 text-sm text-text">
               <input type="checkbox" checked={form.activo} onChange={e => set('activo', e.target.checked)} className="h-5 w-5 accent-[var(--color-accent)]" />
-              Activa (se puede elegir al pagar y al mover plata)
+              Activa (se puede elegir al pagar y al transferir entre cuentas)
             </label>
             {form.id && cuentas.find(c => c.id === form.id)?.saldo_inicial != null && (
               <p className="text-xs text-muted">Cambiar el saldo inicial o su fecha recalcula todo el saldo de la cuenta. Queda en el historial.</p>

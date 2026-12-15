@@ -77,7 +77,7 @@ export default function CuentasClient({
             onClick={() => setModal('mover')}
             className="presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2"
           >
-            <IconArrowsExchange size={16} aria-hidden /> Mover plata
+            <IconArrowsExchange size={16} aria-hidden /> Transferir entre cuentas
           </button>
           <button
             type="button"
