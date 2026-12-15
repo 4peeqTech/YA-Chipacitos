@@ -15,7 +15,7 @@ import { cuitValido } from '@/lib/cuit'
 import { formatearMonedaExacta } from '@/lib/formato'
 import { TIPOS_CUENTA, cuentasParaForma, type TipoCuenta, type TipoForma } from '@/lib/gastos/formas'
 import { totalCheques } from '@/lib/gastos/cheques'
-import { aplicacionesCobro, propuestaInicial, type FacturaPendiente } from '@/lib/gastos/cuentaCorriente'
+import { UNIDAD_MAYORISTA, aplicacionesCobro, propuestaInicial, type FacturaPendiente } from '@/lib/gastos/cuentaCorriente'
 import { altaRapidaCliente, pendientesDeCliente, registrarCobro } from '../acciones'
 import SeleccionFacturas from '../clientes/SeleccionFacturas'
 import type { CatalogosCobro } from './CobrosClient'
@@ -81,9 +81,11 @@ function Cuerpo({ onClose, catalogos, hoy, clienteInicial, unidadInicial }: Prop
       const lista = r.ok ? r.data : []
       setFacturas({ cliente: clienteId, lista })
       setElegidas(propuestaInicial(lista))
+      // Un cliente del mayorista (con facturas de Posberry) se cobra desde Fábrica.
+      if (lista.length > 0 && catalogos.unidades.includes(UNIDAD_MAYORISTA)) setUnidad(u => u || UNIDAD_MAYORISTA)
     })
     return () => { vigente = false }
-  }, [clienteId])
+  }, [clienteId, catalogos.unidades])
   const facturasCliente = facturas && facturas.cliente === clienteId ? facturas.lista : null
 
   const tipo = catalogos.formas.find(f => f.nombre === forma)?.tipo as TipoForma | undefined

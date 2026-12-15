@@ -16,7 +16,7 @@ import { useAcceso } from '@/components/ui/AccesoModulos'
 import { useToast } from '@/components/ui/ProveedorUI'
 import { puede } from '@/lib/permisos/acceso'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
-import { aplicacionesCobro, comprobanteTexto, propuestaInicial, type FacturaPendiente } from '@/lib/gastos/cuentaCorriente'
+import { UNIDAD_MAYORISTA, aplicacionesCobro, comprobanteTexto, propuestaInicial, type FacturaPendiente } from '@/lib/gastos/cuentaCorriente'
 import { aplicarCobro, quitarAplicacion } from '../acciones'
 import type { CatalogosCobro } from '../cobros/CobrosClient'
 import ModalCobro from '../cobros/ModalCobro'
@@ -392,7 +392,7 @@ function Ficha({ ficha, cliente, gestiona, catalogos, hoy, onCerrar }: {
       </Modal>
 
       {cobrar && (
-        <ModalCobro open onClose={() => setCobrar(false)} catalogos={catalogos} hoy={hoy} clienteInicial={ficha.clienteId} />
+        <ModalCobro open onClose={() => setCobrar(false)} catalogos={catalogos} hoy={hoy} clienteInicial={ficha.clienteId} unidadInicial={UNIDAD_MAYORISTA} />
       )}
       {aplicar && (
         <ModalAplicar cobro={aplicar} pendientes={ficha.pendientes} onClose={() => setAplicar(null)} />

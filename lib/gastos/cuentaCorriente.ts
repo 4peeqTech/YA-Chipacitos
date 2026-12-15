@@ -23,6 +23,9 @@ function repartir(items: Item[], importe: number): { id: string; monto: number }
   return out
 }
 
+/** Unidad que cobra al mayorista (lo confirmó Nico el 15-12): viene elegida en el cobro. */
+export const UNIDAD_MAYORISTA = 'YA! FABRICA'
+
 export interface FacturaPendiente {
   id: string
   tipo: string
