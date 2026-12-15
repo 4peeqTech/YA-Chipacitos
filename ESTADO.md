@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 2026-12-14
+Última actualización: 2026-12-15
 
 ## Próxima entrega
 
@@ -12,7 +12,7 @@
 
 - [ ] Terminar la prueba de Gastos y Tesorería en la rama qa y pasarla a producción.
 - [ ] Decidir si los importes se suman por período.
-- [ ] Cuenta corriente de los clientes mayoristas: está en la rama qa desde el 14-12 para que Ceci la pruebe con Nico el miércoles 16-12. Las facturas de venta y los clientes se traen solos de Posberry (Martín sigue facturando allá) y los cobros se registran en el sistema, eligiendo qué facturas cancelan. Las claves de Posberry se cargan desde Integraciones › Conexión Posberry (también se pueden conectar los locales que venden con Posberry, como Goya e Ituzaingó). Falta: preguntarle a Nico desde qué unidad cobra el mayorista y qué hacer con los cobros de octubre a diciembre que no están en Posberry, darle a Martín el permiso «Ver la cuenta corriente de los clientes» y pasar las dos migraciones a producción. Las sucursales vienen después, con la liquidación semanal.
+- [ ] Cuenta corriente de los clientes mayoristas: está en la rama qa desde el 14-12 para que Ceci la pruebe con Nico el miércoles 16-12. Las facturas de venta y los clientes se traen solos de Posberry (Martín sigue facturando allá) y los cobros se registran en el sistema, eligiendo qué facturas cancelan. Las claves de Posberry se cargan desde Integraciones › Conexión Posberry (también se pueden conectar los locales que venden con Posberry, como Goya e Ituzaingó). Nico confirmó (15-12) que el mayorista cobra desde Fábrica: el cobro ya viene con esa unidad. Los cobros de octubre a diciembre que no están en Posberry los va a ver Nico con Ceci; si hace falta, Ceci los carga a mano cuando el sistema esté en producción, antes de cerrar esos meses. Falta: darle a Martín el permiso «Ver la cuenta corriente de los clientes» y pasar las dos migraciones a producción. Las sucursales vienen después, con la liquidación semanal.
 - [ ] Nomenclador de productos: hoy está vacío en producción y no está conectado a ningún módulo. Plan en etapas: validarlo, después Fudo por local, después conectar los módulos (primero Compras) y al final el costeo.
 
 ## Bloqueos
@@ -21,6 +21,7 @@
 
 ## Hecho recientemente
 
+- 2026-12-15: El cobro a un cliente mayorista viene con la unidad YA! FABRICA (pedido de Nico).
 - 2026-12-14: Entregables de cada mes para la planificación en Peeqhouse: dos guías de uso nuevas (Compras y fábrica, para agosto y septiembre; Pedidos de locales y nomenclador, para octubre) y el PDF de las presentaciones y guías que estaban solo en HTML, todo en docs/entregas. Las tareas del programa Desarrollo de julio a diciembre ya están cargadas en el Gantt de Peeqhouse.
 - 2026-12-14: Cuenta corriente de clientes mayoristas con las ventas de Posberry (Tesorería › Clientes), pantalla de Conexión Posberry, guía de prueba para Nico y prueba de la nota de crédito en qa.
 - 2026-12-11: Arreglos de la prueba guiada de Gastos y Tesorería; una nota de crédito tiene un solo vencimiento.

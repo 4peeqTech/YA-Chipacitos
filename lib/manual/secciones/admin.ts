@@ -237,7 +237,7 @@ export const admin: SeccionManual = {
             { texto: 'Arriba: **A cobrar** (lo que deben todos), **De más de 30 días** y **A cuenta** (lo cobrado que todavía no se aplicó a ninguna factura).' },
             { texto: 'Cada cliente muestra su saldo y cuánto debe según la antigüedad (0-15, 16-30, 31-60 y más de 60 días). Si pasó su **límite de crédito** de Posberry, aparece en rojo. Por defecto se ven los que tienen saldo; **Todos** muestra el resto y **Sucursales**, las sucursales.' },
             { texto: 'Tocá un cliente para ver su ficha: lo que debe (factura por factura), sus cobros y los últimos comprobantes de Posberry.' },
-            { texto: 'En la ficha, **Registrar cobro** abre el cobro con el cliente elegido. Abajo aparece **Qué facturas cancela**: se proponen todas, primero las notas de crédito y después de la más vieja a la más nueva. Destildá las que no correspondan (por ejemplo, si el detalle del cheque dice otras). Lo que sobra queda **a cuenta** del cliente.' },
+            { texto: 'En la ficha, **Registrar cobro** abre el cobro con el cliente elegido y la unidad en **YA! FABRICA** (el mayorista cobra desde Fábrica). Abajo aparece **Qué facturas cancela**: se proponen todas, primero las notas de crédito y después de la más vieja a la más nueva. Destildá las que no correspondan (por ejemplo, si el detalle del cheque dice otras). Lo que sobra queda **a cuenta** del cliente.' },
           ],
         },
         {
@@ -246,7 +246,7 @@ export const admin: SeccionManual = {
             { situacion: 'Un cobro quedó a cuenta y ya sé qué facturas paga', camino: 'En la ficha del cliente, tocá **Aplicar a facturas** en ese cobro (o **Aplicar lo que está a cuenta**) y elegí las facturas.' },
             { situacion: 'Apliqué un cobro a la factura equivocada', camino: 'En la ficha, tocá la **X** al lado de esa factura dentro del cobro: lo aplicado vuelve a quedar a cuenta y lo podés aplicar de nuevo.' },
             { situacion: 'Una factura dice «Se anuló en Posberry»', camino: 'Se anuló allá después de que le aplicaste un cobro: la plata quedó a cuenta del cliente. Aplicala a otra factura.' },
-            { situacion: 'Lo que debe no coincide con lo que sé', camino: 'Lo pendiente parte de lo que Posberry tiene sin cobrar (hasta septiembre los cobros se cargaban allá) y le resta los cobros registrados acá. Si falta un cobro de estos meses, registralo con su fecha.' },
+            { situacion: 'Lo que debe no coincide con lo que sé', camino: 'Lo pendiente parte de lo que Posberry tiene sin cobrar (hasta septiembre los cobros se cargaban allá) y le resta los cobros registrados acá. Los cobros de octubre en adelante que no están en Posberry se cargan acá con **Registrar cobro**, con su fecha y las facturas que pagaron. Cargalos antes de cerrar esos meses: con el mes cerrado, no se puede.' },
           ],
         },
         { tipo: 'parrafo', texto: 'Quien tiene el permiso **Ver la cuenta corriente de los clientes** (por ejemplo, el mayorista) ve esta pantalla y la ficha, pero no registra cobros.' },
