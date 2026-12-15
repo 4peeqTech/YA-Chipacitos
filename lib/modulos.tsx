@@ -5,7 +5,7 @@ import {
   Package, Link2, Users, Shield, ClipboardList, CreditCard, Factory,
   Truck, ShoppingBasket, ListTodo, Boxes, ReceiptText, BellRing, Building2, Handshake,
 } from 'lucide-react'
-import { IconLock, IconBooks, IconBuildingBank, IconClipboardCheck, IconFileDollar, IconReceipt2, IconUsers, IconPlugConnected, IconRepeat, IconTags, IconTruckDelivery } from '@tabler/icons-react'
+import { IconLock, IconBooks, IconBuildingBank, IconChartLine, IconReceiptTax, IconClipboardCheck, IconFileDollar, IconReceipt2, IconUsers, IconPlugConnected, IconRepeat, IconTags, IconTruckDelivery } from '@tabler/icons-react'
 
 export interface Modulo {
   key: string
@@ -44,8 +44,11 @@ export const MODULOS: Modulo[] = [
   { key: 'tesoreria_cheques', label: 'Cheques',            icon: <IconFileDollar size={16} />, href: '/admin/tesoreria/cheques', section: 'Tesorería', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },
   { key: 'tesoreria_clientes', label: 'Clientes',          icon: <IconUsers size={16} />, href: '/admin/tesoreria/clientes', section: 'Tesorería', permisos: ['tesoreria.ver', 'tesoreria.gestionar', 'clientes.ver_cc'] },
   { key: 'tesoreria_cobros', label: 'Cobros',              icon: <IconReceipt2 size={16} />, href: '/admin/tesoreria/cobros', section: 'Tesorería', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },
+  // Reunión del 09-12: «¿me alcanza la plata?» (tesoreria_proyeccion_fuentes pide ver Tesorería).
+  { key: 'tesoreria_proyeccion', label: 'Proyección',      icon: <IconChartLine size={16} />, href: '/admin/tesoreria/proyeccion', section: 'Tesorería', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },
   { key: 'plan_cuentas',      label: 'Plan de cuentas',    icon: <ClipboardList size={16} />, href: '/admin/plan-cuentas',      section: 'Gastos' },
   { key: 'resumen',           label: 'Resumen por local',  icon: <BarChart3 size={16} />, href: '/admin/resumen',           section: 'Gastos' },
+  { key: 'gastos_iva',        label: 'Posición de IVA',    icon: <IconReceiptTax size={16} />, href: '/admin/gastos/iva', section: 'Gastos', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },
   { key: 'gastos_meses',     label: 'Cerrar mes',         icon: <IconLock size={16} />, href: '/admin/gastos/meses', section: 'Gastos', permisos: ['gastos.cerrar_mes', 'gastos.reabrir_mes'] },
 
   // Pedidos de los locales al mayorista, solo para consultar (26-10). El tablero y el

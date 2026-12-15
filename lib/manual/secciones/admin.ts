@@ -207,6 +207,29 @@ export const admin: SeccionManual = {
       ],
     },
     {
+      ancla: 'gastos-iva',
+      titulo: 'Posición de IVA',
+      bloques: [
+        { tipo: 'parrafo', texto: 'En **Gastos › Posición de IVA** está, por razón social y mes, el IVA de las ventas contra el de las compras, y cuánto queda **a pagar** o **a favor**. Es una guía para la gestión, **no la liquidación del contador**. Cambiá de mes con las flechas.' },
+        {
+          tipo: 'pasos',
+          pasos: [
+            { texto: '**IVA de las compras (crédito)**: el IVA y las percepciones de IVA de las facturas A cargadas en Gastos, por el mes al que se imputan, menos las notas de crédito.' },
+            { texto: '**IVA de las ventas (débito)**: el de las facturas del mayorista que llegan de Posberry, menos sus notas de crédito. Las ventas «sin factura» no llevan IVA y se muestran aparte.' },
+            { texto: 'Las ventas de los locales que salen por Fudo **no entran**: Fudo no trae el IVA discriminado.' },
+            { texto: 'Tocá **Ventas** o **Compras** para ver cada comprobante. Una compra abre el gasto.' },
+          ],
+        },
+        {
+          tipo: 'queHagoSi',
+          casos: [
+            { situacion: 'Dice que hay facturas sin el IVA separado', camino: 'Se cargaron sin desglose y no suman al crédito. Tocá el aviso, abrí cada una y completá neto, IVA y percepciones.' },
+            { situacion: 'Aparece «Sin razón social asignada»', camino: 'Esas unidades no tienen razón social. Asignala en **Parámetros › Unidades y razones sociales** para separar el IVA de cada una.' },
+          ],
+        },
+      ],
+    },
+    {
       ancla: 'integraciones-posberry',
       titulo: 'Integraciones › Conexión Posberry',
       bloques: [
@@ -275,6 +298,31 @@ export const admin: SeccionManual = {
           ],
         },
         { tipo: 'parrafo', texto: '**Cobros de los locales con Fudo.** Se traen solos al abrir **Tesorería › Cuentas** (si pasaron más de 10 minutos), con el botón **Actualizar** y todas las noches. Se suma lo cobrado por día y por medio de pago (lo mismo que la pestaña Caja de Ventas Fudo) y entra a la cuenta que tenga ese medio en **Parámetros › Medios de Fudo**.' },
+      ],
+    },
+    {
+      ancla: 'tesoreria-proyeccion',
+      titulo: 'Tesorería › Proyección',
+      bloques: [
+        { tipo: 'parrafo', texto: 'En **Tesorería › Proyección** está la respuesta a «¿me alcanza la plata?» para las próximas **6 semanas**: lo que hay hoy en las cuentas, lo que entra y lo que sale cada semana, y con qué saldo termina. Arriba dice si alcanza o en qué semana falta y cuánto. Solo muestra: no cambia nada.' },
+        {
+          tipo: 'pasos',
+          pasos: [
+            { texto: '**Saldo al empezar**: la suma de las cuentas con saldo inicial (cajas, bancos, Mercado Pago), sin las tarjetas. **Ver las cuentas** muestra cada una.' },
+            { texto: '**Entra**: los cheques de terceros en cartera, el día que se pueden cobrar, y las ventas de los locales con Fudo: el promedio de los últimos 28 días de los medios que suman a una cuenta.' },
+            { texto: '**Sale**: los vencimientos de la Agenda de pagos, los cheques propios que el banco todavía no debitó, los resúmenes de tarjeta (el vencimiento es aproximado: diez días después del cierre) y los gastos que se repiten que todavía no se generaron.' },
+            { texto: 'Tocá una semana para ver de qué está hecho cada número, y cada renglón para ver los comprobantes.' },
+            { texto: '**Contar lo vencido sin pagar en la primera semana**: los vencimientos anteriores a hoy que siguen sin pagar. Si ya se pagaron y no se cargó el pago, registralo en la Agenda de pagos; si no, destildalo para ver la proyección sin ellos.' },
+            { texto: '**Sin fecha cierta**: lo que deben los clientes con cuenta corriente. No hay un plazo por cliente, así que no se suma a ninguna semana.' },
+          ],
+        },
+        {
+          tipo: 'queHagoSi',
+          casos: [
+            { situacion: 'El saldo de hoy no coincide con el banco', camino: 'La proyección usa el saldo de **Tesorería › Cuentas**. Corregí ahí con **Ajustar saldo** y volvé a abrir la proyección.' },
+            { situacion: 'Falta un local en las ventas de Fudo', camino: 'Sus medios de pago no tienen cuenta en **Parámetros › Medios de Fudo**, o no hay cobros de Fudo de los últimos 28 días.' },
+          ],
+        },
       ],
     },
     {

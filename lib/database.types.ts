@@ -9277,6 +9277,25 @@ export type Database = {
           vencido: boolean
         }[]
       }
+      gastos_posicion_iva: {
+        Args: { p_mes: string; p_unidad_mayorista: string }
+        Returns: {
+          condicion_iva: string
+          contraparte: string
+          documento_id: string
+          fecha: string
+          iva: number
+          lado: string
+          neto: number
+          numero: string
+          percepcion: number
+          razon_social: string
+          razon_social_id: string
+          tipo: string
+          total: number
+          unidad: string
+        }[]
+      }
       gastos_recurrente_cuenta_debito: {
         Args: { p_cuenta_id: string; p_id: string }
         Returns: undefined
@@ -10034,6 +10053,18 @@ export type Database = {
           importe: number
           mes: string
           tarjeta: string
+        }[]
+      }
+      tesoreria_proyeccion_fuentes: {
+        Args: { p_hasta: string }
+        Returns: {
+          descripcion: string
+          detalle: string
+          fecha: string
+          importe: number
+          ref_id: string
+          tipo: string
+          unidad: string
         }[]
       }
       tiene_acceso_compras: { Args: never; Returns: boolean }
