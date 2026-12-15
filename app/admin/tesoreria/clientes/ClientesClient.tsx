@@ -118,7 +118,7 @@ export default function ClientesClient({ clientes, errorCarga, posberry, ficha, 
       const j = await res.json().catch(() => ({})) as { salteado?: boolean; clientes?: number; ventas?: number; error?: string }
       if (!res.ok) { if (!alAbrir) toast.error(j.error ?? 'No pudimos traer las ventas de Posberry.'); return }
       if (!j.salteado) router.refresh()
-      if (!alAbrir) toast.success(j.ventas ? `Listo: ${j.ventas} comprobantes nuevos o cambiados en Posberry` : 'Listo: no había nada nuevo en Posberry')
+      if (!alAbrir) toast.success(j.ventas ? `Listo: se revisaron ${j.ventas} comprobantes de Posberry` : 'Listo: no había nada nuevo en Posberry')
     } catch {
       if (!alAbrir) toast.error('No pudimos traer las ventas de Posberry.')
     } finally {
@@ -216,8 +216,8 @@ function FilaCliente({ c }: { c: ClienteCC }) {
       <Link href={`/admin/tesoreria/clientes?cliente=${c.id}`} scroll={false}
         className="flex min-h-14 flex-col gap-2 px-4 py-3 hover:bg-surface2 sm:flex-row sm:items-center sm:gap-4">
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold text-text">{c.nombre}</p>
-          <p className="truncate text-xs text-muted">
+          <p className="break-words font-semibold text-text">{c.nombre}</p>
+          <p className="text-xs text-muted">
             {[c.cuit, c.codigo ? `código ${c.codigo}` : null, c.ultima_factura ? `última factura ${formatearFecha(c.ultima_factura)}` : null, c.ultimo_cobro ? `último cobro ${formatearFecha(c.ultimo_cobro)}` : null].filter(Boolean).join(' · ') || 'Sin movimientos'}
           </p>
         </div>
@@ -302,7 +302,7 @@ function Ficha({ ficha, cliente, gestiona, catalogos, hoy, onCerrar }: {
                 {ficha.pendientes.map(f => (
                   <li key={f.id} className="flex items-center gap-3 px-3 py-2.5">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-text">{comprobanteTexto(f)}</p>
+                      <p className="break-words text-sm font-medium text-text">{comprobanteTexto(f)}</p>
                       <p className="text-xs text-muted">{formatearFecha(f.fecha)}{f.pendiente > 0 ? ` · hace ${f.dias} días` : ' · a favor del cliente'}{f.pendiente > 0 && f.pendiente < f.total ? ` · de ${formatearMonedaExacta(f.total)}` : ''}</p>
                       {f.aviso && <p className="text-xs text-danger">{f.aviso}</p>}
                     </div>
@@ -324,7 +324,7 @@ function Ficha({ ficha, cliente, gestiona, catalogos, hoy, onCerrar }: {
                   return (
                     <li key={c.id} className={`space-y-1.5 px-3 py-2.5 ${c.anulado ? 'opacity-60' : ''}`}>
                       <div className="flex items-center gap-3">
-                        <p className="min-w-0 flex-1 truncate text-sm text-text">
+                        <p className="min-w-0 flex-1 break-words text-sm text-text">
                           <span className="font-medium">{formatearFecha(c.fecha)}</span> · {c.forma}{c.concepto ? ` · ${c.concepto}` : ''}{c.anulado ? ' · ANULADO' : ''}
                         </p>
                         <p className="shrink-0 text-sm font-semibold tabular-nums text-text">{formatearMonedaExacta(c.importe)}</p>
@@ -333,10 +333,10 @@ function Ficha({ ficha, cliente, gestiona, catalogos, hoy, onCerrar }: {
                         <ul className="space-y-1 pl-3">
                           {c.aplicaciones.map(a => (
                             <li key={a.id} className="flex items-center gap-2 text-xs text-muted">
-                              <span className="min-w-0 flex-1 truncate">{a.comprobante ? comprobanteTexto(a.comprobante) : 'Comprobante'}: {formatearMonedaExacta(a.monto)}</span>
+                              <span className="min-w-0 flex-1 break-words">{a.comprobante ? comprobanteTexto(a.comprobante) : 'Comprobante'}: {formatearMonedaExacta(a.monto)}</span>
                               {gestiona && !c.anulado && (
                                 <button type="button" onClick={() => quitar(a.id)} disabled={quitando} aria-label={`Sacar la aplicación a ${a.comprobante ? comprobanteTexto(a.comprobante) : 'este comprobante'}`}
-                                  className="presionable flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface2 hover:text-brand-red disabled:opacity-50">
+                                  className="presionable flex size-11 items-center justify-center rounded-lg text-muted hover:bg-surface2 hover:text-brand-red disabled:opacity-50">
                                   <IconX size={14} aria-hidden />
                                 </button>
                               )}
@@ -348,7 +348,7 @@ function Ficha({ ficha, cliente, gestiona, catalogos, hoy, onCerrar }: {
                         <div className="flex flex-wrap items-center justify-between gap-2 pl-3">
                           <p className="text-xs text-info">A cuenta: {formatearMonedaExacta(libre)}</p>
                           {gestiona && ficha.pendientes.some(p => p.pendiente > 0) && (
-                            <button type="button" onClick={() => setAplicar(c)} className="presionable min-h-9 text-xs font-semibold underline underline-offset-4">Aplicar a facturas</button>
+                            <button type="button" onClick={() => setAplicar(c)} className="presionable min-h-11 px-1 text-xs font-semibold underline underline-offset-4">Aplicar a facturas</button>
                           )}
                         </div>
                       )}

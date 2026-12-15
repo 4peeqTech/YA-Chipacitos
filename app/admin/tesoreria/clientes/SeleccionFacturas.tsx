@@ -1,19 +1,21 @@
 'use client'
 
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
-import { aplicacionesCobro, comprobanteTexto, type FacturaPendiente } from '@/lib/gastos/cuentaCorriente'
+import { aplicable, aplicacionesCobro, comprobanteTexto, type FacturaPendiente } from '@/lib/gastos/cuentaCorriente'
 
 /**
  * Qué facturas cancela un cobro. Se proponen todas (las NC primero, después la más
  * vieja) y el importe se reparte solo; destildar una la saca del reparto.
  */
-export default function SeleccionFacturas({ facturas, elegidas, onCambiar, importe, cargando }: {
+export default function SeleccionFacturas({ facturas: todas, elegidas, onCambiar, importe, cargando }: {
   facturas: FacturaPendiente[]
   elegidas: ReadonlySet<string>
   onCambiar: (s: Set<string>) => void
   importe: number
   cargando?: boolean
 }) {
+  // Una factura cobrada en los dos lados (pendiente negativo) no se ofrece: se revisa en la ficha.
+  const facturas = todas.filter(aplicable)
   const { aplicaciones, aCuenta } = aplicacionesCobro(facturas, elegidas, importe)
   const aplicado = new Map(aplicaciones.map(a => [a.facturaId, a.monto]))
 
@@ -38,7 +40,7 @@ export default function SeleccionFacturas({ facturas, elegidas, onCambiar, impor
         <ul className="max-h-72 divide-y divide-border overflow-y-auto rounded-xl border border-border">
           {facturas.map(f => {
             const monto = aplicado.get(f.id) ?? 0
-            const nc = f.pendiente < 0
+            const nc = f.es_nc
             return (
               <li key={f.id}>
                 <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 hover:bg-surface2">

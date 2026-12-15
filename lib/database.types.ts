@@ -5955,34 +5955,43 @@ export type Database = {
       }
       posberry_sync: {
         Row: {
+          completa_en_curso: boolean
           creado_en: string
+          cursor_id: string | null
           error: string | null
           filas: number
           hasta: string | null
           id: string
           ok: boolean
           origen: string | null
+          parcial: boolean
           recurso: string
         }
         ComputedFields: never
         Insert: {
+          completa_en_curso?: boolean
           creado_en?: string
+          cursor_id?: string | null
           error?: string | null
           filas?: number
           hasta?: string | null
           id?: string
           ok: boolean
           origen?: string | null
+          parcial?: boolean
           recurso: string
         }
         Update: {
+          completa_en_curso?: boolean
           creado_en?: string
+          cursor_id?: string | null
           error?: string | null
           filas?: number
           hasta?: string | null
           id?: string
           ok?: boolean
           origen?: string | null
+          parcial?: boolean
           recurso?: string
         }
         Relationships: []
@@ -9899,11 +9908,14 @@ export type Database = {
       }
       posberry_sync_registrar: {
         Args: {
+          p_completa_en_curso?: boolean
+          p_cursor_id?: string
           p_error: string
           p_filas: number
           p_hasta: string
           p_ok: boolean
           p_origen: string
+          p_parcial?: boolean
           p_recurso: string
         }
         Returns: undefined
