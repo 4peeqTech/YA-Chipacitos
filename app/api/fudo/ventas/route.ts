@@ -1,4 +1,5 @@
 import { cargarAcceso } from '@/lib/permisos/servidor'
+import { puedePantalla } from '@/lib/permisos/acceso'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClientTipado } from '@/lib/supabase/server'
 import { fudoGet, getFudoCredentials, getFudoToken, olvidarFudoToken } from '@/lib/fudo'
@@ -23,7 +24,8 @@ export async function GET(req: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
   const { acceso } = await cargarAcceso()
-  if (!acceso?.esAdmin) return NextResponse.json({ error: 'No autorizado' }, { status: 403 })
+  // Las ventas de Fudo las piden el Resumen por local y Ventas Fudo: quien tiene esas pantallas.
+  if (!acceso || !(acceso.esAdmin || puedePantalla(acceso, 'resumen') || puedePantalla(acceso, 'integraciones_ventas'))) return NextResponse.json({ error: 'No autorizado' }, { status: 403 })
 
   const q = new URL(req.url).searchParams
   const local = q.get('local') ?? ''

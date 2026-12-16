@@ -12,6 +12,8 @@ import ClearFiltersButton from '@/components/ui/ClearFiltersButton'
 import { Puntos } from '@/components/ui/Cargando'
 import { controlClass } from '@/components/ui/Field'
 import { useAcceso } from '@/components/ui/AccesoModulos'
+import { puede } from '@/lib/permisos/acceso'
+import { ACCIONES } from '@/lib/permisos/catalogo'
 import { useToast } from '@/components/ui/ProveedorUI'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
 import { sumarDias } from '@/lib/fechas'
@@ -56,8 +58,9 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
   origenes: CuentaOrigen[]
 }) {
   const toast = useToast()
-  const esAdmin = useAcceso()?.esAdmin ?? false
-  const { actualizando, actualizar } = useActualizarFudo(fudo.activo && esAdmin, toast)
+  const acceso = useAcceso()
+  const puedeCargar = !!acceso && (acceso.esAdmin || puede(acceso, ACCIONES.cargarGastos))
+  const { actualizando, actualizar } = useActualizarFudo(fudo.activo && puedeCargar, toast)
   const [proveedor, setProveedor] = useState('')
   const [local, setLocal] = useState('')
   const [forma, setForma] = useState('')
@@ -156,7 +159,7 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
           <SearchInput value={busqueda} onChange={setBusqueda} placeholder="Buscar proveedor, cuenta o factura" className="w-full sm:w-72" />
           <ClearFiltersButton visible={hayFiltros} onClick={() => { setProveedor(''); setLocal(''); setForma(''); setBusqueda('') }} />
         </div>
-        {fudo.activo && esAdmin && (
+        {fudo.activo && puedeCargar && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
             {sinConexion.length > 0 && (
               <span className="inline-flex items-center gap-1.5 text-warning">

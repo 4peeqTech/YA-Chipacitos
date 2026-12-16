@@ -1,4 +1,6 @@
 import { cargarAcceso } from '@/lib/permisos/servidor'
+import { puede, puedePantalla } from '@/lib/permisos/acceso'
+import { ACCIONES } from '@/lib/permisos/catalogo'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClientTipado } from '@/lib/supabase/server'
 import { sincronizarFudo } from '@/lib/gastos/fudoSync'
@@ -18,7 +20,7 @@ export async function POST(req: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
   const { acceso } = await cargarAcceso()
-  if (!acceso?.esAdmin) return NextResponse.json({ error: 'No autorizado' }, { status: 403 })
+  if (!acceso || !(acceso.esAdmin || puede(acceso, ACCIONES.cargarGastos) || puedePantalla(acceso, 'gastos_clasificar'))) return NextResponse.json({ error: 'No autorizado' }, { status: 403 })
 
   const cuerpo = await req.json().catch(() => ({})) as { alAbrir?: unknown }
   const alAbrir = cuerpo.alAbrir === true

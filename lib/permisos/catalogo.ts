@@ -65,6 +65,7 @@ export const ACCIONES = {
   gestionarUsuarios: 'usuarios.gestionar',
   verTodasLasTareas: 'tareas.ver_todas',
   editarListasSupervision: 'supervision.editar_listas',
+  cargarGastos: 'gastos.cargar',
   pagarGastos: 'gastos.pagar',
   anularGastos: 'gastos.anular',
   cerrarMesGastos: 'gastos.cerrar_mes',
@@ -90,6 +91,10 @@ const LISTA_ACCIONES: PermisoCatalogo[] = [
   {
     clave: ACCIONES.editarListasSupervision, tipo: 'accion', area: 'administracion', nombre: 'Editar las listas de Supervisión',
     ayuda: 'Lugares (sucursales, fábrica y depósito), ítems y parámetros del checklist.', pantalla: 'pantalla:supervision',
+  },
+  {
+    clave: ACCIONES.cargarGastos, tipo: 'accion', area: 'administracion', nombre: 'Cargar y editar gastos',
+    ayuda: 'Cargar gastos y notas de crédito, adjuntar comprobantes, actualizar Fudo y elegir el mes de los que quedaron en espera.', pantalla: 'pantalla:gastos',
   },
   {
     clave: ACCIONES.pagarGastos, tipo: 'accion', area: 'administracion', nombre: 'Pagar gastos',
