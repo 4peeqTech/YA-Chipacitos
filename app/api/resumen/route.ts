@@ -20,8 +20,9 @@ export async function GET(req: NextRequest) {
     const filas: { unidad: string | null; categoria: string | null; uso_gastos: string | null; costo: number | null }[] = []
     for (let desdeFila = 0; ; desdeFila += 1000) {
       let q = supabase.from('v_gastos_costo_unidad').select('unidad, categoria, uso_gastos, costo').order('gasto_id')
-      if (desde) q = q.gte('fecha', desde)
-      if (hasta) q = q.lte('fecha', hasta)
+      // Por período (16-12): el mes al que se imputa cada gasto, no la fecha de la factura.
+      if (desde) q = q.gte('periodo', desde.slice(0, 7))
+      if (hasta) q = q.lte('periodo', hasta.slice(0, 7))
       const { data, error } = await q.range(desdeFila, desdeFila + 999)
       if (error) return { data: null, error }
       filas.push(...(data ?? []))

@@ -368,7 +368,7 @@ export default function GastosClient({
           value={formatearMonedaExacta(resumen.totalPeriodo)}
           detalle={resumen.otrosCount > 0
             ? `${plural(resumen.gastosPeriodo, 'gasto', 'gastos')} · aparte, ${formatearMonedaExacta(resumen.otrosPeriodo)} que no son gasto${periodoKpi}`
-            : `${plural(resumen.gastosPeriodo, 'gasto', 'gastos')}, por fecha del gasto${periodoKpi}`}
+            : `${plural(resumen.gastosPeriodo, 'gasto', 'gastos')}, por mes al que corresponde${periodoKpi}`}
         />
         </div>
       </div>
