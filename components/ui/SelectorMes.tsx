@@ -47,6 +47,7 @@ export default function SelectorMes({
   const [abierto, setAbierto] = useState(false)
   const [anio, setAnio] = useState(() => Number(mes.slice(0, 4)))
   const raiz = useRef<HTMLElement>(null)
+  const disparador = useRef<HTMLButtonElement>(null)
   const idPanel = useId()
   const hoy = actual ?? max
   const anterior = mesMas(mes, -1)
@@ -57,7 +58,7 @@ export default function SelectorMes({
 
   useEffect(() => {
     if (!abierto) return
-    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') setAbierto(false) }
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') { setAbierto(false); disparador.current?.focus() } }
     const afuera = (e: PointerEvent) => {
       // En el celular cierra el fondo; en escritorio, cualquier clic fuera del selector.
       if (raiz.current && !raiz.current.contains(e.target as Node) && window.matchMedia('(min-width: 640px)').matches) setAbierto(false)
@@ -73,6 +74,8 @@ export default function SelectorMes({
   }
   function elegir(m: string) {
     setAbierto(false)
+    // El botón del mes que se tocó desaparece con la grilla: el foco vuelve al selector.
+    disparador.current?.focus()
     if (m !== mes) onElegir(m)
   }
   const fuera = (m: string) => m > max || (min != null && m < min)
@@ -133,7 +136,7 @@ export default function SelectorMes({
         aria-label={`Mes anterior: ${nombrePeriodo(anterior)}`} className={flecha}>
         <IconChevronLeft size={20} aria-hidden />
       </button>
-      <button type="button" onClick={abrir} aria-expanded={abierto} aria-controls={idPanel} aria-haspopup="dialog"
+      <button ref={disparador} type="button" onClick={abrir} aria-expanded={abierto} aria-controls={idPanel} aria-haspopup="dialog"
         className={`presionable flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-2 hover:bg-surface2 ${abierto ? 'bg-surface2' : ''} ${ocupado ? 'opacity-60' : ''}`}>
         <span className="truncate font-syne text-base font-bold text-text sm:text-lg">{mayuscula(nombrePeriodo(mes))}</span>
         {/* En el celular no entra al lado del nombre: el estado ya está en lo que sigue. */}

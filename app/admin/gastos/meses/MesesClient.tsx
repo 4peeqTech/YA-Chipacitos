@@ -223,7 +223,7 @@ export default function MesesClient({ meses, historial, errorCarga, errorHistori
           Podés ver qué meses están cerrados. Para cerrar hace falta «Cerrar meses»; para reabrir, «Reabrir meses».
         </p>
       )}
-      {puedeCerrar && !puedeReabrir && <AvisosPedidos meses={meses} actual={actual} onVer={elegir} />}
+      {puedeCerrar && !puedeReabrir && <AvisosPedidos meses={meses} actual={actual} elegido={elegido} onVer={elegir} />}
       {puedeReabrir && pedidos.length > 0 && (
         <div role="status" className="max-w-3xl space-y-2">
           {pedidos.map(m => (
@@ -346,7 +346,7 @@ export default function MesesClient({ meses, historial, errorCarga, errorHistori
                       <td className="whitespace-nowrap px-2.5 py-2.5 text-muted" suppressHydrationWarning>{formatearFechaHora(e.en)}</td>
                       {!soloElegido && (
                         <td className="whitespace-nowrap px-2.5 py-2.5">
-                          <button type="button" onClick={() => elegir(e.periodo)} className="presionable text-text underline decoration-border decoration-2 underline-offset-4 hover:decoration-accent">
+                          <button type="button" onClick={() => elegir(e.periodo)} className="presionable -my-2.5 inline-flex min-h-11 items-center text-text underline decoration-border decoration-2 underline-offset-4 hover:decoration-accent">
                             {mayuscula(nombrePeriodo(e.periodo))}
                           </button>
                         </td>
@@ -396,12 +396,13 @@ function BotonVer({ onClick }: { onClick: () => void }) {
  * quedar varias filas abajo). Reabiertos para volver a cerrar, los que no se
  * reabrieron con el motivo, y los que esperan respuesta.
  */
-function AvisosPedidos({ meses, actual, onVer }: { meses: MesFila[]; actual: string; onVer: (periodo: string) => void }) {
+function AvisosPedidos({ meses, actual, elegido, onVer }: { meses: MesFila[]; actual: string; elegido: string; onVer: (periodo: string) => void }) {
   const reabiertos = meses.filter(m => m.estado !== 'cerrado' && m.reabierto_en && m.periodo < actual)
   const rechazados = meses.filter(m => m.estado === 'cerrado' && m.pedido_estado === 'rechazado' && m.pedido_mio)
   const esperando = meses.filter(m => m.pedido_estado === 'pendiente' && m.pedido_mio)
   if (reabiertos.length + rechazados.length + esperando.length === 0) return null
-  const ver = (m: MesFila) => <BotonVer onClick={() => onVer(m.periodo)} />
+  // «Ver» lleva al mes; si ya es el elegido, no hace falta.
+  const ver = (m: MesFila) => (m.periodo === elegido ? null : <BotonVer onClick={() => onVer(m.periodo)} />)
   return (
     <div className="max-w-3xl space-y-2" role="status">
       {reabiertos.map(m => (

@@ -52,7 +52,8 @@ export function useActualizarFudo(activo: boolean, toast: ReturnType<typeof useT
         if (corridos.some(l => l.ok)) toastRef.current.success(cambios ? `Fudo: ${cambios} cambio${cambios === 1 ? '' : 's'} traído${cambios === 1 ? '' : 's'}` : 'Fudo: todo al día')
         if (fallas.length) toastRef.current.error(`No respondió Fudo de ${fallas.map(f => f.local).join(', ')}.`)
       }
-      if (cambios > 0) router.refresh()
+      // Una sucursal que no respondió también rearma: el aviso «No respondió Fudo» sale de la página.
+      if (cambios > 0 || fallas.length > 0) router.refresh()
       else if (corridos.length && fallas.length === 0) setAlDiaEn(new Date().toISOString())
     } catch {
       if (!alAbrir) toastRef.current.error('No pudimos actualizar los gastos de Fudo. Probá de nuevo en un rato.')
