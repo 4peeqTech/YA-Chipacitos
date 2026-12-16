@@ -1,7 +1,7 @@
 'use client'
 
 import { useAcceso } from '@/components/ui/AccesoModulos'
-import { puede } from '@/lib/permisos/acceso'
+import { puede, puedePantalla } from '@/lib/permisos/acceso'
 import { ACCIONES } from '@/lib/permisos/catalogo'
 import { useEffect, useMemo, useState, useTransition } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
@@ -183,6 +183,9 @@ export default function GastosClient({
   // Cargar gastos y sincronizar Fudo piden «Cargar y editar gastos» (la ruta y las RPC también).
   const acceso = useAcceso()
   const puedeCargar = !!acceso && (acceso.esAdmin || puede(acceso, ACCIONES.cargarGastos))
+  // Links a pantallas que el rol puede no tener (QA 16-12): sin la pantalla, no se muestran.
+  const veRecurrentes = !!acceso && (acceso.esAdmin || puedePantalla(acceso, 'gastos_recurrentes'))
+  const veClasificar = !!acceso && (acceso.esAdmin || puedePantalla(acceso, 'gastos_clasificar'))
   const { actualizando, actualizar } = useActualizarFudo(fudo.activo && puedeCargar, toast)
 
   // Todo sale de las props: los filtros cambian la URL y las acciones llaman a
@@ -331,12 +334,14 @@ export default function GastosClient({
         acciones={
           <>
             <AyudaLink seccion="admin" ancla="gastos" />
-            <Link
-              href="/admin/gastos/recurrentes"
-              className="presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2"
-            >
-              <IconRepeat size={16} aria-hidden /> Que se repiten
-            </Link>
+            {veRecurrentes && (
+              <Link
+                href="/admin/gastos/recurrentes"
+                className="presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2"
+              >
+                <IconRepeat size={16} aria-hidden /> Que se repiten
+              </Link>
+            )}
             {puedeCargar && (
               <button
                 type="button"
@@ -383,9 +388,11 @@ export default function GastosClient({
           <IconAlertTriangle size={16} className="shrink-0" aria-hidden />
           {/* min-w-48: en el celular los links bajan de renglón en vez de aplastar el texto en una columna. */}
           <span className="min-w-48 flex-1">{plural(resumen.sinClasificarCount, 'gasto de Fudo', 'gastos de Fudo')} de este período sin cuenta.</span>
-          <Link href="/admin/gastos/clasificar" className="presionable inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4">
-            Clasificar por lo que dice Fudo
-          </Link>
+          {veClasificar && (
+            <Link href="/admin/gastos/clasificar" className="presionable inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4">
+              Clasificar por lo que dice Fudo
+            </Link>
+          )}
           <button type="button" onClick={() => ir({ cuenta: 'sin' })} className="presionable inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4">
             Ver cuáles
           </button>

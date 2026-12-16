@@ -15,6 +15,9 @@ import { ChipGroup } from '@/components/ui/Chip'
 import { Puntos } from '@/components/ui/Cargando'
 import { Field, controlClass } from '@/components/ui/Field'
 import { useConfirmar, useToast } from '@/components/ui/ProveedorUI'
+import { useAcceso } from '@/components/ui/AccesoModulos'
+import { puede } from '@/lib/permisos/acceso'
+import { ACCIONES } from '@/lib/permisos/catalogo'
 import { formatearFecha, formatearFechaHora, formatearMonedaExacta } from '@/lib/formato'
 import { nombreMesCorto } from '@/lib/gastos/tarjeta'
 import { hoyISO } from '@/lib/fechas'
@@ -80,7 +83,7 @@ function CuotasPago({ cuotas, caja }: { cuotas: NonNullable<PagoVista['cuotas']>
   )
 }
 
-function FilaPago({ pago, ocupado, onAnular }: { pago: PagoVista; ocupado: boolean; onAnular: (motivo: string) => void }) {
+function FilaPago({ pago, ocupado, puedeAnular, onAnular }: { pago: PagoVista; ocupado: boolean; puedeAnular: boolean; onAnular: (motivo: string) => void }) {
   const [anulando, setAnulando] = useState(false)
   const [motivo, setMotivo] = useState('')
   const anulado = pago.anulado
@@ -115,7 +118,7 @@ function FilaPago({ pago, ocupado, onAnular }: { pago: PagoVista; ocupado: boole
         </div>
         <div className="flex flex-wrap items-center gap-1">
           {pago.comprobanteUrl && <BotonArchivo valor={pago.comprobanteUrl} texto="Comprobante" />}
-          {!anulado && pago.origen === 'app' && !pago.rechazo && !anulando && (
+          {puedeAnular && !anulado && pago.origen === 'app' && !pago.rechazo && !anulando && (
             <button type="button" onClick={() => setAnulando(true)} disabled={ocupado} className={botonTexto}>
               <IconCircleX size={15} className="text-brand-red" aria-hidden /> Anular
             </button>
@@ -163,7 +166,7 @@ function proximoVencimiento(vs: VencimientoSaldo[] | undefined): string | null {
 
 /** Estado del pago, botón para registrar y el historial. */
 function SeccionPagos({
-  gasto, pagos, vencimientos, cargando, ocupado, conCambios, onPagar, onAnular,
+  gasto, pagos, vencimientos, cargando, ocupado, conCambios, onPagar, puedeAnular, onAnular,
 }: {
   gasto: GastoVista
   pagos: PagoVista[] | null
@@ -173,7 +176,10 @@ function SeccionPagos({
   ocupado: boolean
   /** Hay cambios sin guardar: pagar los mezclaría con un monto viejo. */
   conCambios: boolean
-  onPagar: () => void
+  /** Sin «Pagar gastos» no se ofrece registrar un pago. */
+  onPagar?: () => void
+  /** Anular un pago: «Pagar gastos» o «Anular gastos y pagos» (como pagos_anular en la base). */
+  puedeAnular: boolean
   onAnular: (pagoId: string, motivo: string) => void
 }) {
   // Una nota de crédito no se paga: queda a favor y se descuenta al pagarle una factura (G5).
@@ -202,10 +208,10 @@ function SeccionPagos({
               </span>
             )}
           </p>
-          {sePuedePagar && !enEspera && conCambios && <p className="text-xs text-muted">Guardá los cambios antes de registrar un pago.</p>}
-          {sePuedePagar && enEspera && <p className="text-xs text-muted">Elegí el mes arriba para poder pagarlo.</p>}
+          {onPagar && sePuedePagar && !enEspera && conCambios && <p className="text-xs text-muted">Guardá los cambios antes de registrar un pago.</p>}
+          {onPagar && sePuedePagar && enEspera && <p className="text-xs text-muted">Elegí el mes arriba para poder pagarlo.</p>}
         </div>
-        {sePuedePagar && !enEspera && (
+        {onPagar && sePuedePagar && !enEspera && (
           <button type="button" onClick={onPagar} disabled={ocupado || conCambios} className={botonPrimario}>
             <IconWallet size={16} aria-hidden /> Registrar pago
           </button>
@@ -230,7 +236,7 @@ function SeccionPagos({
         <p className="flex items-center gap-2 border-t border-border px-4 py-3 text-sm text-muted"><Puntos /> Trayendo los pagos</p>
       ) : pagos && pagos.length > 0 && (
         <ul className="divide-y divide-border border-t border-border bg-surface" aria-label="Historial de pagos">
-          {pagos.map(p => <FilaPago key={p.clave} pago={p} ocupado={ocupado} onAnular={motivo => onAnular(p.id, motivo)} />)}
+          {pagos.map(p => <FilaPago key={p.clave} pago={p} ocupado={ocupado} puedeAnular={puedeAnular} onAnular={motivo => onAnular(p.id, motivo)} />)}
         </ul>
       )}
     </section>
@@ -325,6 +331,13 @@ export default function GastoForm({
   const confirmar = useConfirmar()
   const toast = useToast()
   const [isPending, startTransition] = useTransition()
+  // Quien ve Gastos sin «Cargar y editar gastos» abre el gasto en solo lectura (QA 16-12).
+  // Pagar y anular tienen su propia acción, como en la base.
+  const acceso = useAcceso()
+  const esAdmin = acceso?.esAdmin === true
+  const soloLectura = !esAdmin && !puede(acceso, ACCIONES.cargarGastos)
+  const puedePagar = esAdmin || puede(acceso, ACCIONES.pagarGastos)
+  const puedeAnularGasto = esAdmin || puede(acceso, ACCIONES.anularGastos)
   const inicial = useMemo(
     () => formInicial(gasto, hoyISO(), { local: 'YA! FABRICA', formaPago: formasPago.includes('Transferencia') ? 'Transferencia' : formasPago[0] }),
     [gasto, formasPago],
@@ -552,7 +565,12 @@ export default function GastoForm({
           {gasto.anulado.motivo && <> Motivo: {gasto.anulado.motivo}</>}
         </p>
       )}
-      {gasto?.espera && <EsperaFudo gasto={gasto} hoy={hoy} ocupado={ocupado} onListo={onListo} />}
+      {soloLectura && (
+        <p role="status" className="rounded-xl border border-border bg-surface2 px-3 py-2 text-sm text-muted">
+          Estás viendo este gasto. Para cargar o cambiar gastos hace falta «Cargar y editar gastos».
+        </p>
+      )}
+      {gasto?.espera && !soloLectura && <EsperaFudo gasto={gasto} hoy={hoy} ocupado={ocupado} onListo={onListo} />}
       {gasto && (
         <SeccionPagos
           gasto={gasto}
@@ -561,7 +579,8 @@ export default function GastoForm({
           cargando={cargandoDetalle}
           ocupado={ocupado}
           conCambios={conCambios}
-          onPagar={() => setPagando(true)}
+          onPagar={puedePagar ? () => setPagando(true) : undefined}
+          puedeAnular={puedePagar || puedeAnularGasto}
           onAnular={anularPago}
         />
       )}
@@ -571,6 +590,9 @@ export default function GastoForm({
           <button type="button" onClick={() => void cargarDetalle()} className={botonTexto}>Reintentar</button>
         </p>
       )}
+
+      {/* Sin «Cargar y editar gastos» todo lo que sigue queda deshabilitado (los links a archivos siguen andando). */}
+      <fieldset disabled={soloLectura} className="m-0 min-w-0 space-y-5 border-0 p-0">
 
       {gasto?.recurrente && (
         <div className="space-y-1 rounded-xl border border-border px-4 py-3 text-sm">
@@ -891,8 +913,10 @@ export default function GastoForm({
         </div>
       )}
 
+      </fieldset>
+
       {/* Anular va al final del contenido y no en el pie fijo, lejos de Guardar. */}
-      {sePuedeAnular && (
+      {sePuedeAnular && puedeAnularGasto && (
         anulando ? (
           <div className="space-y-2 rounded-xl border border-border p-3">
             <Field label="Por qué se anula" obligatorio ayuda="El gasto deja de sumar, pero queda en el historial con este motivo.">
@@ -918,12 +942,12 @@ export default function GastoForm({
       <div className="sticky bottom-0 -mx-4 border-t border-border bg-surface px-4 py-3 sm:static sm:mx-0 sm:flex sm:items-center sm:bg-transparent sm:px-0 sm:pb-0">
         <div className="grid grid-cols-2 gap-2 sm:ml-auto sm:flex">
           <button type="button" onClick={onCancelar} disabled={ocupado} className={botonSecundario}>
-            {esNuevo || conCambios ? 'Cancelar' : 'Cerrar'}
+            {!soloLectura && (esNuevo || conCambios) ? 'Cancelar' : 'Cerrar'}
           </button>
-          <button type="button" onClick={() => guardar()} disabled={ocupado || (!esNuevo && !conCambios && !porConfirmar)} className={botonPrimario}>
+          {!soloLectura && <button type="button" onClick={() => guardar()} disabled={ocupado || (!esNuevo && !conCambios && !porConfirmar)} className={botonPrimario}>
             {ocupado ? <Puntos /> : esNuevo || porConfirmar ? <IconCircleCheck size={16} aria-hidden /> : <IconDeviceFloppy size={16} aria-hidden />}
             {esNuevo ? 'Guardar gasto' : porConfirmar && !conCambios ? 'Confirmar monto' : 'Guardar cambios'}
-          </button>
+          </button>}
         </div>
       </div>
 
