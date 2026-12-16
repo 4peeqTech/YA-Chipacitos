@@ -30,10 +30,31 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const [{ data: gastos, error: e1 }, { data: locales, error: e2 }] = await Promise.all([
+  // Las ventas de los locales con Posberry (16-12) ya están guardadas por día y medio.
+  // Sin permiso de Tesorería la tabla no devuelve nada y el local se ve como sin ventas.
+  async function ventasPosberry() {
+    const filas: { local: string; medio: string; importe: number }[] = []
+    for (let desdeFila = 0; ; desdeFila += 1000) {
+      let q = supabase.from('fudo_cobros_dia').select('local, medio, importe').eq('caja_fudo', 'Posberry').order('id')
+      if (desde) q = q.gte('fecha', desde)
+      if (hasta) q = q.lte('fecha', hasta)
+      const { data, error } = await q.range(desdeFila, desdeFila + 999)
+      if (error) return filas
+      filas.push(...(data ?? []).map(f => ({ local: f.local, medio: f.medio, importe: Number(f.importe) })))
+      if ((data ?? []).length < 1000) return filas
+    }
+  }
+
+  const [{ data: gastos, error: e1 }, { data: locales, error: e2 }, posberry] = await Promise.all([
     gastosDelPeriodo(),
     supabase.from('locales_config').select('sucursal, tiene_fudo, orden').eq('activo', true).order('orden'),
+    ventasPosberry(),
   ])
+  const porLocalPosberry: Record<string, Record<string, number>> = {}
+  for (const f of posberry) {
+    const m = (porLocalPosberry[f.local] ??= {})
+    m[f.medio] = Math.round(((m[f.medio] ?? 0) + f.importe) * 100) / 100
+  }
 
   if (e1) return NextResponse.json({ error: e1.message }, { status: 500 })
   if (e2) return NextResponse.json({ error: e2.message }, { status: 500 })
@@ -60,6 +81,9 @@ export async function GET(req: NextRequest) {
       .map(([categoria, total]) => ({ categoria, total }))
       .sort((a, b) => b.total - a.total),
     totalGastos: Object.values(gastosPorLocal[local] ?? {}).reduce((s, v) => s + v, 0),
+    ventasPosberry: porLocalPosberry[local]
+      ? { porMedio: porLocalPosberry[local], total: Math.round(Object.values(porLocalPosberry[local]).reduce((s, v) => s + v, 0) * 100) / 100 }
+      : null,
   }))
 
   return NextResponse.json(result)

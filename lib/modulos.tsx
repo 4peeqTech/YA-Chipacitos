@@ -64,7 +64,7 @@ export const MODULOS: Modulo[] = [
 
   { key: 'cajas',        label: 'Cuentas',         icon: <Landmark size={16} />, href: '/admin/cajas',        section: 'Parámetros' },
   { key: 'formas_pago',  label: 'Formas de pago',  icon: <CreditCard size={16} />, href: '/admin/formas-pago',  section: 'Parámetros' },
-  { key: 'medios_fudo',  label: 'Medios de Fudo',  icon: <IconPlugConnected size={16} />, href: '/admin/medios-fudo', section: 'Parámetros', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },
+  { key: 'medios_fudo',  label: 'Medios de pago',  icon: <IconPlugConnected size={16} />, href: '/admin/medios-fudo', section: 'Parámetros', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },
   { key: 'unidades',     label: 'Unidades y razones sociales', icon: <Building2 size={16} />, href: '/admin/unidades', section: 'Parámetros' },
   { key: 'clientes',     label: 'Clientes',        icon: <Handshake size={16} />, href: '/admin/clientes',     section: 'Parámetros' },
   { key: 'nomenclador',  label: 'Nomenclador',     icon: <IconBooks size={16} />, href: '/admin/nomenclador',  section: 'Parámetros' },

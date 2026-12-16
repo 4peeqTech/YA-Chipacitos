@@ -6,6 +6,7 @@ import { puede } from '@/lib/permisos/acceso'
 import { createClientTipado } from '@/lib/supabase/server'
 import { gastosOculto } from '@/lib/gastosOculto'
 import { importarCobrosFudo } from '@/lib/gastos/cobrosFudoSync'
+import { importarCobrosPosberryLocales } from '@/lib/gastos/cobrosPosberrySync'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -14,7 +15,8 @@ export const maxDuration = 60
 // Lo llama Tesorería › Cuentas: al abrirla ({ alAbrir: true }: solo los locales
 // sin importar en los últimos 10 minutos) o con «Actualizar». Solo lee Fudo; la
 // RPC fudo_cobros_aplicar es del servidor (service role), así que el permiso se
-// mira acá: ver o gestionar tesorería.
+// mira acá: ver o gestionar tesorería. Desde el 16-12 también trae las ventas de los
+// locales con Posberry (Goya, Ituzaingó), que van a la misma tabla.
 export async function POST(req: NextRequest) {
   if (gastosOculto()) return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
   const supabase = await createClientTipado()
@@ -30,8 +32,17 @@ export async function POST(req: NextRequest) {
     auth: { persistSession: false, autoRefreshToken: false },
   })
   try {
-    const r = await importarCobrosFudo(admin, { origen: alAbrir ? 'pantalla' : 'boton', vencidoMinutos: alAbrir ? 10 : undefined, limiteMs: 45_000 })
-    return NextResponse.json(r)
+    const inicio = Date.now()
+    const origen = alAbrir ? 'pantalla' : 'boton'
+    const r = await importarCobrosFudo(admin, { origen, vencidoMinutos: alAbrir ? 10 : undefined, limiteMs: 40_000 })
+    // Posberry aparte: si falla, lo de Fudo ya quedó importado.
+    let posberry: Awaited<ReturnType<typeof importarCobrosPosberryLocales>> = []
+    try {
+      posberry = await importarCobrosPosberryLocales(admin, { origen, vencidoMinutos: alAbrir ? 10 : undefined, limiteMs: Math.max(5_000, 50_000 - (Date.now() - inicio)) })
+    } catch (e) {
+      console.error('[tesoreria] ventas de Posberry de los locales:', e)
+    }
+    return NextResponse.json({ activo: r.activo || posberry.length > 0, locales: [...r.locales, ...posberry] })
   } catch (e) {
     console.error('[tesoreria] cobros de Fudo:', e)
     return NextResponse.json({ error: 'No pudimos traer los cobros de Fudo. Probá de nuevo en un rato.' }, { status: 500 })
