@@ -45,9 +45,22 @@ export interface ItemProveedor {
   cobra_por: CobraPor
 }
 
+/** Nomenclador v2: un ítem que se puede elegir para un insumo (compras_opciones_nomenclador). */
+export interface OpcionNomenclador {
+  id: string
+  codigo: string
+  nombre: string
+  tipo: string
+  unidad_base: string
+  nombres_alternativos: string[]
+  a_revisar: boolean
+}
+
 export interface CompraItem {
   id: string
   categoria_id: string | null
+  /** Nomenclador v2: ítem del catálogo general (null hasta el vínculo inicial). */
+  nomenclador_item_id: string | null
   nombre: string
   unidad: string | null
   stock_minimo: number
@@ -117,6 +130,7 @@ export default function InsumosClient({
   enPedidoBase,
   verPlata,
   insumoInicial,
+  nomenclador,
 }: {
   items: CompraItem[]
   proveedores: ProveedorOption[]
@@ -128,6 +142,8 @@ export default function InsumosClient({
   verPlata: boolean
   /** A2c: ?insumo= abre el form de ese insumo ("Editar insumo" desde la ficha). */
   insumoInicial?: string
+  /** Nomenclador v2: ítems que se pueden elegir para un insumo. */
+  nomenclador: OpcionNomenclador[]
 }) {
   const toast = useToast()
   const [filtro, setFiltro] = useState<FiltroEstado>('activo')
@@ -569,6 +585,7 @@ export default function InsumosClient({
           proveedoresItem={proveedoresAbierto}
           proveedores={proveedores}
           categorias={categorias}
+          nomenclador={nomenclador}
           resumen={abierto ? resumen(abierto.id) : RESUMEN_VACIO}
           listas={abierto ? conteosPorItem[abierto.id] ?? [] : []}
           enPedidoBase={!!abierto && enPedidoBase.includes(abierto.id)}

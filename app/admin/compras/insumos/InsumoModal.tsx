@@ -24,7 +24,7 @@ import SelectBuscador from '@/components/ui/SelectBuscador'
 import { controlClass } from '@/components/ui/Field'
 import { useConfirmar, useToast } from '@/components/ui/ProveedorUI'
 import { archivarInsumo, eliminarInsumo, guardarInsumo } from './acciones'
-import type { CategoriaOption, CompraItem, ItemProveedor, ProveedorOption, ResumenInsumo } from './InsumosClient'
+import type { CategoriaOption, CompraItem, ItemProveedor, OpcionNomenclador, ProveedorOption, ResumenInsumo } from './InsumosClient'
 
 interface Linea {
   /** Clave estable de React (las líneas nuevas no tienen proveedor todavía). */
@@ -71,6 +71,7 @@ const CAMPO_LABEL: Record<string, string> = {
   alicuota_iva: 'IVA',
   unidad_base: 'Unidad base',
   cobra_por_default: 'Se cobra por (por defecto)',
+  nomenclador: 'Ítem del nomenclador',
 }
 
 const labelClass = 'mb-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-muted'
@@ -126,6 +127,7 @@ export default function InsumoModal({
   proveedoresItem,
   proveedores,
   categorias,
+  nomenclador,
   resumen,
   listas,
   enPedidoBase,
@@ -136,6 +138,8 @@ export default function InsumoModal({
   proveedoresItem: ItemProveedor[]
   proveedores: ProveedorOption[]
   categorias: CategoriaOption[]
+  /** Nomenclador v2: ítems que se pueden elegir (materias primas e insumos activos). */
+  nomenclador: OpcionNomenclador[]
   resumen: ResumenInsumo
   listas: string[]
   enPedidoBase: boolean
@@ -151,6 +155,14 @@ export default function InsumoModal({
   const [nombre, setNombre] = useState(item?.nombre ?? '')
   const [unidad, setUnidad] = useState(item?.unidad ?? '')
   const [categoriaId, setCategoriaId] = useState<string | null>(item?.categoria_id ?? null)
+  // Nomenclador v2: '' = crear uno nuevo con este nombre (o, en un insumo sin vincular, dejarlo como está).
+  const [nomencladorId, setNomencladorId] = useState(item?.nomenclador_item_id ?? '')
+  const opcionesNomenclador = useMemo(() => nomenclador.map(n => ({
+    value: n.id,
+    label: n.nombre,
+    grupo: n.tipo === 'materia_prima' ? 'Materias primas' : 'Insumos',
+    detalle: [n.codigo, n.a_revisar ? 'a revisar' : null, ...n.nombres_alternativos.slice(0, 3)].filter(Boolean).join(' · '),
+  })), [nomenclador])
   const [cantidadPorUnidad, setCantidadPorUnidad] = useState<number | null>(item?.cantidad_por_unidad ?? 1)
   const [cantidadPorMasa, setCantidadPorMasa] = useState<number | null>(item ? item.cantidad_por_masa : 0)
   const [stockMinimo, setStockMinimo] = useState<number | null>(item ? item.stock_minimo : 0)
@@ -271,8 +283,11 @@ export default function InsumoModal({
     if (!item || alicuotaIva !== item.alicuota_iva) d.alicuotaIva = alicuotaIva
     if (!item || unidadBase !== item.unidad_base) d.unidadBase = unidadBase
     if (!item || cobraPorDefault !== item.cobra_por_default) d.cobraPorDefault = cobraPorDefault
+    // Nomenclador v2: en un alta sin elegir, la base crea el ítem; al editar, '' pide crear uno nuevo.
+    if (!item) { if (nomencladorId) d.nomencladorItemId = nomencladorId }
+    else if (nomencladorId !== (item.nomenclador_item_id ?? '')) d.nomencladorItemId = nomencladorId || null
     return d
-  }, [item, nombre, unidad, categoriaId, cantidadPorUnidad, cantidadPorMasa, stockMinimo, redondeo, stockMaximo, aDemanda, alicuotaIva, unidadBase, cobraPorDefault])
+  }, [item, nombre, unidad, categoriaId, cantidadPorUnidad, cantidadPorMasa, stockMinimo, redondeo, stockMaximo, aDemanda, alicuotaIva, unidadBase, cobraPorDefault, nomencladorId])
 
   const proveedoresCambiados = !item || firmaLineas(lineas) !== firmaLineas(inicial)
 
@@ -516,6 +531,25 @@ export default function InsumoModal({
         <div>
           <label htmlFor="insumo-nombre" className={labelClass}>Nombre *</label>
           <input id="insumo-nombre" className={controlClass} maxLength={120} value={nombre} onChange={e => setNombre(e.target.value)} />
+        </div>
+
+        <div>
+          <p className={labelClass}>
+            Ítem del nomenclador
+            <HelpTooltip text="El ítem del catálogo general de la empresa. Varios insumos pueden ser el mismo ítem (por ejemplo, dos formas de comprar huevo). Si no está, se crea uno con el nombre del insumo y queda «a revisar» en el Nomenclador." />
+          </p>
+          <SelectBuscador
+            value={nomencladorId}
+            onChange={setNomencladorId}
+            opciones={opcionesNomenclador}
+            ariaLabel="Ítem del nomenclador"
+            altoLista="max-h-72"
+            placeholderVacio={item && !item.nomenclador_item_id ? 'Sin vincular todavía' : 'Crear uno nuevo con este nombre'}
+            filtrar={(ops, q) => {
+              const t = q.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
+              return t ? ops.filter(o => `${o.label} ${o.detalle ?? ''}`.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().includes(t)) : ops
+            }}
+          />
         </div>
 
         <section className="space-y-3 rounded-xl border border-border p-3" aria-labelledby="insumo-unidades">

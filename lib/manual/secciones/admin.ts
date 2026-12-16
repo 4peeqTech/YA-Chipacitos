@@ -12,6 +12,9 @@ export const admin: SeccionManual = {
   actualizado: '2026-12-15',
   pendiente: 'Esta sección viene del manual anterior. Se revisa módulo por módulo en próximas entregas; Compras y Fábrica tienen sus propias secciones.',
   novedades: [
+    { fecha: '2026-12-16', texto: 'En **Gastos** y en el **Resumen por local**, cada gasto suma en el **mes al que corresponde** (su período), no en el de la fecha de la factura: la luz de octubre facturada el 5/11 suma en octubre.' },
+    { fecha: '2026-12-16', texto: 'Nuevo rol **Administración y Tesorería**: Gastos, Tesorería, los parámetros de plata y las facturas de Compras, sin ser Admin. Con la pantalla Gastos sola se ven los gastos; para cargarlos hace falta **Cargar y editar gastos**.' },
+    { fecha: '2026-12-15', texto: 'Nuevo **Tesorería › Proyección**: lo que hay hoy en las cuentas, lo que entra y lo que vence en las próximas 6 semanas, y si alcanza la plata. Nuevo **Gastos › Posición de IVA**: el IVA de las compras contra el de las ventas del mayorista, por razón social y mes.' },
     { fecha: '2026-12-15', texto: 'En **Tesorería › Cuentas**, **Mover plata** ahora se llama **Transferir entre cuentas** (pedido de la reunión del 09-12): la rendición de efectivo, la transferencia, el depósito y la extracción se cargan igual que antes.' },
     { fecha: '2026-12-10', texto: 'Menú ordenado: en **Gastos**, **Cerrar mes** pasa al final, y **Tesorería** sigue como sección propia. En **Parámetros**, lo de Gastos y Tesorería va primero.' },
     { fecha: '2026-12-10', texto: 'Nuevo **Gastos › Cerrar mes**: un mes cerrado no se toca (ni gastos, ni pagos, ni cobros con fecha de ese mes). Para corregir algo se pide que lo reabran, con un motivo, y lo decide quien tiene **Reabrir meses** (hoy, el dueño). Lo que trae Fudo de un mes cerrado queda **En espera** y se elige a qué mes va.' },
@@ -19,6 +22,7 @@ export const admin: SeccionManual = {
     { fecha: '2026-12-10', texto: 'Nuevo **Tesorería › Cuentas**: el saldo de cada caja, banco, Mercado Pago y tarjeta, calculado desde su saldo inicial. Desde ahí se registra **Transferir entre cuentas** (incluido el efectivo que un local le rinde a la fábrica) y **Ajustar saldo** contra lo que hay de verdad. **Parámetros › Cajas** pasa a llamarse **Cuentas**, con tipo, unidad y saldo inicial, y cada **forma de pago** tiene un tipo. La forma «Mixto» ya no existe.' },
     { fecha: '2026-12-08', texto: 'En **Nuevo gasto**: proveedor obligatorio con **Dar de alta** rápido, comprobante y número, neto e IVA en la Factura A (la unidad responsable inscripta suma sin IVA), período, vencimientos en cuotas, reparto entre unidades y aviso de **Puede estar repetido**. Un gasto ya no se borra: se **anula** con motivo.' },
     { fecha: '2026-12-08', texto: 'Nuevo en **Parámetros**: **Unidades y razones sociales** (con qué CUIT factura cada unidad y si es responsable inscripta) y **Clientes**. En **Proveedores**, cada uno puede tener cuenta por defecto, plazo de pago y plazos en cuotas, y un **Historial de cambios**. Los montos se escriben con puntos de miles solos (1.500.000,00).' },
+    { fecha: '2026-12-04', texto: 'Cada **insumo de Compras** apunta ahora a un ítem del **Nomenclador**: en la ficha del insumo, **Ítem del nomenclador**. Si al dar de alta no elegís ninguno, se crea uno con el nombre del insumo y queda **a revisar** en el Nomenclador.' },
     { fecha: '2026-12-04', texto: 'En **Parámetros › Nomenclador › Fudo** decidís qué productos de Fudo sigue el sistema, local por local: los **vinculás** a un ítem del nomenclador o marcás que **no se controlan**. El catálogo de cada local se trae solo todos los días, y lo nuevo aparece arriba.' },
     { fecha: '2026-11-26', texto: 'Si entrás a **más de un área** (por ejemplo Administración y Locales), elegí en cuál estás en **Área**: arriba del menú en la computadora, debajo del encabezado en el celular. Qué ve cada rol y cada persona se maneja en **Parámetros › Roles** y **Usuarios** (sección del manual **Usuarios y roles**).' },
     { fecha: '2026-11-17', texto: 'Cuando sale una **versión nueva** del sistema aparece un cartel arriba. Guardá lo que estés cargando y tocá **Actualizar**.' },
@@ -463,7 +467,7 @@ export const admin: SeccionManual = {
     },
     {
       ancla: 'nomenclador-fudo',
-      titulo: 'Nomenclador: productos de Fudo',
+      titulo: 'Nomenclador: Fudo y Compras',
       bloques: [
         { tipo: 'parrafo', texto: 'Cada local tiene su propio Fudo, y el mismo número de producto puede ser otra cosa en otro local (el 102 es cheddar congelado en un local y cheddar horneado en otro). Por eso en **Parámetros › Nomenclador › Fudo** cada producto se decide por local: **vinculado** a un ítem del nomenclador, **no se controla** (cafés, bebidas: algo que el sistema no sigue) o **nuevo**, que todavía nadie decidió.' },
         {
@@ -475,6 +479,7 @@ export const admin: SeccionManual = {
           ],
         },
         { tipo: 'parrafo', texto: '**El catálogo se trae solo** todos los días a las 6, y cuando tocás **Traer ahora**. Si un producto **cambió de nombre** en Fudo después de decidirlo, la decisión se mantiene pero la fila avisa el nombre anterior: si sigue siendo lo mismo, tocá **Sigue bien**; si no, **Cambiar**. Lo que se saca de la carta de Fudo deja de verse (queda en **Todos**).' },
+        { tipo: 'parrafo', texto: '**Compras.** Cada insumo de Compras apunta a un ítem del nomenclador (materia prima o insumo); varios insumos pueden ser el mismo ítem, por ejemplo dos formas de comprar huevo. Se elige en la ficha del insumo, en **Ítem del nomenclador**. Si al dar de alta un insumo no se elige ninguno, se usa el ítem con ese mismo nombre o, si no hay, se crea uno **a revisar**: revisalo en el Nomenclador (filtro **A revisar**). En la ficha de cada ítem, **Dónde se usa** muestra sus insumos de Compras, sus productos de Fudo y sus códigos de Posberry. Un ítem que usa Compras no se puede archivar ni pasar a otro tipo que no sea materia prima o insumo.' },
         { tipo: 'tip', texto: 'Lo que decidís acá **no cambia nada en Fudo**. Si arriba aparece un aviso de que un local no trae el catálogo, sus claves no andan: cargalas de nuevo en **Integraciones › Conexión Fudo**.' },
       ],
     },

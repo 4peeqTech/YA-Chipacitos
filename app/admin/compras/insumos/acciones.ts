@@ -29,6 +29,8 @@ const Datos = z.object({
   // A2b
   unidadBase: z.enum(['kg', 'unidades', 'litros'], { message: 'Elegí la unidad base: kg, unidades o litros.' }),
   cobraPorDefault: z.enum(['unidad', 'base'], { message: 'Elegí cómo se cobra por defecto.' }),
+  // Nomenclador v2: un ítem existente, o null para crear uno nuevo con el nombre del insumo.
+  nomencladorItemId: z.uuid({ message: 'Ese ítem del nomenclador no es válido. Recargá la página.' }).nullable(),
 }).partial().strict()
 
 const CobraPor = z.enum(['unidad', 'base'], { message: 'Elegí cómo cobra cada proveedor.' })
@@ -65,6 +67,7 @@ const COLUMNA: Record<keyof z.infer<typeof Datos>, string> = {
   alicuotaIva: 'alicuota_iva',
   unidadBase: 'unidad_base',
   cobraPorDefault: 'cobra_por_default',
+  nomencladorItemId: 'nomenclador_item_id',
 }
 
 // Los mensajes por defecto de zod vienen en inglés: solo se muestran los

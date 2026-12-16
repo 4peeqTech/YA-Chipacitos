@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from 'react'
 import { IconForms, IconPlugConnected, IconHierarchy2, IconArchive, IconRestore, IconCheck, IconX, IconAlertTriangle } from '@tabler/icons-react'
+import Link from 'next/link'
 import Modal from '@/components/ui/Modal'
 import Pestanas, { panelDe } from '@/components/ui/Pestanas'
 import { Field, Input, Textarea } from '@/components/ui/Field'
@@ -53,6 +54,8 @@ export default function ItemModal({
   const susExternos = item ? externos.filter(e => e.item_id === item.id) : []
   // Productos de Fudo vinculados a este ítem, uno por local (Nomenclador v2).
   const suFudo = item ? datos.fudo.filter(f => f.estado === 'vinculado' && f.item_id === item.id) : []
+  // Insumos de Compras que apuntan a este ítem (Nomenclador v2 T4).
+  const susInsumos = item ? datos.compras.filter(c => c.nomenclador_item_id === item.id) : []
   const sinMapear = externos.filter(e => e.activo && !e.item_id)
   const seHaceCon = item ? componentes.filter(c => c.item_id === item.id) : []
   const seUsaEn = item ? componentes.filter(c => c.componente_id === item.id) : []
@@ -154,7 +157,7 @@ export default function ItemModal({
             onCambiar={id => setTab(id as Tab)}
             items={[
               { id: 'datos', label: 'Datos', icon: <IconForms size={16} /> },
-              { id: 'externos', label: 'Posberry / Fudo', icon: <IconPlugConnected size={16} />, contador: (susExternos.length + suFudo.length) || undefined },
+              { id: 'externos', label: 'Dónde se usa', icon: <IconPlugConnected size={16} />, contador: (susInsumos.length + susExternos.length + suFudo.length) || undefined },
               { id: 'composicion', label: 'Composición', icon: <IconHierarchy2 size={16} />, contador: seHaceCon.length || undefined },
             ]}
           />
@@ -231,6 +234,21 @@ export default function ItemModal({
         {/* Códigos externos */}
         {item && (
           <div {...panelDe(ID_BASE, 'externos')} hidden={tab !== 'externos'} className="space-y-4">
+            <section className="space-y-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-accent-fg">Compras</h3>
+              {susInsumos.length === 0
+                ? <p className="text-sm text-muted">Ningún insumo de Compras apunta a este ítem.</p>
+                : (
+                  <ul className="divide-y divide-border rounded-xl border border-border">
+                    {susInsumos.map(c => (
+                      <li key={c.id} className="flex items-center gap-3 px-3 py-2">
+                        <Link href={`/admin/compras/insumos?insumo=${c.id}`} className="min-w-0 flex-1 truncate text-sm hover:underline" title={c.nombre}>{c.nombre}</Link>
+                        {c.estado === 'archivado' && <BadgeArchivado />}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+            </section>
             <section className="space-y-2">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-accent-fg">Fudo, por local</h3>
               {suFudo.length === 0

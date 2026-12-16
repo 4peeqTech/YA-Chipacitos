@@ -532,16 +532,19 @@ export type Database = {
           id: string
           nombre: string
           orden: number
+          tipo_nomenclador: string
         }
         Insert: {
           id?: string
           nombre: string
           orden?: number
+          tipo_nomenclador?: string
         }
         Update: {
           id?: string
           nombre?: string
           orden?: number
+          tipo_nomenclador?: string
         }
         Relationships: []
       }
@@ -1344,6 +1347,7 @@ export type Database = {
           estado: string
           id: string
           nombre: string
+          nomenclador_item_id: string | null
           precio: number | null
           redondeo: string
           stock_maximo: number | null
@@ -1362,6 +1366,7 @@ export type Database = {
           estado?: string
           id?: string
           nombre: string
+          nomenclador_item_id?: string | null
           precio?: number | null
           redondeo?: string
           stock_maximo?: number | null
@@ -1380,6 +1385,7 @@ export type Database = {
           estado?: string
           id?: string
           nombre?: string
+          nomenclador_item_id?: string | null
           precio?: number | null
           redondeo?: string
           stock_maximo?: number | null
@@ -9066,6 +9072,18 @@ export type Database = {
           p_tipo: string
         }
         Returns: string
+      }
+      compras_opciones_nomenclador: {
+        Args: never
+        Returns: {
+          a_revisar: boolean
+          codigo: string
+          id: string
+          nombre: string
+          nombres_alternativos: string[]
+          tipo: string
+          unidad_base: string
+        }[]
       }
       compras_reabrir_pedido: {
         Args: { p_pedido_id: string }
