@@ -21,6 +21,8 @@ interface LocalData {
   tieneFudo: boolean
   gastos: CatRow[]
   totalGastos: number
+  /** Locales con Posberry (Goya, Ituzaingó): lo guardado por día y medio en el período. */
+  ventasPosberry: { total: number; porMedio: Record<string, number> } | null
 }
 
 /** Las ventas de un local, que se piden a Fudo de a una. */
@@ -28,6 +30,7 @@ type Ventas =
   | { estado: 'sin_fudo' }
   | { estado: 'espera' }
   | { estado: 'listo'; r: ResumenVentasLocal }
+  | { estado: 'posberry'; total: number; porMedio: Record<string, number> }
   | { estado: 'error'; error: string }
 
 const EN_PARALELO = 3
@@ -36,13 +39,15 @@ const num = (n: number) => n.toLocaleString('es-AR')
 function Vendido({ v }: { v: Ventas | undefined }) {
   if (!v || v.estado === 'espera') return <Puntos />
   if (v.estado === 'listo') return <>{formatearMoneda(v.r.total)}</>
+  if (v.estado === 'posberry') return <>{formatearMoneda(v.total)}</>
   return <>—</>
 }
 
 function TarjetaLocal({ d, ventas: v }: { d: LocalData; ventas: Ventas | undefined }) {
   const [abierta, setAbierta] = useState(true)
   const mayorGasto = d.gastos[0]?.total ?? 0
-  const medios = v?.estado === 'listo' ? Object.entries(v.r.porMedio).sort((a, b) => b[1] - a[1]) : []
+  const medios = v?.estado === 'listo' ? Object.entries(v.r.porMedio).sort((a, b) => b[1] - a[1])
+    : v?.estado === 'posberry' ? Object.entries(v.porMedio).sort((a, b) => b[1] - a[1]) : []
   const mayorMedio = medios[0]?.[1] ?? 0
 
   return (
@@ -107,12 +112,26 @@ function TarjetaLocal({ d, ventas: v }: { d: LocalData; ventas: Ventas | undefin
           <div className="space-y-3 p-4">
             <h3 className="flex items-center gap-2 text-sm font-bold text-text">
               <ShoppingBag size={15} className="text-accent" /> Ventas
-              <span className="font-normal text-muted">(Fudo)</span>
+              <span className="font-normal text-muted">({v?.estado === 'posberry' ? 'Posberry' : 'Fudo'})</span>
             </h3>
             {!v || v.estado === 'espera' ? (
               <p className="flex items-center gap-2 text-sm text-muted"><Puntos /> Trayendo de Fudo</p>
             ) : v.estado === 'sin_fudo' ? (
-              <p className="text-sm text-muted">Este local no usa Fudo: sus ventas no están acá.</p>
+              <p className="text-sm text-muted">Este local no usa Fudo ni tiene ventas de Posberry en el período.</p>
+            ) : v.estado === 'posberry' ? (
+              <ul className="space-y-2.5" aria-label="Vendido por medio de pago">
+                {medios.map(([medio, monto]) => (
+                  <li key={medio} className="space-y-1">
+                    <div className="flex items-baseline justify-between gap-3 text-sm">
+                      <span className="min-w-0 truncate text-text">{medio}</span>
+                      <span className="whitespace-nowrap font-semibold tabular-nums text-text">{formatearMoneda(monto)}</span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-surface2" aria-hidden>
+                      <div className="h-full rounded-full bg-accent" style={{ width: `${mayorMedio > 0 ? (monto / mayorMedio) * 100 : 0}%` }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
             ) : v.estado === 'error' ? (
               <p className="text-sm text-warning">{v.error}</p>
             ) : v.r.ventas === 0 ? (
@@ -183,7 +202,8 @@ export default function ResumenClient() {
     const n = consulta.current
     const conFudo = data.filter(d => d.tieneFudo).map(d => d.local)
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setVentas(Object.fromEntries(data.map(d => [d.local, d.tieneFudo ? { estado: 'espera' } : { estado: 'sin_fudo' }])))
+    setVentas(Object.fromEntries(data.map(d => [d.local, d.tieneFudo ? { estado: 'espera' }
+      : d.ventasPosberry ? { estado: 'posberry', total: d.ventasPosberry.total, porMedio: d.ventasPosberry.porMedio } : { estado: 'sin_fudo' }])))
     const cola = [...conFudo]
     const poner = (l: string, v: Ventas) => { if (n === consulta.current) setVentas(prev => ({ ...prev, [l]: v })) }
     const trabajador = async () => {
@@ -214,7 +234,7 @@ export default function ResumenClient() {
   const filtrada = (data ?? []).filter(d => !local || d.local === local)
   const totalGastos = filtrada.reduce((s, d) => s + d.totalGastos, 0)
   const ventasFiltradas = filtrada.map(d => ventas[d.local])
-  const totalMonto = ventasFiltradas.reduce((s, v) => s + (v?.estado === 'listo' ? v.r.total : 0), 0)
+  const totalMonto = ventasFiltradas.reduce((s, v) => s + (v?.estado === 'listo' ? v.r.total : v?.estado === 'posberry' ? v.total : 0), 0)
   const totalVentas = ventasFiltradas.reduce((s, v) => s + (v?.estado === 'listo' ? v.r.ventas : 0), 0)
   const trayendoVentas = !problemaVentas && ventasFiltradas.some(v => !v || v.estado === 'espera')
 
@@ -223,7 +243,7 @@ export default function ResumenClient() {
       <PageHeader
         icono={BarChart3}
         titulo="Resumen por local"
-        descripcion="Cuánto se gastó y cuánto se vendió en cada local en el período. Las ventas salen de Fudo."
+        descripcion="Cuánto se gastó y cuánto se vendió en cada local en el período. Las ventas salen de Fudo y, en Goya e Ituzaingó, de Posberry."
       />
 
       <div className="flex flex-wrap items-center gap-3">

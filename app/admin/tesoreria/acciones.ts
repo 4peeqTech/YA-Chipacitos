@@ -307,7 +307,7 @@ export async function altaRapidaCliente(entrada: { nombre: string; cuit: string 
 
 const MedioFudo = z.object({ id: z.uuid(), cuentaId: z.uuid().nullable(), noSuma: z.boolean() })
 
-/** Parámetros › Medios de Fudo: a qué cuenta va un medio, o que no suma en ninguna. */
+/** Parámetros › Medios de pago: a qué cuenta va un medio, o que no suma en ninguna. */
 export async function guardarMedioFudo(entrada: z.input<typeof MedioFudo>): Promise<Resultado<null>> {
   const p = MedioFudo.safeParse(entrada)
   if (!p.success) return fallo(null, 'Elegí la cuenta o marcá que no suma.')

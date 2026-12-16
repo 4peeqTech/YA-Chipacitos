@@ -49,8 +49,8 @@ export default function MediosFudoClient({ medios, cuentas, ultimaImportacion, e
     <div className="space-y-6">
       <PageHeader
         icono={IconPlugConnected}
-        titulo="Medios de Fudo"
-        descripcion="A qué cuenta entra lo que cada local cobra en Fudo, por medio de pago. Un medio sin cuenta no suma en ningún saldo."
+        titulo="Medios de pago"
+        descripcion="A qué cuenta entra lo que cada local cobra en Fudo o Posberry, por medio de pago. Un medio sin cuenta no suma en ningún saldo."
         acciones={<AyudaLink seccion="admin" ancla="parametros-medios-fudo" />}
       />
 
@@ -67,7 +67,7 @@ export default function MediosFudoClient({ medios, cuentas, ultimaImportacion, e
       )}
 
       {medios.length === 0 ? (
-        <EmptyState icono={IconPlugConnected} titulo="Todavía no hay medios de Fudo"
+        <EmptyState icono={IconPlugConnected} titulo="Todavía no hay medios de pago"
           descripcion="Aparecen solos la primera vez que se traen los cobros de los locales (al abrir Tesorería › Cuentas o con el cron de la noche)." />
       ) : (
         <div className="space-y-5">

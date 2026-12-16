@@ -12,6 +12,7 @@ export const admin: SeccionManual = {
   actualizado: '2026-12-15',
   pendiente: 'Esta sección viene del manual anterior. Se revisa módulo por módulo en próximas entregas; Compras y Fábrica tienen sus propias secciones.',
   novedades: [
+    { fecha: '2026-12-16', texto: 'Las **ventas de Goya e Ituzaingó** se traen de Posberry por día y medio de pago, igual que los cobros de Fudo: suman a la cuenta de cada medio y entran en la proyección. **Medios de Fudo** pasa a llamarse **Medios de pago**.' },
     { fecha: '2026-12-16', texto: 'En **Gastos** y en el **Resumen por local**, cada gasto suma en el **mes al que corresponde** (su período), no en el de la fecha de la factura: la luz de octubre facturada el 5/11 suma en octubre.' },
     { fecha: '2026-12-16', texto: 'Nuevo rol **Administración y Tesorería**: Gastos, Tesorería, los parámetros de plata y las facturas de Compras, sin ser Admin. Con la pantalla Gastos sola se ven los gastos; para cargarlos hace falta **Cargar y editar gastos**.' },
     { fecha: '2026-12-15', texto: 'Nuevo **Tesorería › Proyección**: lo que hay hoy en las cuentas, lo que entra y lo que vence en las próximas 6 semanas, y si alcanza la plata. Nuevo **Gastos › Posición de IVA**: el IVA de las compras contra el de las ventas del mayorista, por razón social y mes.' },
@@ -302,7 +303,8 @@ export const admin: SeccionManual = {
             { situacion: 'Cargué un cobro mal', camino: 'Tocá **Anular** en el cobro y contá por qué: deja de sumar y sus cheques salen de la cartera. Si uno de sus cheques ya se depositó o se usó para pagar, no se puede anular.' },
           ],
         },
-        { tipo: 'parrafo', texto: '**Cobros de los locales con Fudo.** Se traen solos al abrir **Tesorería › Cuentas** (si pasaron más de 10 minutos), con el botón **Actualizar** y todas las noches. Se suma lo cobrado por día y por medio de pago (lo mismo que la pestaña Caja de Ventas Fudo) y entra a la cuenta que tenga ese medio en **Parámetros › Medios de Fudo**.' },
+        { tipo: 'parrafo', texto: '**Cobros de los locales con Fudo.** Se traen solos al abrir **Tesorería › Cuentas** (si pasaron más de 10 minutos), con el botón **Actualizar** y todas las noches. Se suma lo cobrado por día y por medio de pago (lo mismo que la pestaña Caja de Ventas Fudo) y entra a la cuenta que tenga ese medio en **Parámetros › Medios de pago**.' },
+        { tipo: 'parrafo', texto: '**Ventas de los locales con Posberry** (Goya e Ituzaingó). Con las claves cargadas en **Integraciones › Conexión Posberry**, se traen en los mismos momentos que los cobros de Fudo y de la misma forma: por día y por medio de pago, a la cuenta de cada medio. En el detalle de la cuenta figuran como **Cobros Posberry**. El efectivo se llama **Efectivo**; los otros medios aparecen con su código de Posberry (por ejemplo **Posberry T01**) hasta que se confirme qué son. La facturación sigue en Posberry: el sistema solo lee.' },
       ],
     },
     {
@@ -325,16 +327,16 @@ export const admin: SeccionManual = {
           tipo: 'queHagoSi',
           casos: [
             { situacion: 'El saldo de hoy no coincide con el banco', camino: 'La proyección usa el saldo de **Tesorería › Cuentas**. Corregí ahí con **Ajustar saldo** y volvé a abrir la proyección.' },
-            { situacion: 'Falta un local en las ventas de Fudo', camino: 'Sus medios de pago no tienen cuenta en **Parámetros › Medios de Fudo**, o no hay cobros de Fudo de los últimos 28 días.' },
+            { situacion: 'Falta un local en las ventas de Fudo', camino: 'Sus medios de pago no tienen cuenta en **Parámetros › Medios de pago**, o no hay cobros de Fudo de los últimos 28 días.' },
           ],
         },
       ],
     },
     {
       ancla: 'parametros-medios-fudo',
-      titulo: 'Parámetros › Medios de Fudo',
+      titulo: 'Parámetros › Medios de pago',
       bloques: [
-        { tipo: 'parrafo', texto: 'Por cada local, cada medio de pago de Fudo y la cuenta a la que entra lo que se cobra con él. Los medios aparecen solos la primera vez que se traen los cobros, con una cuenta propuesta: **Efectivo** a la caja del local, **Mercado Pago**, QR o transferencia a la cuenta de Mercado Pago del local (si tiene una sola), y las **tarjetas** y apps de delivery en **No suma a ninguna cuenta**.' },
+        { tipo: 'parrafo', texto: 'Por cada local, cada medio de pago de Fudo o de Posberry y la cuenta a la que entra lo que se cobra con él. Los medios aparecen solos la primera vez que se traen los cobros, con una cuenta propuesta: **Efectivo** a la caja del local, **Mercado Pago**, QR o transferencia a la cuenta de Mercado Pago del local (si tiene una sola), y las **tarjetas** y apps de delivery en **No suma a ninguna cuenta**.' },
         {
           tipo: 'queHagoSi',
           casos: [

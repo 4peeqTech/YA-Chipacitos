@@ -2,8 +2,8 @@ import { createClientTipado } from '@/lib/supabase/server'
 import MediosFudoClient, { type MedioFudo, type CuentaMedio } from './MediosFudoClient'
 
 export const metadata = {
-  title: 'Medios de Fudo | YA! Chipacitos',
-  description: 'A qué cuenta entra lo que cada local cobra en Fudo, por medio de pago.',
+  title: 'Medios de pago | YA! Chipacitos',
+  description: 'A qué cuenta entra lo que cada local cobra en Fudo o Posberry, por medio de pago.',
 }
 
 export default async function MediosFudoPage() {

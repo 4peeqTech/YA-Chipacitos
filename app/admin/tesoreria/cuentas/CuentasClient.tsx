@@ -547,11 +547,11 @@ function CobrosFudo({ estado }: { estado: CobrosFudoEstado }) {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-warning bg-warning-bg px-4 py-2 text-sm font-medium text-warning">
           <IconAlertTriangle size={16} className="shrink-0" aria-hidden />
           <span className="min-w-48 flex-1">
-            {estado.sinMapear.length === 1 ? '1 medio de Fudo no tiene cuenta' : `${estado.sinMapear.length} medios de Fudo no tienen cuenta`}
+            {estado.sinMapear.length === 1 ? '1 medio de pago no tiene cuenta' : `${estado.sinMapear.length} medios de pago no tienen cuenta`}
             {total > 0 ? ` (${formatearMonedaExacta(total)} en 60 días)` : ''}: lo cobrado con {estado.sinMapear.length === 1 ? 'él' : 'ellos'} no suma.
           </span>
           <Link href="/admin/medios-fudo" className="presionable inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4">
-            Elegir la cuenta en Parámetros › Medios de Fudo
+            Elegir la cuenta en Parámetros › Medios de pago
           </Link>
         </div>
       )}

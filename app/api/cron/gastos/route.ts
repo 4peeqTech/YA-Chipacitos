@@ -5,6 +5,7 @@ import type { Database } from '@/lib/database.types'
 import { mensajeEntorno, verificarEntornoServidor } from '@/lib/entorno'
 import { sincronizarFudo } from '@/lib/gastos/fudoSync'
 import { importarCobrosFudo } from '@/lib/gastos/cobrosFudoSync'
+import { importarCobrosPosberryLocales } from '@/lib/gastos/cobrosPosberrySync'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -70,6 +71,14 @@ export async function GET(request: NextRequest) {
     errorFudo = true
     console.error('[gastos] cron: fallaron los cobros de Fudo:', e)
   }
-  console.log('[gastos] cron:', JSON.stringify({ recurrentes, fudo, cobros }))
-  return NextResponse.json({ recurrentes, fudo, cobros }, { status: errorRecurrentes || errorFudo ? 500 : 200 })
+  // Ventas de los locales con Posberry (16-12), con lo que quede del tiempo.
+  let posberry: Awaited<ReturnType<typeof importarCobrosPosberryLocales>> | null = null
+  try {
+    posberry = await importarCobrosPosberryLocales(supabase, { origen: 'cron', limiteMs: Math.max(3_000, 55_000 - (Date.now() - inicio)) })
+  } catch (e) {
+    errorFudo = true
+    console.error('[gastos] cron: fallaron las ventas de Posberry de los locales:', e)
+  }
+  console.log('[gastos] cron:', JSON.stringify({ recurrentes, fudo, cobros, posberry }))
+  return NextResponse.json({ recurrentes, fudo, cobros, posberry }, { status: errorRecurrentes || errorFudo ? 500 : 200 })
 }
