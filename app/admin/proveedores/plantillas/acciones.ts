@@ -1,6 +1,7 @@
 'use server'
 
 import { cargarAcceso } from '@/lib/permisos/servidor'
+import { puedePantalla } from '@/lib/permisos/acceso'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClientTipado } from '@/lib/supabase/server'
@@ -35,7 +36,7 @@ export async function guardarWhatsappAdministracion(numero: string): Promise<Res
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return fallo(null, 'Iniciá sesión')
     const { acceso } = await cargarAcceso()
-    if (!acceso?.esAdmin) return fallo(null, 'Solo un administrador puede cambiar el número.')
+    if (!acceso || !(acceso.esAdmin || puedePantalla(acceso, 'proveedores'))) return fallo(null, 'No tenés permiso para cambiar el número.')
 
     const { error } = await supabase
       .from('compras_config')

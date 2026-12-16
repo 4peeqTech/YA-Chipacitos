@@ -1,4 +1,5 @@
 import { cargarAcceso } from '@/lib/permisos/servidor'
+import { puedePantalla } from '@/lib/permisos/acceso'
 import { createClientTipado } from '@/lib/supabase/server'
 import { cuitValido, formatearCuit } from '@/lib/cuit'
 import { NextRequest, NextResponse } from 'next/server'
@@ -11,7 +12,8 @@ async function requireAdmin() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { supabase, error: NextResponse.json({ error: 'No autorizado' }, { status: 401 }) }
   const { acceso } = await cargarAcceso()
-  if (!acceso?.esAdmin) return { supabase, error: NextResponse.json({ error: 'No autorizado' }, { status: 403 }) }
+  // 16-12: también quien tiene la pantalla Unidades y razones sociales (rol Administración y Tesorería).
+  if (!acceso || !(acceso.esAdmin || puedePantalla(acceso, 'unidades'))) return { supabase, error: NextResponse.json({ error: 'No autorizado' }, { status: 403 }) }
   return { supabase, error: null }
 }
 

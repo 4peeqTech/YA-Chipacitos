@@ -51,7 +51,9 @@ export const usuariosRoles: SeccionManual = {
           tipo: 'lista',
           titulo: 'Para tener en cuenta',
           items: [
-            'Las pantallas marcadas **solo Admin** (Proveedores, Facturas, Conexión Fudo, Avisos, Pedidos de locales, Que se repiten, Clasificar Fudo y las de Fábrica en Administración) se ven pero no se pueden tildar.',
+            'Las pantallas marcadas **solo Admin** (Conexión Fudo, Conexión Posberry, Avisos, Pedidos de locales y las de Fábrica en Administración) se ven pero no se pueden tildar.',
+            'El rol **Administración y Tesorería** es para quien lleva la plata sin ser Admin: Gastos, Agenda de pagos, Que se repiten, Clasificar Fudo, Resumen por local, Tesorería entera, los parámetros de plata (Cuentas, Formas de pago, Medios de Fudo, Unidades y razones sociales, Clientes, Proveedores) y Pedidos y Facturas de Compras. **Cerrar meses** no va en un rol: se le da a la persona en su ficha.',
+            '**Cargar y editar gastos** es la acción que deja cargar, editar y adjuntar en Gastos. Con la pantalla Gastos sola, la persona ve los gastos pero no carga.',
             '**Facturas y notas de crédito** va junto con **Ver la plata de Compras**: al tildar la primera se tilda la segunda.',
             '**Corregir cargas viejas de Fábrica** aparece cuando el rol tiene el área Fábrica.',
             '**Editar las listas de Supervisión** (lugares, ítems y parámetros del checklist) aparece cuando está tildada la pantalla **Supervisión**, y se destilda con ella.',

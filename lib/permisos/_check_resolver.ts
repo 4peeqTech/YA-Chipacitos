@@ -51,7 +51,7 @@ igual('ajustes mínimos', ajustes, [
 igual('ajustes mínimos reconstruyen lo deseado', permisos({ ...base, rolAreas: ['administracion'], rolPermisos: rolDefaults, ajustes }), [...deseados].sort())
 
 // Equivalencia con la regla vieja
-const viejoSquad = accesoSegunReglaVieja('squad', ['tareas', 'gastos', 'proveedores', 'fudo'])
+const viejoSquad = accesoSegunReglaVieja('squad', ['tareas', 'gastos', 'integraciones_fudo', 'fudo'])
 igual('regla vieja: roles con módulos ignoran soloAdmin y claves viejas', viejoSquad, { areas: ['administracion'], pantallas: [p('gastos'), p('tareas')] })
 igual('regla vieja: operativo solo cuenta Tareas', accesoSegunReglaVieja('supervisor_fabrica', ['dashboard', 'tareas']), { areas: ['fabrica'], pantallas: [p('tareas')] })
 const nuevoSquad = resolverAcceso({ ...base, rolAreas: ['administracion'], rolPermisos: [p('tareas')], ajustes: [{ permiso: p('gastos'), efecto: 'agregar' }] })

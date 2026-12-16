@@ -1,4 +1,5 @@
 import { cargarAcceso } from '@/lib/permisos/servidor'
+import { puedePantalla } from '@/lib/permisos/acceso'
 import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 
@@ -7,7 +8,7 @@ async function requireAdmin() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { supabase, error: NextResponse.json({ error: 'No autorizado' }, { status: 401 }) }
   const { acceso } = await cargarAcceso()
-  if (!acceso?.esAdmin) return { supabase, error: NextResponse.json({ error: 'No autorizado' }, { status: 403 }) }
+  if (!acceso || !(acceso.esAdmin || puedePantalla(acceso, 'cajas'))) return { supabase, error: NextResponse.json({ error: 'No autorizado' }, { status: 403 }) }
   return { supabase, error: null }
 }
 

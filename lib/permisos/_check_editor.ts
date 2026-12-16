@@ -34,7 +34,7 @@ igual('sin problema con las dos', problemaAlGuardar(new Set([ACCIONES.facturasCo
 
 // Normalizar: solo Admin y áreas ajenas afuera
 igual('normalizar saca solo Admin y áreas que no tiene',
-  normalizar([p('gastos'), p('proveedores'), ACCIONES.corregirCargasFabrica, p('tareas'), 'pantalla:no_existe'], ['administracion']),
+  normalizar([p('gastos'), p('integraciones_fudo'), ACCIONES.corregirCargasFabrica, p('tareas'), 'pantalla:no_existe'], ['administracion']),
   [p('gastos'), p('tareas')])
 
 // Editar las listas de Supervisión va con la pantalla Supervisión (T9)

@@ -38,8 +38,8 @@ export const MODULOS: Modulo[] = [
 
   { key: 'gastos',            label: 'Gastos',             icon: <Wallet size={16} />, href: '/admin/gastos',            section: 'Gastos' },
   { key: 'gastos_pendientes', label: 'Agenda de pagos', icon: <Clock size={16} />, href: '/admin/gastos/agenda', section: 'Gastos' },
-  { key: 'gastos_recurrentes', label: 'Que se repiten',    icon: <IconRepeat size={16} />, href: '/admin/gastos/recurrentes', section: 'Gastos', soloAdmin: true },
-  { key: 'gastos_clasificar', label: 'Clasificar Fudo',    icon: <IconTags size={16} />, href: '/admin/gastos/clasificar', section: 'Gastos', soloAdmin: true },
+  { key: 'gastos_recurrentes', label: 'Que se repiten',    icon: <IconRepeat size={16} />, href: '/admin/gastos/recurrentes', section: 'Gastos' },
+  { key: 'gastos_clasificar', label: 'Clasificar Fudo',    icon: <IconTags size={16} />, href: '/admin/gastos/clasificar', section: 'Gastos' },
   { key: 'tesoreria_cuentas', label: 'Cuentas',            icon: <IconBuildingBank size={16} />, href: '/admin/tesoreria/cuentas', section: 'Tesorería', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },
   { key: 'tesoreria_cheques', label: 'Cheques',            icon: <IconFileDollar size={16} />, href: '/admin/tesoreria/cheques', section: 'Tesorería', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },
   { key: 'tesoreria_clientes', label: 'Clientes',          icon: <IconUsers size={16} />, href: '/admin/tesoreria/clientes', section: 'Tesorería', permisos: ['tesoreria.ver', 'tesoreria.gestionar', 'clientes.ver_cc'] },
@@ -65,7 +65,7 @@ export const MODULOS: Modulo[] = [
   { key: 'cajas',        label: 'Cuentas',         icon: <Landmark size={16} />, href: '/admin/cajas',        section: 'Parámetros' },
   { key: 'formas_pago',  label: 'Formas de pago',  icon: <CreditCard size={16} />, href: '/admin/formas-pago',  section: 'Parámetros' },
   { key: 'medios_fudo',  label: 'Medios de Fudo',  icon: <IconPlugConnected size={16} />, href: '/admin/medios-fudo', section: 'Parámetros', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },
-  { key: 'unidades',     label: 'Unidades y razones sociales', icon: <Building2 size={16} />, href: '/admin/unidades', section: 'Parámetros', soloAdmin: true },
+  { key: 'unidades',     label: 'Unidades y razones sociales', icon: <Building2 size={16} />, href: '/admin/unidades', section: 'Parámetros' },
   { key: 'clientes',     label: 'Clientes',        icon: <Handshake size={16} />, href: '/admin/clientes',     section: 'Parámetros' },
   { key: 'nomenclador',  label: 'Nomenclador',     icon: <IconBooks size={16} />, href: '/admin/nomenclador',  section: 'Parámetros' },
   { key: 'catalogo',     label: 'Catálogo de productos', icon: <Package size={16} />, href: '/admin/catalogo',     section: 'Parámetros' },
@@ -73,7 +73,7 @@ export const MODULOS: Modulo[] = [
   { key: 'usuarios',     label: 'Usuarios',        icon: <Users size={16} />, href: '/admin/usuarios',     section: 'Parámetros' },
   { key: 'roles',        label: 'Roles',           icon: <Shield size={16} />, href: '/admin/roles',        section: 'Parámetros' },
 
-  { key: 'proveedores', label: 'Proveedores', icon: <Truck size={16} />, href: '/admin/proveedores', section: 'Proveedores', soloAdmin: true },
+  { key: 'proveedores', label: 'Proveedores', icon: <Truck size={16} />, href: '/admin/proveedores', section: 'Proveedores' },
 
   { key: 'compras-insumos',  label: 'Insumos',  icon: <ShoppingBasket size={16} />, href: '/admin/compras/insumos',  section: 'Compras' },
   { key: 'compras-stock',    label: 'Stock',    icon: <Package size={16} />, href: '/admin/compras/stock',    section: 'Compras' },
@@ -83,7 +83,8 @@ export const MODULOS: Modulo[] = [
   { key: 'compras-avisos',   label: 'Avisos',   icon: <BellRing size={16} />, href: '/admin/compras/avisos',   section: 'Compras', soloAdmin: true },
   // Pestaña dentro de Pedidos, no ítem del menú: está acá para que el guard de
   // proxy.ts la trate como propia y no herede el permiso de compras-pedidos.
-  { key: 'compras-facturas', label: 'Facturas', icon: <ReceiptText size={16} />, href: '/admin/compras/pedidos/facturas', section: 'Compras', soloAdmin: true, oculto: true },
+  // Desde el 16-12 se puede dar (rol Administración y Tesorería).
+  { key: 'compras-facturas', label: 'Facturas', icon: <ReceiptText size={16} />, href: '/admin/compras/pedidos/facturas', section: 'Compras', oculto: true },
 
   { key: 'fabrica-reportes',        label: 'Reportes',        icon: <BarChart3 size={16} />,   href: '/admin/fabrica/reportes',        section: 'Fábrica', soloAdmin: true },
   { key: 'fabrica-registros',       label: 'Registros',       icon: <ClipboardList size={16} />, href: '/admin/fabrica/registros',     section: 'Fábrica', soloAdmin: true },
