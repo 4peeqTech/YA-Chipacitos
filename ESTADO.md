@@ -4,18 +4,21 @@
 
 ## Próxima entrega
 
-- Qué: Salida a producción de Gastos v2, con los cambios que pidió Nico: carga, formas de pago, controles, notas de crédito, compra interna y liquidación semanal. También salen la proyección de fondos y la posición de IVA (pedido de la reunión del 09-12).
-- Fecha: 2026-12-16
+- Qué: Salida a producción de todo lo que está en la rama qa: Gastos v2 (carga, formas de pago, controles, notas de crédito, pagos, cheques, tarjetas y cierre de mes), Tesorería (cuentas, cobros, cuenta corriente de clientes, proyección de fondos), posición de IVA, el rol «Administración y Tesorería» para Ceci y el nomenclador conectado a Compras. La compra interna y la liquidación semanal no van: están en espera de las respuestas de Nico.
+- Fecha: sin fecha (el 16-12 Santiago decidió no salir ese día; la nueva fecha se define con Nico).
 - Para quién: Nico, de YA! Chipacitos
 
 ## Pendientes
 
 - [ ] Terminar la prueba de Gastos y Tesorería en la rama qa y pasarla a producción.
-- [ ] Respuestas de Nico (16-12) para resolver en la próxima sesión: (1) cheque propio rechazado: se vuelve a deber solo ese cheque, que es como funciona hoy; (2) idealmente, facturar desde el sistema (factura electrónica de ARCA): es un proyecto grande para planificar; (3) usuario propio para Rubén o uno general de respaldo de Tesorería: hace falta su mail y definir qué rol, porque hoy Gastos es solo para Admin; (4) facturas de proveedores que no se pagan y de las que solo se quiere el crédito fiscal: antes de construir nada, Santiago tiene que confirmar con el contador qué operación es (ver la nota de la sesión del 16-12). La pregunta de si se suma por período o por fecha la contesta Santiago.
-- [ ] Lo que se habló en la reunión del 09-12 ya está en la rama qa: «Transferir entre cuentas», Tesorería › Proyección y Gastos › Posición de IVA (15-12). Falta que Ricardo y Ceci prueben la proyección y que el contador mire la posición de IVA. Salen con Gastos v2 el 16-12 (decisión de Santiago del 15-12): su migración (20261215100000, solo lectura) va última en la lista de la salida y su reversión está en docs/gastos/down. En la base de prueba la proyección da en rojo por vencimientos viejos de gastos de Fudo sin pagar: en producción conviene revisar con Nico si esos gastos ya se pagaron. Ninguna unidad tiene todavía razón social asignada, así que el IVA sale todo junto hasta que se carguen.
+- [ ] Respuestas de Nico (16-12): el cheque propio rechazado ya funciona como pidió (se vuelve a deber solo ese cheque). Facturar desde el sistema (factura electrónica de ARCA) es un proyecto aparte, sin planificar todavía. A Rubén le crean el usuario ellos, cuando haga falta, con el rol «Administración y Tesorería». Las facturas de proveedores que no se pagan y de las que solo se quiere el crédito fiscal esperan que Santiago lo confirme con el contador. Por período o por fecha: lo decidió Santiago el 16-12 (por período) y ya está en qa.
+- [ ] Plan de compra interna, liquidación semanal y estado de resultados (artefacto «plan-compra-interna-liquidacion» de la épica, 16-12): Santiago lo revisa y se lo manda a Nico con 11 preguntas. Hallazgo: el 95 % de lo que figura vencido sin pagar ($258 M en la base de prueba) son compras de los locales a la fábrica cargadas en Fudo como «Mayorista Ya!»; la primera etapa propuesta es sacarlas de la agenda y de la proyección, y espera el OK de Nico.
+- [ ] Rol de Ceci (16-12, en qa): Cecilia Cabrera pasó de Admin a «Administración y Tesorería» (Gastos, Tesorería, parámetros de plata y facturas de Compras). Falta que Ceci lo pruebe en QA. Ricardo (Gerencia Directiva) ve Gastos pero no tiene «Ver Tesorería», así que no ve la proyección ni la posición de IVA: Santiago decide si se la da.
+- [ ] Claves de Posberry de Goya e Ituzaingó: las carga Santiago en Integraciones › Conexión Posberry. Por ahora se guardan pero no se usan; traer las ventas de esos locales es parte del plan de liquidación.
+- [ ] Lo que se habló en la reunión del 09-12 ya está en la rama qa: «Transferir entre cuentas», Tesorería › Proyección y Gastos › Posición de IVA (15-12). Falta que Ricardo y Ceci prueben la proyección y que el contador mire la posición de IVA. Salen con Gastos v2 en la próxima salida (decisión de Santiago del 15-12). Las migraciones nuevas de qa tienen su reversión en docs/gastos/down y docs/nomenclador/down. La proyección da en rojo en la base de prueba por las compras internas cargadas en Fudo (ver el plan de compra interna). Ninguna unidad tiene todavía razón social asignada, así que el IVA sale todo junto hasta que se carguen.
 - [ ] Organizar una reunión con Marcos para hablar del tema de fábrica y de las ideas sin planificar (catálogo distinto para los locales del interior y los de capital, y el registro de congelados de cada local). Sin fecha.
 - [ ] Cuenta corriente de los clientes mayoristas: está en la rama qa desde el 14-12 para que Ceci la pruebe con Nico el miércoles 16-12. Las facturas de venta y los clientes se traen solos de Posberry (Martín sigue facturando allá) y los cobros se registran en el sistema, eligiendo qué facturas cancelan. Las claves de Posberry se cargan desde Integraciones › Conexión Posberry (también se pueden conectar los locales que venden con Posberry, como Goya e Ituzaingó). Nico confirmó (15-12) que el mayorista cobra desde Fábrica: el cobro ya viene con esa unidad. Los cobros de octubre a diciembre que no están en Posberry los va a ver Nico con Ceci; si hace falta, Ceci los carga a mano cuando el sistema esté en producción, antes de cerrar esos meses. Falta: darle a Martín el permiso «Ver la cuenta corriente de los clientes» y pasar las dos migraciones a producción. Las sucursales vienen después, con la liquidación semanal.
-- [ ] Nomenclador de productos: hoy está vacío en producción y no está conectado a ningún módulo. Plan en etapas: validarlo, después Fudo por local, después conectar los módulos (primero Compras) y al final el costeo.
+- [ ] Nomenclador de productos: hoy está vacío en producción. En qa, cada insumo de Compras ya apunta a un ítem del nomenclador (T4, 16-12). Sigue la carga de los insumos con la planilla de Marcos (T5) y después el costeo.
 
 ## Bloqueos
 
@@ -23,6 +26,9 @@
 
 ## Hecho recientemente
 
+- 2026-12-16: La lista de Gastos y el Resumen por local suman cada gasto en el mes al que corresponde (período), no en el de la factura.
+- 2026-12-16: Rol «Administración y Tesorería» y Gastos funcionando para quien no es Admin (antes, quien tenía la pantalla la veía vacía). Cuenta de prueba qa-tesoreria@chipacitos.test.
+- 2026-12-16: Nomenclador conectado a Compras (T4) mergeado a qa. Limpieza: 41 ramas remotas y 29 locales ya mergeadas, borradas.
 - 2026-12-16: Arreglos de la prueba de la proyección: la tabla de semanas ya no se pisa en tablet y la pantalla trae todo en una sola consulta (carga más rápido).
 - 2026-12-15: Tesorería › Proyección («¿me alcanza la plata?»): saldo de hoy, lo que entra y lo que vence en las próximas 6 semanas, con el detalle de cada número. Gastos › Posición de IVA: IVA de las compras contra el de las ventas del mayorista, por razón social y mes. Las dos piden ver Tesorería.
 
