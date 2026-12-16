@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import LinkPendiente from './LinkPendiente'
 
 interface NavItem {
   href: string
@@ -39,6 +40,7 @@ export default function BottomNav({ items }: BottomNavProps) {
               )}
             </span>
             {item.label}
+            <LinkPendiente />
           </Link>
         )
       })}

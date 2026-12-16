@@ -11,6 +11,7 @@ import { pantallaDeGastosOculta } from '@/lib/gastosOculto'
 import { TicketWidget } from '@4peeqtech/ticket-widget'
 import { TICKET_WIDGET_CONFIG } from '@/lib/ticketWidget'
 import { BotonOcultarMenu } from './MenuLateral'
+import LinkPendiente from './LinkPendiente'
 
 interface SidebarProps {
   nombre: string
@@ -152,6 +153,7 @@ export default function Sidebar({ nombre, rolLabel = 'Admin', modulosPermitidos,
             }`}
           >
             <span className="text-base">{item.icon}</span>
+            <LinkPendiente />
             {item.label}
           </Link>
         ))}
@@ -183,6 +185,7 @@ export default function Sidebar({ nombre, rolLabel = 'Admin', modulosPermitidos,
                     }`}
                   >
                     <span className="text-base">{item.icon}</span>
+            <LinkPendiente />
                     {item.label}
                   </Link>
                 ))}
@@ -203,6 +206,7 @@ export default function Sidebar({ nombre, rolLabel = 'Admin', modulosPermitidos,
             }`}
           >
             <span className="text-base">{item.icon}</span>
+            <LinkPendiente />
             {item.label}
           </Link>
         ))}
