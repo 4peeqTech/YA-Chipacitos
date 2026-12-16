@@ -137,7 +137,6 @@ begin
   where fv.pendiente <> 0
   group by cl.id, cl.nombre
   having sum(fv.pendiente) > 0
-  -- Orden fijo: la app lo trae en tandas de 1000 (PostgREST corta ahí).
   order by 1, 2, 7, 6, 3, 4;
 end;
 $$;
@@ -194,6 +193,20 @@ begin
 end;
 $$;
 
+-- Todo en una sola respuesta (QA del 16-12): PostgREST corta las filas en 1000 y la
+-- página llamaba a la función dos veces. Un jsonb es un solo valor y no tiene ese tope.
+create or replace function public.tesoreria_proyeccion(p_hasta date)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce(jsonb_agg(to_jsonb(f)), '[]'::jsonb) from tesoreria_proyeccion_fuentes(p_hasta) f;
+$$;
+
+revoke all on function public.tesoreria_proyeccion(date) from public, anon;
+grant execute on function public.tesoreria_proyeccion(date) to authenticated;
 revoke all on function public.tesoreria_proyeccion_fuentes(date) from public, anon;
 grant execute on function public.tesoreria_proyeccion_fuentes(date) to authenticated;
 revoke all on function public.gastos_posicion_iva(text, text) from public, anon;

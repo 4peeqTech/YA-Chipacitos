@@ -70,8 +70,8 @@ export default function ProyeccionClient({
                 </p>
               ) : (
                 <ul className="divide-y divide-border text-sm">
-                  {p.cuentas.map(c => (
-                    <li key={`${c.nombre}-${c.unidad}`} className="flex items-baseline justify-between gap-3 py-2">
+                  {p.cuentas.map((c, i) => (
+                    <li key={`${c.nombre}-${c.unidad}-${i}`} className="flex items-baseline justify-between gap-3 py-2">
                       <span className="min-w-0 text-text">{c.nombre}{c.unidad && <span className="text-muted"> · {c.unidad}</span>}</span>
                       <span className={`shrink-0 font-semibold tabular-nums ${c.saldo < 0 ? 'text-brand-red' : 'text-text'}`}>{formatearMoneda(c.saldo)}</span>
                     </li>
@@ -118,8 +118,8 @@ export default function ProyeccionClient({
                   <span className="font-semibold tabular-nums text-success">{formatearMoneda(p.clientes.total)}</span>
                 </summary>
                 <ul className="divide-y divide-border text-sm">
-                  {p.clientes.lineas.map(l => (
-                    <li key={l.descripcion} className="flex items-baseline justify-between gap-3 py-2">
+                  {p.clientes.lineas.map((l, i) => (
+                    <li key={`${l.descripcion}-${i}`} className="flex items-baseline justify-between gap-3 py-2">
                       <span className="min-w-0">
                         <span className="text-text">{l.descripcion}</span>
                         <span className="block text-xs text-muted">
@@ -164,12 +164,13 @@ function TablaSemanas({ semanas }: { semanas: SemanaProyeccion[] }) {
     { etiqueta: 'Saldo proyectado', valor: s => s.fin, fuerte: true },
   ]
   return (
-    <div className="hidden overflow-hidden rounded-2xl border border-border bg-surface md:block">
-      <table className="w-full table-fixed text-sm">
+    // Con el ancho justo (tablet, o desktop con el menú abierto) scrollea de costado: los importes no se pisan.
+    <div className="hidden overflow-x-auto rounded-2xl border border-border bg-surface md:block">
+      <table className="w-full whitespace-nowrap text-sm">
         <caption className="sr-only">Proyección por semana</caption>
         <thead>
           <tr className="border-b border-border text-left text-xs text-muted">
-            <th scope="col" className="w-40 px-3 py-2 font-medium"><span className="sr-only">Concepto</span></th>
+            <th scope="col" className="sticky left-0 bg-surface px-3 py-2 font-medium"><span className="sr-only">Concepto</span></th>
             {semanas.map((s, i) => (
               <th key={s.desde} scope="col" className="px-3 py-2 text-right font-medium">
                 <span className="block font-semibold text-text">Semana {i + 1}</span>{rango(s)}
@@ -180,7 +181,7 @@ function TablaSemanas({ semanas }: { semanas: SemanaProyeccion[] }) {
         <tbody>
           {filas.map(f => (
             <tr key={f.etiqueta} className={f.fuerte ? 'border-t border-border' : ''}>
-              <th scope="row" className={`px-3 py-2 text-left ${f.fuerte ? 'font-semibold text-text' : 'font-normal text-muted'}`}>{f.etiqueta}</th>
+              <th scope="row" className={`sticky left-0 bg-surface px-3 py-2 text-left ${f.fuerte ? 'font-semibold text-text' : 'font-normal text-muted'}`}>{f.etiqueta}</th>
               {semanas.map(s => {
                 const v = f.valor(s)
                 return (

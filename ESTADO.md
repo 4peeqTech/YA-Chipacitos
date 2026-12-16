@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 2026-12-15
+Última actualización: 2026-12-16
 
 ## Próxima entrega
 
@@ -23,6 +23,7 @@
 
 ## Hecho recientemente
 
+- 2026-12-16: Arreglos de la prueba de la proyección: la tabla de semanas ya no se pisa en tablet y la pantalla trae todo en una sola consulta (carga más rápido).
 - 2026-12-15: Tesorería › Proyección («¿me alcanza la plata?»): saldo de hoy, lo que entra y lo que vence en las próximas 6 semanas, con el detalle de cada número. Gastos › Posición de IVA: IVA de las compras contra el de las ventas del mayorista, por razón social y mes. Las dos piden ver Tesorería.
 
 - 2026-12-15: «Mover plata» pasó a llamarse «Transferir entre cuentas» en Tesorería, y guía completa de Gastos y Tesorería para Nico (docs/entregas).

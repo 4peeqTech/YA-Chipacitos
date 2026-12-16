@@ -10055,6 +10055,7 @@ export type Database = {
           tarjeta: string
         }[]
       }
+      tesoreria_proyeccion: { Args: { p_hasta: string }; Returns: Json }
       tesoreria_proyeccion_fuentes: {
         Args: { p_hasta: string }
         Returns: {
