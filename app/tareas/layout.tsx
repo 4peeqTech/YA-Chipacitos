@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { cookies } from 'next/headers'
 import { exigirSesion } from '@/lib/permisos/servidor'
 import { homeDe, pantallasDe, puedePantalla } from '@/lib/permisos/acceso'
 import { rutaDeGastosOculta } from '@/lib/gastosOculto'
@@ -8,6 +9,8 @@ import Header from '@/components/ui/Header'
 import Sidebar from '@/components/ui/Sidebar'
 import BottomNav from '@/components/ui/BottomNav'
 import NotificationBell from '@/components/ui/NotificationBell'
+import { BotonMostrarMenu, ProveedorMenu } from '@/components/ui/MenuLateral'
+import { COOKIE_MENU } from '@/lib/menuLateral'
 
 export default async function TareasLayout({ children }: { children: React.ReactNode }) {
   const { supabase, acceso } = await exigirSesion()
@@ -34,20 +37,22 @@ export default async function TareasLayout({ children }: { children: React.React
       { href: '/ayuda', label: 'Ayuda', icon: <HelpCircle size={20} /> },
     ]
 
+    const menuOculto = (await cookies()).get(COOKIE_MENU)?.value === 'oculto'
+
     return (
-      <div className="min-h-screen bg-[#0a0a0a]">
+      <ProveedorMenu ocultoInicial={menuOculto} className="min-h-screen bg-[#0a0a0a]">
         <Sidebar
           nombre={acceso.nombre || 'Admin'}
           rolLabel={rolLabel}
           modulosPermitidos={acceso.esAdmin ? undefined : pantallas}
           usuarioEmail={acceso.email}
         />
-        <div className="lg:ml-60 flex flex-col min-h-screen">
+        <div className="lg:ml-60 lg:group-data-[menu=oculto]/menu:ml-0 flex flex-col min-h-screen">
           <div className="lg:hidden">
             <Header titulo="Tareas" subtitulo={acceso.nombre} rol={acceso.rol} />
           </div>
           <header className="hidden lg:flex items-center justify-between px-6 py-4 bg-[#111111] border-b border-[#2a2a2a] sticky top-0 z-30">
-            <div />
+            <BotonMostrarMenu />
             <div className="flex items-center gap-4">
               <NotificationBell />
               <div className="flex items-center gap-3">
@@ -63,7 +68,7 @@ export default async function TareasLayout({ children }: { children: React.React
             <BottomNav items={navItems} />
           </div>
         </div>
-      </div>
+      </ProveedorMenu>
     )
   }
 

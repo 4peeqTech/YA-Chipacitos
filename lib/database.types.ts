@@ -9861,6 +9861,17 @@ export type Database = {
         Args: { p_motivo: string; p_periodo: string }
         Returns: Json
       }
+      periodos_historial: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          a_pedido_de: string | null
+          en: string
+          evento: string
+          motivo: string | null
+          periodo: string
+          quien: string | null
+        }[]
+      }
       periodos_listar: {
         Args: Record<PropertyKey, never>
         Returns: {

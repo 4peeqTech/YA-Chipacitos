@@ -14,14 +14,18 @@ export const metadata = {
 type Cliente = Awaited<ReturnType<typeof createClientTipado>>
 
 // PostgREST corta en 1000 filas: la agenda (con los gastos de Fudo en cuenta corriente) puede tener más.
+// Se piden de a dos tandas a la vez: hoy son más de 1000 y una detrás de otra duplicaba la espera.
 async function traerAgenda(supabase: Cliente) {
   const TANDA = 1000
+  const tanda = (desde: number) => supabase.rpc('gastos_agenda').range(desde, desde + TANDA - 1)
   const filas = []
-  for (let desde = 0; desde < 20 * TANDA; desde += TANDA) {
-    const { data, error } = await supabase.rpc('gastos_agenda').range(desde, desde + TANDA - 1)
-    if (error) return { filas, error }
-    filas.push(...(data ?? []))
-    if (!data || data.length < TANDA) break
+  for (let desde = 0; desde < 20 * TANDA; desde += 2 * TANDA) {
+    const [a, b] = await Promise.all([tanda(desde), tanda(desde + TANDA)])
+    for (const r of [a, b]) {
+      if (r.error) return { filas, error: r.error }
+      filas.push(...(r.data ?? []))
+      if (!r.data || r.data.length < TANDA) return { filas, error: null }
+    }
   }
   return { filas, error: null }
 }

@@ -9,9 +9,11 @@ export const admin: SeccionManual = {
   roles: ['admin'],
   modulos: [],
   resumen: 'Gastos, ventas y conciliación, catálogo, usuarios, parámetros y tareas.',
-  actualizado: '2026-12-15',
+  actualizado: '2026-12-16',
   pendiente: 'Esta sección viene del manual anterior. Se revisa módulo por módulo en próximas entregas; Compras y Fábrica tienen sus propias secciones.',
   novedades: [
+    { fecha: '2026-12-16', texto: '**Cerrar mes** muestra un mes a la vez: tocá el nombre del mes para elegir cualquiera, sin pasar uno por uno. Abajo hay un **Historial** de todos los meses que dice en palabras qué pasó: cerró, reabrió, pidió que lo reabran, no lo reabrió. **Posición de IVA** usa el mismo selector de mes.' },
+    { fecha: '2026-12-16', texto: 'En la computadora, el botón al lado del logo **oculta el menú** y deja más lugar para la pantalla. Para volver a verlo, tocá el mismo botón arriba a la izquierda. El sistema lo recuerda en ese navegador.' },
     { fecha: '2026-12-16', texto: 'Las **ventas de Goya e Ituzaingó** se traen de Posberry por día y medio de pago, igual que los cobros de Fudo: suman a la cuenta de cada medio y entran en la proyección. **Medios de Fudo** pasa a llamarse **Medios de pago**.' },
     { fecha: '2026-12-16', texto: 'En **Gastos** y en el **Resumen por local**, cada gasto suma en el **mes al que corresponde** (su período), no en el de la fecha de la factura: la luz de octubre facturada el 5/11 suma en octubre.' },
     { fecha: '2026-12-16', texto: 'Nuevo rol **Administración y Tesorería**: Gastos, Tesorería, los parámetros de plata y las facturas de Compras, sin ser Admin. Con la pantalla Gastos sola se ven los gastos; para cargarlos hace falta **Cargar y editar gastos**.' },
@@ -34,7 +36,7 @@ export const admin: SeccionManual = {
       ancla: 'vision-general',
       titulo: 'Visión general',
       bloques: [
-        { tipo: 'parrafo', texto: 'Como administrador tenés acceso completo a todos los módulos: pedidos, gastos, ventas Posberry, conciliación, catálogo, usuarios y configuración. El menú lateral agrupa los módulos por sección.' },
+        { tipo: 'parrafo', texto: 'Como administrador tenés acceso completo a todos los módulos: pedidos, gastos, ventas Posberry, conciliación, catálogo, usuarios y configuración. El menú lateral agrupa los módulos por sección. En la computadora, el botón al lado del logo lo oculta; para volver a verlo, tocá el botón de arriba a la izquierda.' },
       ],
     },
     {
@@ -189,13 +191,13 @@ export const admin: SeccionManual = {
       ancla: 'gastos-cerrar-mes',
       titulo: 'Cerrar mes',
       bloques: [
-        { tipo: 'parrafo', texto: 'En **Gastos › Cerrar mes** están los últimos meses con su estado. Cuando un mes está **cerrado**, nadie carga, cambia, anula ni paga un gasto de ese mes, y no se registra ni anula ningún pago, cobro, movimiento, ajuste o cheque con fecha en ese mes. Así los números que ya se pasaron al contador no cambian solos. Cerrar es de **Cerrar meses**, que viene con Admin; reabrir es de **Reabrir meses**, que es del dueño. Las dos son **acciones reservadas**: se dan o se quitan a cada persona en **Usuarios** (no al rol) y solo quien tiene una la puede dar o sacar: **Reabrir meses** la da el dueño.' },
+        { tipo: 'parrafo', texto: 'En **Gastos › Cerrar mes** se ve un mes a la vez. Cambiá con las flechas o tocá el nombre del mes para elegir cualquiera: en la grilla, cada mes dice si está **cerrado** o tiene un **pedido** para reabrir. Abajo, el **Historial** junta todo lo que pasó con los meses (quién cerró, reabrió o pidió reabrir, cuándo y por qué), lo más nuevo arriba; **Solo** muestra el del mes elegido. Cuando un mes está **cerrado**, nadie carga, cambia, anula ni paga un gasto de ese mes, y no se registra ni anula ningún pago, cobro, movimiento, ajuste o cheque con fecha en ese mes. Así los números que ya se pasaron al contador no cambian solos. Cerrar es de **Cerrar meses**, que viene con Admin; reabrir es de **Reabrir meses**, que es del dueño. Las dos son **acciones reservadas**: se dan o se quitan a cada persona en **Usuarios** (no al rol) y solo quien tiene una la puede dar o sacar: **Reabrir meses** la da el dueño.' },
         {
           tipo: 'pasos',
           pasos: [
-            { texto: '**Cerrar**: tocá **Cerrar mes** en el mes. Si quedan cosas por revisar (gastos de Fudo en espera, gastos sin cuenta), te lo avisa; podés cerrar igual. Queda quién y cuándo lo cerró.' },
+            { texto: '**Cerrar**: elegí el mes y tocá **Cerrar mes**. Si quedan cosas por revisar (gastos de Fudo en espera, gastos sin cuenta), te lo avisa; podés cerrar igual. Queda quién y cuándo lo cerró.' },
             { texto: '**Pedir que lo reabran**: en un mes cerrado tocá **Pedir que lo reabran** y contá por qué. Le llega a quien tiene **Reabrir meses** (campanita y aviso en el celular). Mientras espera, podés **Cancelar el pedido**. La respuesta te llega a la campanita y queda arriba en **Cerrar mes**: si lo reabrieron, el aviso te recuerda volver a cerrarlo cuando termines.' },
-            { texto: '**Responder un pedido** (quien tiene **Reabrir meses**): arriba aparecen los pedidos. **Reabrir** lo reabre con el motivo del pedido; **No reabrir** pide por qué y se lo avisa a quien lo pidió. También se puede reabrir un mes sin pedido, con **Reabrir** y el motivo. Todo queda en el historial del mes; después de corregir, se vuelve a cerrar.' },
+            { texto: '**Responder un pedido** (quien tiene **Reabrir meses**): arriba aparecen los pedidos. **Reabrir** lo reabre con el motivo del pedido; **No reabrir** pide por qué y se lo avisa a quien lo pidió. También se puede reabrir un mes sin pedido, con **Reabrir** y el motivo. Todo queda en el **Historial**; después de corregir, se vuelve a cerrar.' },
             { texto: 'En un gasto vale su **período** (el mes al que se imputa), no la fecha: un gasto con fecha 30/10 imputado a noviembre se puede cargar con octubre cerrado. Un gasto de octubre sí se puede **pagar en diciembre**: el pago es de diciembre.' },
             { texto: 'Los formularios avisan antes de guardar si la fecha cae en un mes cerrado.' },
           ],
@@ -216,7 +218,7 @@ export const admin: SeccionManual = {
       ancla: 'gastos-iva',
       titulo: 'Posición de IVA',
       bloques: [
-        { tipo: 'parrafo', texto: 'En **Gastos › Posición de IVA** está, por razón social y mes, el IVA de las ventas contra el de las compras, y cuánto queda **a pagar** o **a favor**. Es una guía para la gestión, **no la liquidación del contador**. Cambiá de mes con las flechas.' },
+        { tipo: 'parrafo', texto: 'En **Gastos › Posición de IVA** está, por razón social y mes, el IVA de las ventas contra el de las compras, y cuánto queda **a pagar** o **a favor**. Es una guía para la gestión, **no la liquidación del contador**. Cambiá de mes con las flechas, o tocá el nombre del mes para ir directo a cualquiera.' },
         {
           tipo: 'pasos',
           pasos: [

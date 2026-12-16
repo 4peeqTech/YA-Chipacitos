@@ -480,10 +480,12 @@ function idsAvisar(data: unknown): string[] {
 }
 
 /** Aviso de la campanita (y push) de los pedidos para reabrir: si falla, el pedido ya quedó. */
-async function avisarPeriodo(userIds: string[], title: string, body: string) {
+async function avisarPeriodo(userIds: string[], periodo: string, title: string, body: string) {
   if (userIds.length === 0) return
   try {
-    await enviarPush({ userIds, title, body, url: '/admin/gastos/meses', tipo: 'periodo', tag: 'periodo' })
+    // El aviso abre Cerrar mes en ese mes.
+    const url = /^\d{4}-\d{2}$/.test(periodo) ? `/admin/gastos/meses?mes=${periodo}` : '/admin/gastos/meses'
+    await enviarPush({ userIds, title, body, url, tipo: 'periodo', tag: 'periodo' })
   } catch (e) {
     console.error('No se pudo avisar del pedido para reabrir', e)
   }
@@ -505,7 +507,7 @@ export async function reabrirMes(periodo: string, motivo: string): Promise<Resul
     const { data, error } = await supabase.rpc('periodos_reabrir', { p_periodo: periodo, p_motivo: motivo.trim() })
     refresh()
     if (error) return fallo(error, 'No se pudo reabrir el mes.')
-    await avisarPeriodo(idsAvisar(data), `Se reabrió ${nombrePeriodo(periodo)}`, `${await miNombre(supabase)}: ${motivo.trim()}`)
+    await avisarPeriodo(idsAvisar(data), periodo, `Se reabrió ${nombrePeriodo(periodo)}`, `${await miNombre(supabase)}: ${motivo.trim()}`)
     return ok(null)
   } catch (e) {
     return fallo(e, 'No se pudo reabrir el mes.')
@@ -521,7 +523,7 @@ export async function pedirReabrirMes(periodo: string, motivo: string): Promise<
     const { data, error } = await supabase.rpc('periodos_pedir_reabrir', { p_periodo: periodo, p_motivo: motivo.trim() })
     refresh()
     if (error) return fallo(error, 'No se pudo pedir que reabran el mes.')
-    await avisarPeriodo(idsAvisar(data), `Piden reabrir ${nombrePeriodo(periodo)}`, `${await miNombre(supabase)}: ${motivo.trim()}`)
+    await avisarPeriodo(idsAvisar(data), periodo, `Piden reabrir ${nombrePeriodo(periodo)}`, `${await miNombre(supabase)}: ${motivo.trim()}`)
     return ok(null)
   } catch (e) {
     return fallo(e, 'No se pudo pedir que reabran el mes.')
@@ -552,7 +554,7 @@ export async function responderPedidoReabrir(id: string, reabrir: boolean, motiv
     if (error) return fallo(error, reabrir ? 'No se pudo reabrir el mes.' : 'No se pudo responder el pedido.')
     const periodo = String((data as { periodo?: unknown } | null)?.periodo ?? '')
     const quien = await miNombre(supabase)
-    await avisarPeriodo(idsAvisar(data),
+    await avisarPeriodo(idsAvisar(data), periodo,
       reabrir ? `${quien} reabrió ${nombrePeriodo(periodo)}` : `${quien} no reabre ${nombrePeriodo(periodo)}`,
       reabrir ? 'Ya se puede corregir. Cuando termines, volvé a cerrarlo.' : motivo.trim())
     return ok(null)

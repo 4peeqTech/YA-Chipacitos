@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { cookies } from 'next/headers'
 import { exigirArea } from '@/lib/permisos/servidor'
 import { opcionesDeArea, pantallasDe, puedePantalla } from '@/lib/permisos/acceso'
 import { LayoutDashboard, Wallet, BarChart3, RefreshCw, ListTodo, HelpCircle } from 'lucide-react'
@@ -9,6 +10,8 @@ import Sidebar from '@/components/ui/Sidebar'
 import BarraContexto from '@/components/layout/BarraContexto'
 import NotificationBell from '@/components/ui/NotificationBell'
 import AvisoRedireccion from '@/components/ui/AvisoRedireccion'
+import { BotonMostrarMenu, ProveedorMenu } from '@/components/ui/MenuLateral'
+import { COOKIE_MENU } from '@/lib/menuLateral'
 import { ProveedorAcceso } from '@/components/ui/AccesoModulos'
 import { IconClipboardCheck } from '@tabler/icons-react'
 import { getModuloPorPath } from '@/lib/modulos'
@@ -45,8 +48,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: '/ayuda',              label: 'Ayuda',           icon: <HelpCircle size={20} /> },
   ]
 
+  const menuOculto = (await cookies()).get(COOKIE_MENU)?.value === 'oculto'
+
   return (
-    <div className="min-h-screen bg-[#0a0a0a]">
+    <ProveedorMenu ocultoInicial={menuOculto} className="min-h-screen bg-[#0a0a0a]">
       {/* Cuenta el rebote de proxy.ts cuando el link pedía un módulo sin permiso */}
       <Suspense fallback={null}><AvisoRedireccion /></Suspense>
 
@@ -60,7 +65,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       />
 
       {/* Contenido principal — empuja a la derecha en desktop */}
-      <div className="lg:ml-60 flex flex-col min-h-screen">
+      <div className="lg:ml-60 lg:group-data-[menu=oculto]/menu:ml-0 flex flex-col min-h-screen">
         {/* Header solo mobile */}
         <div className="lg:hidden">
           <Header titulo="YA! Chipacitos" subtitulo={acceso.nombre} rol={acceso.rol} />
@@ -69,7 +74,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
         {/* Header desktop */}
         <header className="hidden lg:flex items-center justify-between px-6 py-4 bg-[#111111] border-b border-[#2a2a2a] sticky top-0 z-30">
-          <BadgeEntorno />
+          <div className="flex items-center gap-4">
+            <BotonMostrarMenu />
+            <BadgeEntorno />
+          </div>
           <div className="flex items-center gap-4">
             <NotificationBell />
             <div className="flex items-center gap-3">
@@ -91,6 +99,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <BottomNav items={navItems} />
         </div>
       </div>
-    </div>
+    </ProveedorMenu>
   )
 }

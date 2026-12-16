@@ -71,11 +71,13 @@ function hace(iso: string, ahora: number): string {
 }
 
 /** Cuándo se trajeron los gastos de Fudo, qué sucursal no respondió, y el botón para actualizar. */
-function LineaFudo({ fudo, actualizando, onActualizar }: { fudo: EstadoFudo; actualizando: boolean; onActualizar: () => void }) {
-  const [ahora] = useState(() => Date.now())
+function LineaFudo({ fudo, actualizando, alDiaEn, onActualizar }: { fudo: EstadoFudo; actualizando: boolean; alDiaEn: string | null; onActualizar: () => void }) {
+  const [montado] = useState(() => Date.now())
+  // Si se trajo Fudo sin cambios, la página no se vuelve a armar: la hora sale de acá.
+  const ahora = alDiaEn ? Math.max(montado, Date.parse(alDiaEn)) : montado
   if (!fudo.activo || fudo.locales.length === 0) return null
   const oks = fudo.locales.map(l => l.ultimoOk).filter((v): v is string => !!v).sort()
-  const masViejo = oks[0]
+  const masViejo = alDiaEn ?? oks[0]
   const conError = fudo.locales.filter(l => l.ultimoError)
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
@@ -186,7 +188,7 @@ export default function GastosClient({
   // Links a pantallas que el rol puede no tener (QA 16-12): sin la pantalla, no se muestran.
   const veRecurrentes = !!acceso && (acceso.esAdmin || puedePantalla(acceso, 'gastos_recurrentes'))
   const veClasificar = !!acceso && (acceso.esAdmin || puedePantalla(acceso, 'gastos_clasificar'))
-  const { actualizando, actualizar } = useActualizarFudo(fudo.activo && puedeCargar, toast)
+  const { actualizando, actualizar, alDiaEn } = useActualizarFudo(fudo.activo && puedeCargar, toast)
 
   // Todo sale de las props: los filtros cambian la URL y las acciones llaman a
   // refresh(); en los dos casos el servidor vuelve a armar la página.
@@ -464,7 +466,7 @@ export default function GastosClient({
           <ClearFiltersButton visible={conFiltros} onClick={limpiar} />
           {navegando && <span className="inline-flex items-center gap-2 text-sm text-muted" aria-live="polite"><Puntos /> Buscando</span>}
         </div>
-        <LineaFudo fudo={fudo} actualizando={actualizando} onActualizar={() => actualizar(false)} />
+        <LineaFudo fudo={fudo} actualizando={actualizando} alDiaEn={alDiaEn} onActualizar={() => actualizar(false)} />
       </div>
 
       {error ? (
