@@ -6,11 +6,11 @@ import { IconAlertTriangle, IconLock, IconLockOpen, IconMessageQuestion } from '
 import PageHeader from '@/components/ui/PageHeader'
 import AyudaLink from '@/components/ui/AyudaLink'
 import EstadoBadge from '@/components/ui/EstadoBadge'
-import HistorialCambios from '@/components/ui/HistorialCambios'
 import Modal from '@/components/ui/Modal'
+import SelectorMes, { type EstadoMes } from '@/components/ui/SelectorMes'
 import { Field, controlClass } from '@/components/ui/Field'
 import { useConfirmar, useToast } from '@/components/ui/ProveedorUI'
-import { formatearFecha } from '@/lib/formato'
+import { formatearFecha, formatearFechaHora } from '@/lib/formato'
 import { mesQueSigue, nombrePeriodo, periodoDe } from '@/lib/gastos/periodos'
 import { cancelarPedidoReabrir, cerrarMes, pedirReabrirMes, reabrirMes, responderPedidoReabrir } from '../acciones'
 import { olvidarMesesCerrados } from '../AvisoMesCerrado'
@@ -39,8 +39,22 @@ export interface MesFila {
   pedido_respondido_en: string | null
 }
 
-const ETIQUETAS_HISTORIAL: Record<string, string> = {
-  estado: 'Estado', cerrado_por: 'Lo cerró', cerrado_en: 'Cerrado el', reabierto_por: 'Lo reabrió', reabierto_en: 'Reabierto el', motivo: 'Motivo',
+/** Una fila del historial general (periodos_historial). */
+export interface EventoMes {
+  en: string
+  periodo: string
+  evento: string
+  quien: string | null
+  motivo: string | null
+  a_pedido_de: string | null
+}
+
+const EVENTOS: Record<string, { texto: string; punto: string }> = {
+  cerro: { texto: 'Cerró el mes', punto: 'bg-text' },
+  reabrio: { texto: 'Reabrió el mes', punto: 'bg-success' },
+  pidio: { texto: 'Pidió que lo reabran', punto: 'bg-warning' },
+  no_reabrio: { texto: 'No lo reabrió', punto: 'bg-brand-red' },
+  cancelo: { texto: 'Canceló el pedido', punto: 'bg-faint' },
 }
 
 const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
@@ -58,20 +72,34 @@ function pendientes(m: MesFila): string[] {
   return p
 }
 
+/** Un mes que no vino en la lista (más viejo que los últimos 12 y nunca cerrado): abierto, sin conteos. */
+function mesSinDatos(periodo: string): MesFila {
+  return {
+    periodo, estado: 'abierto', cerrado_por_nombre: null, cerrado_en: null, reabierto_por_nombre: null, reabierto_en: null,
+    motivo: null, en_espera: 0, cambios_fudo: 0, sin_cuenta: 0, gastos: -1, pedido_id: null, pedido_estado: null,
+    pedido_motivo: null, pedido_por_nombre: null, pedido_en: null, pedido_mio: null, pedido_respuesta: null,
+    pedido_respondido_por_nombre: null, pedido_respondido_en: null,
+  }
+}
+
 /** Qué modal de motivo está abierto. */
 type Motivo =
   | { tipo: 'reabrir'; mes: MesFila }
   | { tipo: 'pedir'; mes: MesFila }
   | { tipo: 'no_reabrir'; mes: MesFila }
 
-export default function MesesClient({ meses, errorCarga, puedeCerrar, puedeReabrir, hoy }: {
+export default function MesesClient({ meses, historial, errorCarga, errorHistorial, puedeCerrar, puedeReabrir, hoy, mesPedido }: {
   meses: MesFila[]
+  historial: EventoMes[]
   errorCarga: string | null
+  errorHistorial: string | null
   /** Admin con «Cerrar meses»: cierra y pide que reabran. */
   puedeCerrar: boolean
   /** «Reabrir meses» (el dueño): reabre y responde los pedidos. */
   puedeReabrir: boolean
   hoy: string
+  /** El ?mes= de la dirección (un aviso o un link que lleva a un mes). */
+  mesPedido: string | null
 }) {
   const toast = useToast()
   const confirmar = useConfirmar()
@@ -81,10 +109,28 @@ export default function MesesClient({ meses, errorCarga, puedeCerrar, puedeReabr
   const actual = periodoDe(hoy)
   const siguiente = puedeCerrar ? mesQueSigue(meses, actual) : null
   const pedidos = meses.filter(m => m.pedido_estado === 'pendiente')
-  // A quien reabre, los pedidos primero.
-  const lista = puedeReabrir
-    ? [...pedidos, ...meses.filter(m => m.pedido_estado !== 'pendiente')]
-    : meses
+  const minimo = meses.reduce((min, m) => (m.periodo < min ? m.periodo : min), actual)
+  const [elegido, setElegido] = useState(() => {
+    if (mesPedido && mesPedido >= minimo && mesPedido <= actual) return mesPedido
+    // A quien reabre, el primer pedido; a quien cierra, el mes que le toca cerrar.
+    if (puedeReabrir && pedidos.length > 0) return pedidos[0].periodo
+    return siguiente ?? actual
+  })
+  const [soloElegido, setSoloElegido] = useState(false)
+  const mes = meses.find(m => m.periodo === elegido) ?? mesSinDatos(elegido)
+
+  function elegir(m: string) {
+    setElegido(m)
+    // La dirección acompaña el mes elegido (para compartirla o volver), sin pedirle nada al servidor.
+    window.history.replaceState(null, '', `?mes=${m}`)
+  }
+
+  const estados: Record<string, EstadoMes> = {}
+  for (const m of meses) {
+    if (m.pedido_estado === 'pendiente') estados[m.periodo] = { texto: 'pedido', aviso: true }
+    else if (m.estado === 'cerrado') estados[m.periodo] = { texto: 'cerrado', icono: <IconLock size={10} aria-hidden /> }
+    else if (m.periodo !== actual) estados[m.periodo] = { texto: 'abierto' }
+  }
 
   function correr(m: MesFila, accion: () => Promise<{ ok: boolean; error?: string }>, exito: string) {
     setOcupado(m.periodo)
@@ -149,6 +195,12 @@ export default function MesesClient({ meses, errorCarga, puedeCerrar, puedeReabr
     })
   }
 
+  const cerrado = mes.estado === 'cerrado'
+  const p = pendientes(mes)
+  const pendiente = mes.pedido_estado === 'pendiente' && !!mes.pedido_id
+  const rechazado = mes.pedido_estado === 'rechazado' && cerrado
+  const eventos = soloElegido ? historial.filter(e => e.periodo === elegido) : historial
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -171,70 +223,171 @@ export default function MesesClient({ meses, errorCarga, puedeCerrar, puedeReabr
           Podés ver qué meses están cerrados. Para cerrar hace falta «Cerrar meses»; para reabrir, «Reabrir meses».
         </p>
       )}
-      {puedeCerrar && !puedeReabrir && <AvisosPedidos meses={meses} actual={actual} />}
+      {puedeCerrar && !puedeReabrir && <AvisosPedidos meses={meses} actual={actual} onVer={elegir} />}
       {puedeReabrir && pedidos.length > 0 && (
-        <p role="status" className="flex items-center gap-2 rounded-xl border border-warning bg-warning-bg px-4 py-3 text-sm font-semibold text-warning">
-          <IconMessageQuestion size={18} className="shrink-0" aria-hidden />
-          {pedidos.length === 1 ? '1 pedido para reabrir un mes' : `${pedidos.length} pedidos para reabrir un mes`}
-        </p>
+        <div role="status" className="max-w-3xl space-y-2">
+          {pedidos.map(m => (
+            <p key={m.periodo} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-warning bg-warning-bg px-4 py-2 text-sm font-semibold text-warning">
+              <IconMessageQuestion size={18} className="shrink-0" aria-hidden />
+              <span className="min-w-48 flex-1">{m.pedido_por_nombre ?? 'Alguien'} pidió reabrir {nombrePeriodo(m.periodo)}.</span>
+              {m.periodo !== elegido && <BotonVer onClick={() => elegir(m.periodo)} />}
+            </p>
+          ))}
+        </div>
       )}
 
-      <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
-        {lista.map(m => {
-          const cerrado = m.estado === 'cerrado'
-          const p = pendientes(m)
-          const pendiente = m.pedido_estado === 'pendiente' && !!m.pedido_id
-          const rechazado = m.pedido_estado === 'rechazado' && cerrado
-          return (
-            <li key={m.periodo} id={`mes-${m.periodo}`} className="flex scroll-mt-24 flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0 space-y-1">
-                <p className="flex flex-wrap items-center gap-2 font-semibold text-text">
-                  {mayuscula(nombrePeriodo(m.periodo))}
-                  <EstadoBadge dominio="periodos" estado={cerrado ? 'cerrado' : 'abierto'} />
-                  {pendiente && <span className="rounded-full bg-warning-bg px-2 py-0.5 text-2xs font-bold uppercase text-warning">Pedido para reabrir</span>}
-                  {m.periodo === actual && <span className="text-xs font-medium text-muted">mes actual</span>}
-                </p>
-                <p className="text-sm text-muted">
-                  {cerrado
-                    ? <>Lo cerró {m.cerrado_por_nombre ?? 'alguien'} el {cuando(m.cerrado_en)}</>
-                    : <>{plural(m.gastos, 'gasto', 'gastos')}</>}
-                  {m.reabierto_en && (
-                    <> · {cerrado ? 'antes lo reabrió' : 'lo reabrió'} {m.reabierto_por_nombre ?? 'alguien'} el {cuando(m.reabierto_en)}{m.motivo ? <>: «{m.motivo}»</> : null}</>
-                  )}
-                </p>
-                {pendiente && (
-                  <p className="text-sm text-text">
-                    {m.pedido_mio ? 'Pediste' : `${m.pedido_por_nombre ?? 'Alguien'} pidió`} reabrirlo el {cuando(m.pedido_en)}: «{m.pedido_motivo}».
-                    {m.pedido_mio && !puedeReabrir && <span className="text-muted"> Te avisamos cuando lo respondan.</span>}
-                  </p>
-                )}
-                {rechazado && (
-                  <p className="text-sm text-text">
-                    {m.pedido_respondido_por_nombre ?? 'Alguien'} no lo reabrió el {cuando(m.pedido_respondido_en)}: «{m.pedido_respuesta}».
-                  </p>
-                )}
-                {p.length > 0 && (
-                  <p className="flex items-start gap-1.5 text-sm font-medium text-warning">
-                    <IconAlertTriangle size={15} className="mt-0.5 shrink-0" aria-hidden />
-                    <span>{cerrado ? 'Pendiente' : 'Antes de cerrar'}: {p.join(' · ')}</span>
-                  </p>
-                )}
-                {(m.cerrado_en || m.reabierto_en) && (
-                  <HistorialCambios tabla="periodos" registroId={m.periodo} etiquetas={ETIQUETAS_HISTORIAL}
-                    valores={{ estado: v => (v === 'cerrado' ? 'Cerrado' : 'Abierto') }} />
-                )}
-              </div>
-              <Acciones m={m} cerrado={cerrado} pendiente={pendiente} siguiente={siguiente} ocupado={ocupado}
-                puedeCerrar={puedeCerrar} puedeReabrir={puedeReabrir}
-                onCerrar={() => pedirCierre(m)} onMotivo={tipo => setMotivo({ tipo, mes: m })}
-                onAceptar={() => aceptarPedido(m)} onCancelar={() => cancelarPedido(m)} />
-            </li>
-          )
-        })}
-      </ul>
+      <div className="max-w-3xl space-y-4">
+        <SelectorMes mes={elegido} min={minimo} max={actual} actual={actual} onElegir={elegir} estados={estados}
+          etiqueta={<EstadoBadge dominio="periodos" estado={cerrado ? 'cerrado' : 'abierto'} />}
+          leyenda={pedidos.length > 0 ? <span className="inline-flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-warning" aria-hidden /> con pedido para reabrir</span> : 'Tocá un mes para ir directo.'} />
+
+        <section aria-label={mayuscula(nombrePeriodo(mes.periodo))} className="space-y-4 rounded-2xl border border-border bg-surface p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-syne text-lg font-bold text-text">{mayuscula(nombrePeriodo(mes.periodo))}</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              {pendiente && <span className="rounded-full bg-warning-bg px-2 py-0.5 text-2xs font-bold uppercase text-warning">Pedido para reabrir</span>}
+              {mes.periodo === actual && <span className="text-xs font-medium text-muted">mes actual</span>}
+              <EstadoBadge dominio="periodos" estado={cerrado ? 'cerrado' : 'abierto'} />
+            </div>
+          </div>
+
+          {!cerrado && mes.gastos >= 0 && (
+            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <Dato titulo="Gastos del mes" valor={mes.gastos} />
+              <Dato titulo="Sin cuenta" valor={mes.sin_cuenta} aviso />
+              <Dato titulo="De Fudo en espera" valor={mes.en_espera} aviso />
+              <Dato titulo="Cambios de Fudo" valor={mes.cambios_fudo} aviso />
+            </dl>
+          )}
+
+          <div className="space-y-2 text-sm">
+            {cerrado && <p className="text-text">Lo cerró {mes.cerrado_por_nombre ?? 'alguien'} el {cuando(mes.cerrado_en)}.</p>}
+            {mes.reabierto_en && (
+              <p className="text-muted">
+                {cerrado ? 'Antes lo reabrió' : 'Lo reabrió'} {mes.reabierto_por_nombre ?? 'alguien'} el {cuando(mes.reabierto_en)}{mes.motivo ? <>: «{mes.motivo}»</> : null}.
+              </p>
+            )}
+            {pendiente && (
+              <p className="rounded-xl bg-surface2 px-3 py-2.5 text-text">
+                {mes.pedido_mio ? 'Pediste' : `${mes.pedido_por_nombre ?? 'Alguien'} pidió`} reabrirlo el {cuando(mes.pedido_en)}: «{mes.pedido_motivo}».
+                {mes.pedido_mio && !puedeReabrir && <span className="text-muted"> Te avisamos cuando lo respondan.</span>}
+              </p>
+            )}
+            {rechazado && (
+              <p className="rounded-xl bg-surface2 px-3 py-2.5 text-text">
+                {mes.pedido_respondido_por_nombre ?? 'Alguien'} no lo reabrió el {cuando(mes.pedido_respondido_en)}: «{mes.pedido_respuesta}».
+              </p>
+            )}
+            {p.length > 0 && (
+              <p className="flex items-start gap-2 rounded-xl border border-warning bg-warning-bg px-3 py-2.5 font-medium text-warning">
+                <IconAlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden />
+                <span>{cerrado ? 'Pendiente' : 'Antes de cerrar conviene revisar'}: {p.join(' · ')}.{!cerrado && ' Podés cerrar igual.'}</span>
+              </p>
+            )}
+            {!cerrado && puedeCerrar && (
+              <p className="text-muted">Con el mes cerrado nadie carga, cambia, anula ni paga nada con fecha de {nombrePeriodo(mes.periodo)}. Para corregir algo después, hay que pedir que lo reabran.</p>
+            )}
+          </div>
+
+          <Acciones m={mes} cerrado={cerrado} pendiente={pendiente} siguiente={siguiente} ocupado={ocupado}
+            puedeCerrar={puedeCerrar} puedeReabrir={puedeReabrir}
+            onCerrar={() => pedirCierre(mes)} onMotivo={tipo => setMotivo({ tipo, mes })}
+            onAceptar={() => aceptarPedido(mes)} onCancelar={() => cancelarPedido(mes)} />
+        </section>
+      </div>
+
+      <section aria-labelledby="historial-meses" className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 id="historial-meses" className="font-syne text-lg font-bold text-text">Historial</h2>
+            <p className="text-sm text-muted">Cada vez que se cerró o se reabrió un mes, y los pedidos para reabrir.</p>
+          </div>
+          <div role="group" aria-label="Qué meses" className="flex flex-wrap gap-1.5">
+            {[false, true].map(solo => (
+              <button key={String(solo)} type="button" onClick={() => setSoloElegido(solo)} aria-pressed={soloElegido === solo}
+                className={`presionable min-h-11 rounded-full border px-4 text-sm font-medium ${soloElegido === solo ? 'border-text bg-text text-bg' : 'border-border text-muted hover:text-text'}`}>
+                {solo ? `Solo ${nombrePeriodo(elegido)}` : 'Todos los meses'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {errorHistorial && <p role="alert" className="text-sm text-brand-red">{errorHistorial}</p>}
+        {!errorHistorial && eventos.length === 0 && (
+          <p className="py-4 text-sm text-muted">{soloElegido ? `Nada todavía en ${nombrePeriodo(elegido)}.` : 'Todavía no se cerró ningún mes.'}</p>
+        )}
+        {eventos.length > 0 && (
+          <>
+            {/* Celular: lista. */}
+            <ul className="divide-y divide-border sm:hidden">
+              {eventos.map((e, i) => (
+                <li key={i} className="space-y-0.5 py-2.5 text-sm">
+                  <p className="font-semibold text-text"><QuePaso e={e} />{!soloElegido && <span className="font-normal text-muted"> · {mayuscula(nombrePeriodo(e.periodo))}</span>}</p>
+                  <p className="text-xs text-muted">{e.quien ?? 'Alguien'} · <span suppressHydrationWarning>{formatearFechaHora(e.en)}</span></p>
+                  {e.motivo && <p className="text-text">{e.motivo}{e.a_pedido_de && <span className="text-muted"> · lo pidió {e.a_pedido_de}</span>}</p>}
+                </li>
+              ))}
+            </ul>
+            {/* Escritorio: tabla. */}
+            <div className="hidden overflow-x-auto sm:block">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border text-left text-xs text-muted">
+                    <th className="px-2.5 py-2 font-semibold">Cuándo</th>
+                    {!soloElegido && <th className="px-2.5 py-2 font-semibold">Mes</th>}
+                    <th className="px-2.5 py-2 font-semibold">Qué pasó</th>
+                    <th className="px-2.5 py-2 font-semibold">Quién</th>
+                    <th className="px-2.5 py-2 font-semibold">Motivo</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {eventos.map((e, i) => (
+                    <tr key={i} className="align-top">
+                      <td className="whitespace-nowrap px-2.5 py-2.5 text-muted" suppressHydrationWarning>{formatearFechaHora(e.en)}</td>
+                      {!soloElegido && (
+                        <td className="whitespace-nowrap px-2.5 py-2.5">
+                          <button type="button" onClick={() => elegir(e.periodo)} className="presionable text-text underline decoration-border decoration-2 underline-offset-4 hover:decoration-accent">
+                            {mayuscula(nombrePeriodo(e.periodo))}
+                          </button>
+                        </td>
+                      )}
+                      <td className="whitespace-nowrap px-2.5 py-2.5 font-semibold text-text"><QuePaso e={e} /></td>
+                      <td className="px-2.5 py-2.5 text-text">{e.quien ?? 'Alguien'}</td>
+                      <td className="px-2.5 py-2.5 text-text">
+                        {e.motivo ?? <span className="text-faint">—</span>}
+                        {e.a_pedido_de && <span className="text-muted"> · lo pidió {e.a_pedido_de}</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </section>
 
       <ModalMotivo motivo={motivo} onClose={() => setMotivo(null)} />
     </div>
+  )
+}
+
+function QuePaso({ e }: { e: EventoMes }) {
+  const ev = EVENTOS[e.evento] ?? { texto: e.evento, punto: 'bg-faint' }
+  return <span className="inline-flex items-center gap-2"><span className={`size-2 shrink-0 rounded-full ${ev.punto}`} aria-hidden />{ev.texto}</span>
+}
+
+function Dato({ titulo, valor, aviso = false }: { titulo: string; valor: number; aviso?: boolean }) {
+  return (
+    <div className="rounded-xl bg-surface2 px-3 py-2.5">
+      <dt className="text-xs text-muted">{titulo}</dt>
+      <dd className={`text-base font-semibold ${aviso && valor > 0 ? 'text-warning' : 'text-text'}`}>{valor}</dd>
+    </div>
+  )
+}
+
+function BotonVer({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="presionable ml-auto inline-flex min-h-11 shrink-0 items-center font-semibold underline decoration-2 underline-offset-4">Ver</button>
   )
 }
 
@@ -243,16 +396,14 @@ export default function MesesClient({ meses, errorCarga, puedeCerrar, puedeReabr
  * quedar varias filas abajo). Reabiertos para volver a cerrar, los que no se
  * reabrieron con el motivo, y los que esperan respuesta.
  */
-function AvisosPedidos({ meses, actual }: { meses: MesFila[]; actual: string }) {
+function AvisosPedidos({ meses, actual, onVer }: { meses: MesFila[]; actual: string; onVer: (periodo: string) => void }) {
   const reabiertos = meses.filter(m => m.estado !== 'cerrado' && m.reabierto_en && m.periodo < actual)
   const rechazados = meses.filter(m => m.estado === 'cerrado' && m.pedido_estado === 'rechazado' && m.pedido_mio)
   const esperando = meses.filter(m => m.pedido_estado === 'pendiente' && m.pedido_mio)
   if (reabiertos.length + rechazados.length + esperando.length === 0) return null
-  const ver = (m: MesFila) => (
-    <a href={`#mes-${m.periodo}`} className="presionable ml-auto inline-flex min-h-11 shrink-0 items-center font-semibold underline decoration-2 underline-offset-4">Ver</a>
-  )
+  const ver = (m: MesFila) => <BotonVer onClick={() => onVer(m.periodo)} />
   return (
-    <div className="space-y-2" role="status">
+    <div className="max-w-3xl space-y-2" role="status">
       {reabiertos.map(m => (
         <p key={`r${m.periodo}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-warning bg-warning-bg px-4 py-2 text-sm font-medium text-warning">
           <IconLockOpen size={16} className="shrink-0" aria-hidden />

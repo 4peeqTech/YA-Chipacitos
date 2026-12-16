@@ -15,11 +15,15 @@ interface ResultadoLocal {
 /**
  * Trae los gastos de Fudo (solo lectura de Fudo). Al montar, en segundo plano y
  * solo las sucursales sin sincronizar en 10 minutos; con "Actualizar", todas.
- * Si cambió algo, la página se vuelve a armar con lo nuevo.
+ * Si cambió algo, la página se vuelve a armar con lo nuevo. Si no cambió nada,
+ * no: volver a armarla tarda lo mismo que abrirla y, mientras tanto, Next deja
+ * esperando cualquier click a otra pantalla. La hora de «actualizado» se
+ * corrige acá (`alDiaEn`).
  */
 export function useActualizarFudo(activo: boolean, toast: ReturnType<typeof useToast>) {
   const router = useRouter()
   const [actualizando, setActualizando] = useState(false)
+  const [alDiaEn, setAlDiaEn] = useState<string | null>(null)
   const corriendo = useRef(false)
   // El toast cambia en cada render del proveedor: va por ref para no re-disparar el efecto.
   const toastRef = useRef(toast)
@@ -48,8 +52,8 @@ export function useActualizarFudo(activo: boolean, toast: ReturnType<typeof useT
         if (corridos.some(l => l.ok)) toastRef.current.success(cambios ? `Fudo: ${cambios} cambio${cambios === 1 ? '' : 's'} traído${cambios === 1 ? '' : 's'}` : 'Fudo: todo al día')
         if (fallas.length) toastRef.current.error(`No respondió Fudo de ${fallas.map(f => f.local).join(', ')}.`)
       }
-      // Aunque no haya cambios, la hora de "actualizado" cambió.
-      if (corridos.length) router.refresh()
+      if (cambios > 0) router.refresh()
+      else if (corridos.length && fallas.length === 0) setAlDiaEn(new Date().toISOString())
     } catch {
       if (!alAbrir) toastRef.current.error('No pudimos actualizar los gastos de Fudo. Probá de nuevo en un rato.')
     } finally {
@@ -58,7 +62,11 @@ export function useActualizarFudo(activo: boolean, toast: ReturnType<typeof useT
     }
   }, [activo, router])
 
-  useEffect(() => { void actualizar(true) }, [actualizar])
+  // Después de pintar: la pantalla aparece primero y Fudo se trae en segundo plano.
+  useEffect(() => {
+    const t = setTimeout(() => { void actualizar(true) }, 0)
+    return () => clearTimeout(t)
+  }, [actualizar])
 
-  return { actualizando, actualizar }
+  return { actualizando, actualizar, alDiaEn }
 }

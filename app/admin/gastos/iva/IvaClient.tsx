@@ -1,22 +1,18 @@
 'use client'
 
+import { useTransition } from 'react'
 import Link from 'next/link'
-import { IconAlertTriangle, IconChevronLeft, IconChevronRight, IconReceiptTax } from '@tabler/icons-react'
+import { useRouter } from 'next/navigation'
+import { IconAlertTriangle, IconReceiptTax } from '@tabler/icons-react'
 import PageHeader from '@/components/ui/PageHeader'
 import AyudaLink from '@/components/ui/AyudaLink'
+import SelectorMes from '@/components/ui/SelectorMes'
 import { formatearMoneda } from '@/lib/formato'
 import { nombrePeriodo } from '@/lib/gastos/periodos'
 import type { ComprobanteIva, PosicionRazon } from '@/lib/gastos/iva'
 
-const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 const dm = (f: string) => `${f.slice(8, 10)}/${f.slice(5, 7)}`
-
-function mesMas(mes: string, n: number): string {
-  const [a, m] = mes.split('-').map(Number)
-  const d = new Date(Date.UTC(a, m - 1 + n, 1))
-  return d.toISOString().slice(0, 7)
-}
 
 const TIPOS: Record<string, string> = {
   A: 'Fact. A', NC: 'NC', FCA: 'Fact. A', FCB: 'Fact. B', FCC: 'Fact. C', FCM: 'Fact. M',
@@ -31,8 +27,8 @@ export default function IvaClient({
   razones: PosicionRazon[]
   errorCarga: string | null
 }) {
-  const anterior = mesMas(mes, -1)
-  const siguiente = mes < mesHoy ? mesMas(mes, 1) : null
+  const router = useRouter()
+  const [cargando, startTransition] = useTransition()
 
   return (
     <div className="space-y-6">
@@ -43,19 +39,9 @@ export default function IvaClient({
         acciones={<AyudaLink seccion="admin" ancla="gastos-iva" />}
       />
 
-      <nav aria-label="Mes" className="flex items-center justify-between gap-2 rounded-2xl border border-border bg-surface p-1.5">
-        <Link href={`?mes=${anterior}`} aria-label={`Mes anterior: ${nombrePeriodo(anterior)}`}
-          className="presionable flex size-11 items-center justify-center rounded-xl text-muted hover:bg-surface2 hover:text-text">
-          <IconChevronLeft size={20} aria-hidden />
-        </Link>
-        <p className="font-syne text-lg font-bold text-text">{mayuscula(nombrePeriodo(mes))}</p>
-        {siguiente ? (
-          <Link href={`?mes=${siguiente}`} aria-label={`Mes siguiente: ${nombrePeriodo(siguiente)}`}
-            className="presionable flex size-11 items-center justify-center rounded-xl text-muted hover:bg-surface2 hover:text-text">
-            <IconChevronRight size={20} aria-hidden />
-          </Link>
-        ) : <span className="size-11" aria-hidden />}
-      </nav>
+      <SelectorMes mes={mes} max={mesHoy} ocupado={cargando}
+        onElegir={m => startTransition(() => router.push(`?mes=${m}`, { scroll: false }))}
+        leyenda="Tocá un mes para ir directo." />
 
       <p className="max-w-3xl text-sm text-muted">
         Es una guía para la gestión, no la liquidación del contador. Las ventas de los locales que salen por Fudo no traen el IVA
@@ -70,7 +56,9 @@ export default function IvaClient({
         </p>
       )}
 
-      {razones.map(r => <Razon key={r.id ?? 'sin'} r={r} />)}
+      <div className={`space-y-6 transition-opacity ${cargando ? 'opacity-60' : ''}`} aria-busy={cargando}>
+        {razones.map(r => <Razon key={r.id ?? 'sin'} r={r} />)}
+      </div>
     </div>
   )
 }

@@ -10,6 +10,7 @@ import { MODULOS } from '@/lib/modulos'
 import { pantallaDeGastosOculta } from '@/lib/gastosOculto'
 import { TicketWidget } from '@4peeqtech/ticket-widget'
 import { TICKET_WIDGET_CONFIG } from '@/lib/ticketWidget'
+import { BotonOcultarMenu } from './MenuLateral'
 
 interface SidebarProps {
   nombre: string
@@ -125,14 +126,15 @@ export default function Sidebar({ nombre, rolLabel = 'Admin', modulosPermitidos,
   }
 
   return (
-    <aside className="hidden lg:flex flex-col w-60 bg-surface border-r border-border h-[calc(100dvh-var(--alto-banner,0px))] fixed left-0 top-[var(--alto-banner,0px)] z-40">
+    <aside className="hidden lg:flex lg:group-data-[menu=oculto]/menu:hidden flex-col w-60 bg-surface border-r border-border h-[calc(100dvh-var(--alto-banner,0px))] fixed left-0 top-[var(--alto-banner,0px)] z-40">
       {/* Logo */}
-      <div className="px-5 py-4 border-b border-border flex items-center gap-3">
+      <div className="pl-5 pr-3 py-4 border-b border-border flex items-center gap-2.5">
         <Image src="/chipacitos-logo.png" alt="YA! Chipacitos" width={48} height={48} className="rounded-lg shrink-0" />
-        <div>
+        <div className="flex-1 min-w-0">
           <p className="font-['Syne'] font-bold text-accent text-sm leading-tight">YA! Chipacitos</p>
           <p className="text-muted text-3xs mt-0.5">Sistema de gestión</p>
         </div>
+        <BotonOcultarMenu />
       </div>
       {contexto && <div className="px-4 py-3 border-b border-border">{contexto}</div>}
 
