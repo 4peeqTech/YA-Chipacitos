@@ -51,7 +51,9 @@ export default function CampoCuenta({
       value: c.codigo,
       label: c.nombre,
       detalle: [c.codigo, c.incluye ?? c.categoriaGasto].filter(Boolean).join(' · '),
-      grupo: c.usoGastos === 'otro_pago' ? `No es gasto · ${c.rubroGasto ?? ''}` : (c.rubroGasto ?? 'Otras'),
+      grupo: c.usoGastos === 'otro_pago' ? `No es gasto · ${c.rubroGasto ?? ''}`
+        : c.usoGastos === 'compra_interna' ? 'Compras internas (a la fábrica)'
+        : (c.rubroGasto ?? 'Otras'),
     }))
     if (actual?.codigo && !cuentas.some(c => c.codigo === actual.codigo)) {
       lista.unshift({ value: actual.codigo, label: actual.nombre, detalle: `${actual.codigo} · ya no se usa en Gastos`, grupo: 'La que tenía' })
@@ -86,6 +88,9 @@ export default function CampoCuenta({
         <dl className="space-y-1 rounded-xl bg-surface2 px-3 py-2 text-xs text-muted" aria-label="Qué significa esta clasificación">
           {elegida.usoGastos === 'otro_pago' && (
             <div className="font-semibold text-text">No es gasto: se carga, pero no suma en lo gastado.</div>
+          )}
+          {elegida.usoGastos === 'compra_interna' && (
+            <div className="font-semibold text-text">Compra interna: se paga con la liquidación semanal, no aparece en la agenda de pagos.</div>
           )}
           <Significado titulo="Rubro" nombre={elegida.rubroGasto} texto={elegida.ayudaRubro} />
           <Significado titulo="Categoría" nombre={elegida.categoriaGasto} texto={elegida.ayudaCategoria} />
