@@ -1,0 +1,402 @@
+'use client'
+
+import { useState, useTransition } from 'react'
+import Link from 'next/link'
+import { IconCash, IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
+import PageHeader from '@/components/ui/PageHeader'
+import AyudaLink from '@/components/ui/AyudaLink'
+import Modal from '@/components/ui/Modal'
+import DatePicker from '@/components/ui/DatePicker'
+import CampoImporte from '@/components/ui/CampoImporte'
+import { Field, controlClass } from '@/components/ui/Field'
+import { useAcceso } from '@/components/ui/AccesoModulos'
+import { useToast } from '@/components/ui/ProveedorUI'
+import { puede } from '@/lib/permisos/acceso'
+import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
+import { TIPOS_CUENTA, type TipoCuenta } from '@/lib/gastos/formas'
+import { previsualizar, sumarDias, textoSemana } from '@/lib/tesoreria/liquidacion'
+import AvisoMesCerrado from '../../gastos/AvisoMesCerrado'
+import { anularLiquidacion, registrarLiquidacion } from '../acciones'
+import { cuentaOperable, type CuentaResumen } from '../cuentas/tipos'
+
+/** Un renglón de liquidacion_semana. */
+export interface FilaSemana {
+  local: string
+  debia: number
+  semana: number
+  a_favor: number
+  a_pagar: number
+  liquidado: number
+  cuenta_efectivo: string | null
+  cuenta_transferencia: string | null
+}
+
+/** Un renglón de liquidaciones_listar. */
+export interface FilaLiquidacion {
+  id: string
+  local: string
+  desde: string
+  hasta: string
+  fecha: string
+  efectivo: number
+  transferencia: number
+  aplicado: number
+  apertura: boolean
+  nota: string | null
+  registrado_por_nombre: string | null
+  anulado_en: string | null
+  anulado_motivo: string | null
+  ultima: boolean
+}
+
+const $ = formatearMonedaExacta
+const botonPrim = 'presionable inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-bold text-black hover:opacity-90 disabled:opacity-40'
+const botonSec = 'presionable inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2 disabled:opacity-40'
+
+export default function LiquidacionClient({ desde, estaSemana, hoy, filas, historial, cuentas, errorCarga }: {
+  desde: string
+  estaSemana: string
+  hoy: string
+  filas: FilaSemana[]
+  historial: FilaLiquidacion[]
+  cuentas: CuentaResumen[]
+  errorCarga: string | null
+}) {
+  const acceso = useAcceso()
+  const gestiona = !!acceso && (acceso.esAdmin || (puede(acceso, 'tesoreria.gestionar') && puede(acceso, 'gastos.pagar')))
+  const [liquidando, setLiquidando] = useState<FilaSemana | null>(null)
+  const [anulando, setAnulando] = useState<FilaLiquidacion | null>(null)
+  const anterior = sumarDias(desde, -7)
+  const siguiente = desde < estaSemana ? sumarDias(desde, 7) : null
+  const aPagar = filas.reduce((s, f) => s + f.a_pagar, 0)
+  const liquidado = filas.reduce((s, f) => s + f.liquidado, 0)
+  const flecha = 'presionable flex size-11 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-surface2 hover:text-text'
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        icono={IconCash}
+        titulo="Liquidación semanal"
+        descripcion="Lo que cada local le compró a la fábrica en la semana y lo que rindió: sus compras quedan pagas y las cajas, al día."
+        acciones={<AyudaLink seccion="admin" ancla="tesoreria-liquidacion" />}
+      />
+
+      <nav aria-label="Semana" className="flex max-w-3xl items-center gap-1.5 rounded-2xl border border-border bg-surface p-1.5">
+        <Link href={`?desde=${anterior}`} aria-label={`Semana anterior: ${textoSemana(anterior)}`} className={flecha}>
+          <IconChevronLeft size={20} aria-hidden />
+        </Link>
+        <p className="flex-1 text-center font-syne text-base font-bold text-text sm:text-lg">
+          Semana {textoSemana(desde)}
+          {desde === estaSemana && <span className="block font-sans text-xs font-medium text-muted sm:ml-2 sm:inline">esta semana</span>}
+        </p>
+        {siguiente ? (
+          <Link href={`?desde=${siguiente}`} aria-label={`Semana siguiente: ${textoSemana(siguiente)}`} className={flecha}>
+            <IconChevronRight size={20} aria-hidden />
+          </Link>
+        ) : <span className="size-11" aria-hidden />}
+      </nav>
+
+      <p className="max-w-3xl text-sm text-muted">
+        Toma lo que cada local cargó en Fudo como compra a la fábrica o a la churrería (Gastos › Compras internas).
+        Al liquidar, el efectivo rendido y la transferencia pasan de las cuentas del local a las que elijas, y sus compras quedan pagas,
+        de la más vieja a la más nueva. Si rinde de más, queda a favor del local para la semana siguiente.
+      </p>
+
+      {errorCarga && <p role="alert" className="text-sm text-brand-red">{errorCarga}</p>}
+
+      {!errorCarga && filas.length === 0 && (
+        <p className="rounded-2xl border border-border px-4 py-6 text-center text-sm text-muted">
+          Ningún local tiene compras a la fábrica para liquidar {textoSemana(desde)}.
+        </p>
+      )}
+
+      {filas.length > 0 && (
+        <section aria-label="Locales" className="space-y-3">
+          <p className="text-sm text-muted">
+            Entre todos: <b className="tabular-nums text-text">{$(aPagar)}</b> por pagar
+            {liquidado > 0 && <> · <b className="tabular-nums text-text">{$(liquidado)}</b> ya liquidado esta semana</>}
+          </p>
+
+          {/* Celular: tarjetas. */}
+          <ul className="space-y-3 sm:hidden">
+            {filas.map(f => (
+              <li key={f.local} className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-syne text-base font-bold text-text">{f.local}</h2>
+                  <span className={`text-sm font-semibold tabular-nums ${f.a_pagar > 0 ? 'text-warning' : 'text-success'}`}>
+                    {f.a_pagar > 0 ? $(f.a_pagar) : 'Al día'}
+                  </span>
+                </div>
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+                  <dt className="text-muted">Debía de antes</dt><dd className="text-right tabular-nums text-text">{$(f.debia)}</dd>
+                  <dt className="text-muted">Compró en la semana</dt><dd className="text-right tabular-nums text-text">{$(f.semana)}</dd>
+                  {f.a_favor > 0 && <><dt className="text-muted">A favor</dt><dd className="text-right tabular-nums text-success">{$(f.a_favor)}</dd></>}
+                  {f.liquidado > 0 && <><dt className="text-muted">Liquidado</dt><dd className="text-right tabular-nums text-text">{$(f.liquidado)}</dd></>}
+                </dl>
+                {gestiona && (
+                  <button type="button" onClick={() => setLiquidando(f)} className={`${botonPrim} w-full`}>Liquidar</button>
+                )}
+              </li>
+            ))}
+          </ul>
+
+          {/* Escritorio: tabla. */}
+          <div className="hidden overflow-x-auto rounded-2xl border border-border bg-surface sm:block">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs text-muted">
+                  <th className="px-4 py-2.5 font-semibold">Local</th>
+                  <th className="px-4 py-2.5 text-right font-semibold">Debía de antes</th>
+                  <th className="px-4 py-2.5 text-right font-semibold">Compró en la semana</th>
+                  <th className="px-4 py-2.5 text-right font-semibold">A favor</th>
+                  <th className="px-4 py-2.5 text-right font-semibold">Por pagar</th>
+                  <th className="px-4 py-2.5 text-right font-semibold">Liquidado</th>
+                  {gestiona && <th className="px-4 py-2.5"><span className="sr-only">Acción</span></th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {filas.map(f => (
+                  <tr key={f.local}>
+                    <td className="px-4 py-3 font-semibold text-text">{f.local}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-text">{$(f.debia)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-text">{$(f.semana)}</td>
+                    <td className={`px-4 py-3 text-right tabular-nums ${f.a_favor > 0 ? 'text-success' : 'text-faint'}`}>{f.a_favor > 0 ? $(f.a_favor) : '—'}</td>
+                    <td className={`px-4 py-3 text-right font-semibold tabular-nums ${f.a_pagar > 0 ? 'text-warning' : 'text-success'}`}>{f.a_pagar > 0 ? $(f.a_pagar) : 'Al día'}</td>
+                    <td className={`px-4 py-3 text-right tabular-nums ${f.liquidado > 0 ? 'text-text' : 'text-faint'}`}>{f.liquidado > 0 ? $(f.liquidado) : '—'}</td>
+                    {gestiona && (
+                      <td className="px-4 py-2 text-right">
+                        <button type="button" onClick={() => setLiquidando(f)} className={f.a_pagar > 0 ? botonPrim : botonSec}>Liquidar</button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      <Historial historial={historial} gestiona={gestiona} onAnular={setAnulando} />
+
+      <Modal open={!!liquidando} onClose={() => setLiquidando(null)} title={liquidando ? `Liquidar ${liquidando.local}` : 'Liquidar'} size="lg">
+        {liquidando && <ModalLiquidar fila={liquidando} desde={desde} hoy={hoy} cuentas={cuentas} onClose={() => setLiquidando(null)} />}
+      </Modal>
+      <Modal open={!!anulando} onClose={() => setAnulando(null)} title="Anular la liquidación">
+        {anulando && <ModalAnular liq={anulando} onClose={() => setAnulando(null)} />}
+      </Modal>
+    </div>
+  )
+}
+
+function Historial({ historial, gestiona, onAnular }: { historial: FilaLiquidacion[]; gestiona: boolean; onAnular: (l: FilaLiquidacion) => void }) {
+  const semanales = historial.filter(l => !l.apertura)
+  if (semanales.length === 0) return null
+  return (
+    <section aria-labelledby="liq-historial" className="space-y-3">
+      <h2 id="liq-historial" className="font-syne text-lg font-bold text-text">Liquidaciones de esta semana</h2>
+      <ul className="divide-y divide-border rounded-2xl border border-border bg-surface">
+        {semanales.map(l => (
+          <li key={l.id} className={`flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${l.anulado_en ? 'opacity-60' : ''}`}>
+            <div className="min-w-0 space-y-0.5 text-sm">
+              <p className="font-semibold text-text">
+                {l.local} · <span className="tabular-nums">{formatearMonedaExacta(l.efectivo + l.transferencia)}</span>
+                {l.anulado_en && <span className="ml-2 rounded-full bg-surface2 px-2 py-0.5 text-2xs font-bold uppercase text-muted">Anulada</span>}
+              </p>
+              <p className="text-muted">
+                {[l.efectivo > 0 ? `efectivo ${formatearMonedaExacta(l.efectivo)}` : null, l.transferencia > 0 ? `transferencia ${formatearMonedaExacta(l.transferencia)}` : null].filter(Boolean).join(' · ')}
+                {' · '}el {formatearFecha(l.fecha)}{l.registrado_por_nombre ? `, ${l.registrado_por_nombre}` : ''}
+              </p>
+              {l.nota && <p className="text-text">{l.nota}</p>}
+              {l.anulado_en && l.anulado_motivo && <p className="text-muted">Se anuló: «{l.anulado_motivo}»</p>}
+            </div>
+            {gestiona && l.ultima && (
+              <button type="button" onClick={() => onAnular(l)} className={`${botonSec} shrink-0`}>Anular</button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-muted">Se anula de la más nueva a la más vieja de cada local: la siguiente pudo haber usado lo que quedó a favor.</p>
+    </section>
+  )
+}
+
+function Opciones({ cuentas, vacia }: { cuentas: CuentaResumen[]; vacia: string }) {
+  return (
+    <>
+      <option value="">{vacia}</option>
+      {cuentas.map(c => (
+        <option key={c.id} value={c.id}>
+          {c.nombre} · {TIPOS_CUENTA[c.tipo as TipoCuenta] ?? c.tipo}{c.unidad ? ` · ${c.unidad}` : ''}
+        </option>
+      ))}
+    </>
+  )
+}
+
+function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSemana; desde: string; hoy: string; cuentas: CuentaResumen[]; onClose: () => void }) {
+  const toast = useToast()
+  const [pendiente, startTransition] = useTransition()
+  const operables = cuentas.filter(cuentaOperable)
+  const delLocal = operables.filter(c => c.unidad === fila.local)
+  const otras = operables.filter(c => c.unidad !== fila.local)
+  const cajasLocal = delLocal.filter(c => c.tipo === 'efectivo')
+  const bancosLocal = delLocal.filter(c => c.tipo !== 'efectivo')
+  const cajasDestino = otras.filter(c => c.tipo === 'efectivo')
+  const bancosDestino = otras.filter(c => c.tipo !== 'efectivo')
+  // Por defecto: el efectivo a la caja de Administración (se lo rinden a Ceci) y la transferencia al banco de la fábrica.
+  const porUnidad = (lista: CuentaResumen[], unidad: string) => lista.find(c => (c.unidad ?? '').toUpperCase().includes(unidad))?.id ?? ''
+
+  const [efectivo, setEfectivo] = useState<number | null>(null)
+  const [efOrigen, setEfOrigen] = useState(cajasLocal.find(c => c.id === fila.cuenta_efectivo)?.id ?? cajasLocal[0]?.id ?? '')
+  const [efDestino, setEfDestino] = useState(porUnidad(cajasDestino, 'ADMINISTRACION') || cajasDestino[0]?.id || '')
+  const [transf, setTransf] = useState<number | null>(null)
+  const [trOrigen, setTrOrigen] = useState(bancosLocal.find(c => c.id === fila.cuenta_transferencia)?.id ?? bancosLocal[0]?.id ?? '')
+  const [trDestino, setTrDestino] = useState(porUnidad(bancosDestino, 'FABRICA') || bancosDestino[0]?.id || '')
+  const [fecha, setFecha] = useState(hoy)
+  const [nota, setNota] = useState('')
+  const [intento, setIntento] = useState(false)
+
+  const ef = efectivo ?? 0
+  const tr = transf ?? 0
+  const vista = previsualizar({ aPagar: fila.a_pagar, efectivo: ef, transferencia: tr })
+  const error = vista.total <= 0 ? 'Cargá el efectivo rendido, la transferencia o los dos.'
+    : ef > 0 && (!efOrigen || !efDestino) ? 'Elegí de qué caja sale el efectivo y a cuál entra.'
+    : tr > 0 && (!trOrigen || !trDestino) ? 'Elegí de qué cuenta sale la transferencia y a cuál entra.'
+    : null
+
+  function guardar() {
+    setIntento(true)
+    if (error) return
+    startTransition(async () => {
+      const r = await registrarLiquidacion({
+        local: fila.local, desde, fecha,
+        efectivo: ef, efectivoOrigen: ef > 0 ? efOrigen : null, efectivoDestino: ef > 0 ? efDestino : null,
+        transferencia: tr, transferenciaOrigen: tr > 0 ? trOrigen : null, transferenciaDestino: tr > 0 ? trDestino : null,
+        nota: nota.trim() || null,
+      })
+      if (!r.ok) { toast.error(r.error); return }
+      toast.success(r.data.aFavor > 0.004 ? `${fila.local} liquidado · ${$(r.data.aFavor)} a favor`
+        : r.data.queda > 0.004 ? `${fila.local}: quedan ${$(r.data.queda)} por pagar` : `${fila.local} liquidado`)
+      onClose()
+    })
+  }
+
+  return (
+    <div className="space-y-4">
+      <p className="rounded-xl border border-border bg-surface2 px-4 py-3 text-sm text-muted">
+        Semana {textoSemana(desde)}: por pagar <b className="tabular-nums text-text">{$(fila.a_pagar)}</b>
+        {fila.a_favor > 0 && <> (ya descontado lo que tenía a favor, {$(fila.a_favor)})</>}.
+      </p>
+
+      {delLocal.length === 0 && (
+        <p className="rounded-xl border border-warning bg-warning-bg px-4 py-3 text-sm font-medium text-warning">
+          {fila.local} no tiene cuentas con saldo inicial. Cargá su caja y su Mercado Pago en{' '}
+          <Link href="/admin/cajas" className="font-semibold underline decoration-2 underline-offset-4">Parámetros › Cuentas</Link>.
+        </p>
+      )}
+
+      <fieldset className="space-y-3 rounded-xl border border-border p-3">
+        <legend className="px-1 text-sm font-semibold text-text">Efectivo rendido</legend>
+        <Field label="Importe">
+          <CampoImporte value={efectivo} onChange={setEfectivo} ariaLabel="Efectivo rendido" placeholder="0,00" />
+        </Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Sale de">
+            <select className={`${controlClass} min-h-11`} value={efOrigen} onChange={e => setEfOrigen(e.target.value)} aria-label="Caja de la que sale el efectivo">
+              <Opciones cuentas={cajasLocal} vacia={`Una caja de ${fila.local}`} />
+            </select>
+          </Field>
+          <Field label="Entra en">
+            <select className={`${controlClass} min-h-11`} value={efDestino} onChange={e => setEfDestino(e.target.value)} aria-label="Caja en la que entra el efectivo">
+              <Opciones cuentas={cajasDestino} vacia="Elegí una caja" />
+            </select>
+          </Field>
+        </div>
+      </fieldset>
+
+      <fieldset className="space-y-3 rounded-xl border border-border p-3">
+        <legend className="px-1 text-sm font-semibold text-text">Transferencia</legend>
+        <Field label="Importe">
+          <CampoImporte value={transf} onChange={setTransf} ariaLabel="Transferencia" placeholder="0,00" />
+        </Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Sale de">
+            <select className={`${controlClass} min-h-11`} value={trOrigen} onChange={e => setTrOrigen(e.target.value)} aria-label="Cuenta de la que sale la transferencia">
+              <Opciones cuentas={bancosLocal} vacia={`Mercado Pago o banco de ${fila.local}`} />
+            </select>
+          </Field>
+          <Field label="Entra en">
+            <select className={`${controlClass} min-h-11`} value={trDestino} onChange={e => setTrDestino(e.target.value)} aria-label="Cuenta en la que entra la transferencia">
+              <Opciones cuentas={bancosDestino} vacia="Elegí una cuenta" />
+            </select>
+          </Field>
+        </div>
+      </fieldset>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Fecha">
+          <DatePicker value={fecha} onChange={setFecha} max={hoy} ariaLabel="Fecha de la liquidación" />
+        </Field>
+        <Field label="Nota" ayuda="Opcional. Por ejemplo: el número de la factura de Posberry.">
+          <input className={`${controlClass} min-h-11`} value={nota} onChange={e => setNota(e.target.value)} maxLength={300} aria-label="Nota" />
+        </Field>
+        <AvisoMesCerrado fecha={fecha} className="sm:col-span-2" />
+      </div>
+
+      {vista.total > 0 && (
+        <p role="status" className="rounded-xl border border-border bg-surface2 px-4 py-3 text-sm text-muted">
+          Rinde <b className="tabular-nums text-text">{$(vista.total)}</b>
+          {vista.queda > 0 && <>: cubre {$(vista.cubre)} y quedan <b className="tabular-nums text-warning">{$(vista.queda)}</b> por pagar para la semana siguiente.</>}
+          {vista.queda === 0 && vista.aFavor === 0 && <>: cubre todo lo que debía.</>}
+          {vista.aFavor > 0 && <>: cubre todo y quedan <b className="tabular-nums text-success">{$(vista.aFavor)}</b> a favor del local.</>}
+        </p>
+      )}
+      {intento && error && <p role="alert" className="text-sm font-medium text-brand-red">{error}</p>}
+
+      <div className="flex gap-2">
+        <button type="button" onClick={onClose} className={`${botonSec} flex-1`}>Cancelar</button>
+        <button type="button" onClick={guardar} disabled={pendiente} className={`${botonPrim} flex-1`}>
+          {pendiente ? 'Guardando…' : 'Liquidar'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function ModalAnular({ liq, onClose }: { liq: FilaLiquidacion; onClose: () => void }) {
+  const toast = useToast()
+  const [pendiente, startTransition] = useTransition()
+  const [motivo, setMotivo] = useState('')
+  const [intento, setIntento] = useState(false)
+
+  function anular() {
+    setIntento(true)
+    if (!motivo.trim()) return
+    startTransition(async () => {
+      const r = await anularLiquidacion(liq.id, motivo)
+      if (!r.ok) { toast.error(r.error); return }
+      toast.success('Liquidación anulada')
+      onClose()
+    })
+  }
+
+  return (
+    <div className="space-y-4">
+      <p className="rounded-xl border border-border px-4 py-3 text-sm text-muted">
+        Se anulan las transferencias de {liq.local} ({formatearMonedaExacta(liq.efectivo + liq.transferencia)}) y sus compras vuelven a quedar por pagar.
+        Queda en el historial con el motivo.
+      </p>
+      <Field label="Motivo" obligatorio>
+        <input className={`${controlClass} min-h-11 ${intento && !motivo.trim() ? 'border-brand-red' : ''}`} value={motivo}
+          onChange={e => setMotivo(e.target.value)} maxLength={300} aria-label="Motivo" autoFocus />
+      </Field>
+      {intento && !motivo.trim() && <p role="alert" className="text-sm font-medium text-brand-red">Contá por qué se anula.</p>}
+      <div className="flex gap-2">
+        <button type="button" onClick={onClose} className={`${botonSec} flex-1`}>Volver</button>
+        <button type="button" onClick={anular} disabled={pendiente} className={`${botonPrim} flex-1`}>
+          {pendiente ? 'Anulando…' : 'Anular'}
+        </button>
+      </div>
+    </div>
+  )
+}

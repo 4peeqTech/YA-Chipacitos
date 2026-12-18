@@ -5,7 +5,7 @@ import {
   Package, Link2, Users, Shield, ClipboardList, CreditCard, Factory,
   Truck, ShoppingBasket, ListTodo, Boxes, ReceiptText, BellRing, Building2, Handshake,
 } from 'lucide-react'
-import { IconLock, IconBooks, IconBuildingBank, IconChartLine, IconReceiptTax, IconClipboardCheck, IconFileDollar, IconReceipt2, IconUsers, IconPlugConnected, IconRepeat, IconTags, IconTruckDelivery } from '@tabler/icons-react'
+import { IconLock, IconBooks, IconBuildingBank, IconCash, IconChartLine, IconReceiptTax, IconClipboardCheck, IconFileDollar, IconReceipt2, IconUsers, IconPlugConnected, IconRepeat, IconTags, IconTruckDelivery } from '@tabler/icons-react'
 
 export interface Modulo {
   key: string
@@ -46,6 +46,8 @@ export const MODULOS: Modulo[] = [
   { key: 'tesoreria_cobros', label: 'Cobros',              icon: <IconReceipt2 size={16} />, href: '/admin/tesoreria/cobros', section: 'Tesorería', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },
   // Reunión del 09-12: «¿me alcanza la plata?» (tesoreria_proyeccion_fuentes pide ver Tesorería).
   { key: 'tesoreria_proyeccion', label: 'Proyección',      icon: <IconChartLine size={16} />, href: '/admin/tesoreria/proyeccion', section: 'Tesorería', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },
+  // Liquidación semanal simple (18-12): el efectivo y la transferencia de cada local pagan sus compras a la fábrica.
+  { key: 'tesoreria_liquidacion', label: 'Liquidación semanal', icon: <IconCash size={16} />, href: '/admin/tesoreria/liquidacion', section: 'Tesorería', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },
   { key: 'plan_cuentas',      label: 'Plan de cuentas',    icon: <ClipboardList size={16} />, href: '/admin/plan-cuentas',      section: 'Gastos' },
   { key: 'resumen',           label: 'Resumen por local',  icon: <BarChart3 size={16} />, href: '/admin/resumen',           section: 'Gastos' },
   { key: 'gastos_iva',        label: 'Posición de IVA',    icon: <IconReceiptTax size={16} />, href: '/admin/gastos/iva', section: 'Gastos', permisos: ['tesoreria.ver', 'tesoreria.gestionar'] },

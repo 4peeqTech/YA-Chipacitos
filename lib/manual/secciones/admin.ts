@@ -12,6 +12,7 @@ export const admin: SeccionManual = {
   actualizado: '2026-12-18',
   pendiente: 'Esta sección viene del manual anterior. Se revisa módulo por módulo en próximas entregas; Compras y Fábrica tienen sus propias secciones.',
   novedades: [
+    { fecha: '2026-12-18', texto: 'Nueva **Tesorería › Liquidación semanal**: el efectivo que rinde cada local y lo que transfiere desde su Mercado Pago pagan sus compras a la fábrica, y las cajas quedan al día. Lo que se paga de más queda a favor del local para la semana siguiente.' },
     { fecha: '2026-12-18', texto: 'Las **compras de los locales a la fábrica y a la churrería** que vienen de Fudo («Mayorista Ya! Chipacitos», «Ya! Mayorista», «Sucursal Ya! Chipacitos», «Churros Tubo») pasan a la cuenta **Compras internas**: ya no figuran como deuda en la agenda de pagos ni en la proyección, porque se pagan con la liquidación semanal. En Gastos se ven aparte y con el filtro de cuenta **Compras internas**.' },
     { fecha: '2026-12-16', texto: '**Cerrar mes** muestra un mes a la vez: tocá el nombre del mes para elegir cualquiera, sin pasar uno por uno. Abajo hay un **Historial** de todos los meses que dice en palabras qué pasó: cerró, reabrió, pidió que lo reabran, no lo reabrió. **Posición de IVA** usa el mismo selector de mes.' },
     { fecha: '2026-12-16', texto: 'En la computadora, el botón al lado del logo **oculta el menú** y deja más lugar para la pantalla. Para volver a verlo, tocá el mismo botón arriba a la izquierda. El sistema lo recuerda en ese navegador.' },
@@ -309,6 +310,24 @@ export const admin: SeccionManual = {
         },
         { tipo: 'parrafo', texto: '**Cobros de los locales con Fudo.** Se traen solos al abrir **Tesorería › Cuentas** (si pasaron más de 10 minutos), con el botón **Actualizar** y todas las noches. Se suma lo cobrado por día y por medio de pago (lo mismo que la pestaña Caja de Ventas Fudo) y entra a la cuenta que tenga ese medio en **Parámetros › Medios de pago**.' },
         { tipo: 'parrafo', texto: '**Ventas de los locales con Posberry** (Goya e Ituzaingó). Con las claves cargadas en **Integraciones › Conexión Posberry**, se traen en los mismos momentos que los cobros de Fudo y de la misma forma: por día y por medio de pago, a la cuenta de cada medio. En el detalle de la cuenta figuran como **Cobros Posberry**. El efectivo se llama **Efectivo**; los otros medios aparecen con su código de Posberry (por ejemplo **Posberry T01**) hasta que se confirme qué son. La facturación sigue en Posberry: el sistema solo lee.' },
+      ],
+    },
+    {
+      ancla: 'tesoreria-liquidacion',
+      titulo: 'Tesorería › Liquidación semanal',
+      bloques: [
+        { tipo: 'parrafo', texto: 'En **Tesorería › Liquidación semanal** se pagan las compras que cada local le hace a la fábrica y a la churrería (lo que el local carga en Fudo como «Mayorista Ya! Chipacitos», «Ya! Mayorista», «Sucursal Ya! Chipacitos» o «Churros Tubo»). Con el efectivo que rinde el local y lo que transfiere desde su Mercado Pago, el sistema da por pagadas esas compras y deja bien las cajas. Hace falta poder pagar gastos y mover plata en Tesorería.' },
+        {
+          tipo: 'pasos',
+          pasos: [
+            { texto: 'Arriba elegí la semana (de lunes a domingo). Cada local muestra lo que **debía de antes**, lo que **compró en la semana**, lo que tiene **a favor** y lo que queda **por pagar**.' },
+            { texto: 'Tocá **Liquidar** en el local. Cargá el **efectivo rendido**, de qué caja del local sale y a cuál entra (por defecto, la de Administración), y la **transferencia**, de qué cuenta del local sale y a cuál entra (por defecto, el banco de la fábrica). Puede ser solo uno de los dos.' },
+            { texto: 'Abajo ves qué pasa con lo que rinde: si cubre todo, si quedan pesos por pagar para la semana siguiente o si queda algo **a favor** del local. Tocá **Liquidar**.' },
+            { texto: 'El sistema registra las dos transferencias en Tesorería › Cuentas y da por pagadas las compras del local, de la más vieja a la más nueva. Lo que el local tenía a favor se usa primero.' },
+            { texto: 'Si una liquidación está mal, tocá **Anular** y contá por qué: se anulan las transferencias y las compras vuelven a quedar por pagar. Se anula de la más nueva a la más vieja de cada local.' },
+          ],
+        },
+        { tipo: 'parrafo', texto: 'El día que se empezó a liquidar en el sistema, todo lo anterior quedó pago con una **liquidación de apertura**, porque se había liquidado con el Excel. Para que un local aparezca con sus cuentas, tienen que tener saldo inicial en **Parámetros › Cuentas**.' },
       ],
     },
     {

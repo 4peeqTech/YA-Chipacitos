@@ -9766,6 +9766,42 @@ export type Database = {
         Args: { p_id: string; p_motivo: string }
         Returns: undefined
       }
+      liquidacion_anular: { Args: { p_id: string; p_motivo: string }; Returns: undefined }
+      liquidacion_apertura: { Args: { p_hasta: string; p_nota?: string }; Returns: Json }
+      liquidacion_registrar: { Args: { p: Json }; Returns: Json }
+      liquidacion_semana: {
+        Args: { p_desde: string }
+        Returns: {
+          a_favor: number
+          a_pagar: number
+          cuenta_efectivo: string | null
+          cuenta_transferencia: string | null
+          debia: number
+          liquidado: number
+          local: string
+          semana: number
+        }[]
+      }
+      liquidaciones_listar: {
+        Args: { p_desde?: string }
+        Returns: {
+          anulado_en: string | null
+          anulado_motivo: string | null
+          aplicado: number
+          apertura: boolean
+          created_at: string
+          desde: string
+          efectivo: number
+          fecha: string
+          hasta: string
+          id: string
+          local: string
+          nota: string | null
+          registrado_por_nombre: string | null
+          transferencia: number
+          ultima: boolean
+        }[]
+      }
       movimientos_registrar: {
         Args: {
           p_cuotas?: string[]

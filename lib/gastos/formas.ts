@@ -16,6 +16,8 @@ export type TipoForma =
   | 'tarjeta'
   | 'saldo_a_favor'
   | 'cta_cte'
+  /** Liquidación semanal (18-12): paga compras internas; la plata se movió con transferencias. */
+  | 'liquidacion'
 
 export type TipoMovimiento = 'transferencia' | 'rendicion_efectivo' | 'deposito' | 'extraccion' | 'pago_tarjeta'
 
@@ -46,6 +48,7 @@ export const TIPOS_FORMA: Record<TipoForma, { etiqueta: string; cuenta: TipoCuen
   tarjeta: { etiqueta: 'Tarjeta de crédito', cuenta: ['tarjeta'], mueve: true },
   saldo_a_favor: { etiqueta: 'Saldo a favor', cuenta: null, mueve: false },
   cta_cte: { etiqueta: 'Cuenta corriente', cuenta: null, mueve: false },
+  liquidacion: { etiqueta: 'Liquidación', cuenta: null, mueve: false },
 }
 
 export const TIPOS_MOVIMIENTO: Record<Exclude<TipoMovimiento, 'pago_tarjeta'>, { etiqueta: string; ayuda: string }> = {
