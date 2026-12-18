@@ -113,6 +113,7 @@ function opcionesCuenta(cuentas: CuentaPlan[]): { value: string; label: string }
   return [
     { value: '', label: 'Todas las cuentas' },
     ...[...rubros].map(([value, label]) => ({ value, label })),
+    { value: 'internas', label: 'Compras internas (a la fábrica)' },
     { value: 'otros', label: 'No son gasto (retiros, bienes de uso…)' },
     { value: 'sin', label: 'Sin clasificar' },
   ]
@@ -125,6 +126,10 @@ function DetalleEstado({ g }: { g: GastoVista }) {
   }
   if (g.estado === 'Parcial') {
     return <span className="whitespace-nowrap text-2xs text-muted">falta <span className="tabular-nums">{formatearMonedaExacta(g.saldo)}</span></span>
+  }
+  // Etapa 0: no es deuda con un proveedor; se cancela con la liquidación semanal.
+  if (g.usoGastos === 'compra_interna' && g.estado === 'Pendiente de pago') {
+    return <span className="whitespace-nowrap text-2xs text-muted">con la liquidación</span>
   }
   if (g.vencido && g.fechaVencimiento) {
     return <span className="whitespace-nowrap text-2xs font-semibold text-warning">venció el {formatearFecha(g.fechaVencimiento)}</span>
@@ -275,6 +280,7 @@ export default function GastosClient({
           <span className="block text-xs text-muted">
             {g.fudo && !g.cuenta ? <span className="font-semibold text-warning">Sin clasificar</span> : (g.fudo ? g.cuentaNombre : g.subtitulo)}
             {g.usoGastos === 'otro_pago' && <> · no es gasto</>}
+            {g.usoGastos === 'compra_interna' && <> · compra interna</>}
             {g.fudo && g.subtitulo.includes(' · ') && <> · {g.subtitulo.split(' · ').slice(1).join(' · ')}</>}
             <span className="sm:hidden"> · {g.local} · <span className="tabular-nums">{g.fecha ? formatearFecha(g.fecha) : ''}</span></span>
           </span>
@@ -384,6 +390,20 @@ export default function GastosClient({
         />
         </div>
       </div>
+
+      {/* Etapa 0: las compras a la fábrica no suman en lo pendiente ni en lo gastado; se cuentan acá. */}
+      {(resumen.internasCount > 0 || resumen.internasPendiente > 0) && filtros.cuenta !== 'internas' && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border px-4 py-2 text-sm text-muted">
+          <span className="min-w-48 flex-1">
+            <b className="font-semibold text-text">Compras a la fábrica</b>, aparte porque se pagan con la liquidación semanal:{' '}
+            <span className="tabular-nums">{formatearMonedaExacta(resumen.internasPeriodo)}</span> en el período
+            {resumen.internasPendiente > 0 && <> · <span className="tabular-nums">{formatearMonedaExacta(resumen.internasPendiente)}</span> sin liquidar, de cualquier fecha</>}.
+          </span>
+          <button type="button" onClick={() => ir({ cuenta: 'internas' })} className="presionable inline-flex min-h-11 items-center font-semibold text-text underline decoration-2 underline-offset-4">
+            Ver cuáles
+          </button>
+        </div>
+      )}
 
       {resumen.sinClasificarCount > 0 && filtros.cuenta !== 'sin' && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-warning bg-warning-bg px-4 py-2 text-sm font-medium text-warning">

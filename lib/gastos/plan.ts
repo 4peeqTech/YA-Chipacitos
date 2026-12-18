@@ -6,7 +6,16 @@ import type { Database } from '@/lib/database.types'
 type Fila = Database['public']['Tables']['plan_cuentas']['Row']
 
 /** Qué cuentas se eligen al cargar un gasto: las de gasto y las que no lo son pero mueven plata. */
-export type UsoGastos = 'gasto' | 'otro_pago'
+/**
+ * Para qué se usa una cuenta en Gastos. 'compra_interna' (etapa 0, 18-12): lo que un local le
+ * compra a la fábrica; es costo del local, pero se paga con la liquidación, no con la agenda.
+ */
+export type UsoGastos = 'gasto' | 'otro_pago' | 'compra_interna'
+
+/** El uso que viene de la base, o null si no es uno conocido. */
+export function usoGastosDe(v: string | null | undefined): UsoGastos | null {
+  return v === 'gasto' || v === 'otro_pago' || v === 'compra_interna' ? v : null
+}
 
 export interface CuentaPlan {
   codigo: string
@@ -47,13 +56,14 @@ export function armarPlan(filas: Omit<Fila, 'orden'>[]): CuentaPlan[] {
     incluyePropuesto: f.incluye_propuesto,
     tableroFabrica: f.tablero_fabrica,
     tableroLocales: f.tablero_locales,
-    usoGastos: f.uso_gastos === 'gasto' || f.uso_gastos === 'otro_pago' ? f.uso_gastos : null,
+    usoGastos: usoGastosDe(f.uso_gastos),
   }))
 }
 
 export const ETIQUETA_USO: Record<UsoGastos, string> = {
   gasto: 'Gasto',
   otro_pago: 'No es gasto',
+  compra_interna: 'Compra interna',
 }
 
 const sinAcentos = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
