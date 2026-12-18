@@ -37,7 +37,7 @@ export default function EsperaFudo({ gasto, hoy, ocupado, onListo }: {
         <p>
           Fudo cambió este gasto (monto, fecha, un pago o lo canceló), pero {nombrePeriodo(mesCerrado)} está cerrado: el gasto sigue como estaba.
           El cambio se aplica solo en la próxima actualización de Fudo después de{' '}
-          <Link href="/admin/gastos/meses" className="font-semibold underline decoration-2 underline-offset-4">reabrir el mes</Link>.
+          <Link href={`/admin/gastos/meses?mes=${mesCerrado}`} className="font-semibold underline decoration-2 underline-offset-4">reabrir el mes</Link>.
         </p>
       </div>
     )
@@ -81,7 +81,7 @@ export default function EsperaFudo({ gasto, hoy, ocupado, onListo }: {
       {elegidoCerrado && (
         <p className="text-warning">
           {nombrePeriodo(valor).replace(/^./, c => c.toUpperCase())} está cerrado. Para dejarlo en su mes,{' '}
-          <Link href="/admin/gastos/meses" className="font-semibold underline decoration-2 underline-offset-4">reabrilo</Link> y volvé a elegirlo.
+          <Link href={`/admin/gastos/meses?mes=${valor}`} className="font-semibold underline decoration-2 underline-offset-4">reabrilo</Link> y volvé a elegirlo.
         </p>
       )}
     </div>
