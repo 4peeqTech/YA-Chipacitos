@@ -5,7 +5,7 @@
 ## Próxima entrega
 
 - Qué: Salida a producción de todo lo que está en la rama qa: Gastos v2 (carga, formas de pago, controles, notas de crédito, pagos, cheques, tarjetas y cierre de mes), Tesorería (cuentas, cobros, cuenta corriente de clientes, proyección de fondos), posición de IVA, el rol «Administración y Tesorería» para Ceci y el nomenclador conectado a Compras. Además, las compras de los locales a la fábrica cargadas en Fudo dejan de figurar como deuda en la agenda y en la proyección (Nico confirmó el 18-12 que se pagan con la liquidación semanal). La compra interna con precio y la liquidación semanal van en una salida siguiente.
-- Fecha: miércoles 23-12-2026 (decisión de Santiago del 18-12). El lunes 21 Santiago le presenta el sistema a Nico, el martes 22 se corrige lo que salga y el miércoles 23 sale a producción para que Nico se lo presente a Ceci. Ese día Ceci carga las razones sociales, las cuentas con el saldo del día y los pagos de lo vencido. Ese día se borran los datos de ejemplo «(guía)» de la base de prueba, no antes.
+- Fecha: miércoles 23-12-2026 (decisión de Santiago del 18-12). El lunes 21 Santiago le presenta el sistema a Nico, el martes 22 se corrige lo que salga y el miércoles 23 sale a producción para que Nico se lo presente a Ceci. Si en la presentación del lunes aparecen muchas correcciones o falta mucho, la salida pasa a la semana del 28-12, antes de Año Nuevo; eso es lo que se le promete a Ricardo como límite (decisión de Santiago del 18-12). Ese día Ceci carga las razones sociales, las cuentas con el saldo del día y los pagos de lo vencido. Ese día se borran los datos de ejemplo «(guía)» de la base de prueba, no antes.
 - Para quién: Nico, de YA! Chipacitos
 
 ## Pendientes
@@ -25,7 +25,7 @@
 
 ## Bloqueos
 
-- Ninguno. La salida del 23-12 depende de que Nico dé el OK en la presentación del lunes 21.
+- Ninguno. La salida del 23-12 depende de que Nico dé el OK en la presentación del lunes 21; si no, la semana del 28-12.
 
 ## Hecho recientemente
 
