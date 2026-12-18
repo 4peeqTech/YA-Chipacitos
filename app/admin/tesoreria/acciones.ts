@@ -83,6 +83,57 @@ export async function registrarMovimiento(entrada: z.input<typeof Movimiento>): 
   }
 }
 
+// Liquidación semanal simple (18-12): el efectivo rendido y la transferencia de un local
+// pagan sus compras internas. Las reglas y el reparto viven en liquidacion_registrar.
+const Liquidacion = z.object({
+  local: z.string().trim().min(1).max(80),
+  desde: Fecha,
+  fecha: Fecha,
+  efectivo: z.number().min(0),
+  efectivoOrigen: z.uuid().nullable(),
+  efectivoDestino: z.uuid().nullable(),
+  transferencia: z.number().min(0),
+  transferenciaOrigen: z.uuid().nullable(),
+  transferenciaDestino: z.uuid().nullable(),
+  nota: z.string().trim().max(300).nullable(),
+})
+
+export async function registrarLiquidacion(entrada: z.input<typeof Liquidacion>): Promise<Resultado<{ queda: number; aFavor: number }>> {
+  const p = Liquidacion.safeParse(entrada)
+  if (!p.success) return fallo(null, 'Revisá los datos de la liquidación.')
+  const d = p.data
+  try {
+    const supabase = await createClientTipado()
+    const { data, error } = await supabase.rpc('liquidacion_registrar', {
+      p: {
+        local: d.local, desde: d.desde, fecha: d.fecha,
+        efectivo: d.efectivo, efectivo_origen: d.efectivoOrigen ?? '', efectivo_destino: d.efectivoDestino ?? '',
+        transferencia: d.transferencia, transferencia_origen: d.transferenciaOrigen ?? '', transferencia_destino: d.transferenciaDestino ?? '',
+        nota: d.nota ?? '',
+      },
+    })
+    refresh()
+    if (error) return fallo(error, 'No se pudo guardar la liquidación.')
+    const r = (data ?? {}) as { queda?: number | string; a_favor?: number | string }
+    return ok({ queda: Number(r.queda ?? 0), aFavor: Number(r.a_favor ?? 0) })
+  } catch (e) {
+    return fallo(e, 'No se pudo guardar la liquidación.')
+  }
+}
+
+export async function anularLiquidacion(id: string, motivo: string): Promise<Resultado<null>> {
+  if (!z.uuid().safeParse(id).success || !Motivo.safeParse(motivo).success) return fallo(null, 'Contá por qué se anula la liquidación.')
+  try {
+    const supabase = await createClientTipado()
+    const { error } = await supabase.rpc('liquidacion_anular', { p_id: id, p_motivo: motivo.trim() })
+    refresh()
+    if (error) return fallo(error, 'No se pudo anular la liquidación.')
+    return ok(null)
+  } catch (e) {
+    return fallo(e, 'No se pudo anular la liquidación.')
+  }
+}
+
 const Ajuste = z.object({
   cuenta: z.uuid(),
   fecha: Fecha,
