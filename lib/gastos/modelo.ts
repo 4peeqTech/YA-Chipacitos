@@ -301,14 +301,15 @@ export interface FiltrosLista {
   local: string
   q: string
   origen: OrigenGasto | ''
-  /** '' todo · 'sin' sin clasificar · 'otros' lo que no es gasto · 'internas' compras a la fábrica · un código (y lo que cuelga de él). */
+  /** '' todo · 'sin' sin clasificar · 'otros' lo que no es gasto · 'internas' compras a la fábrica · 'credito_fiscal' solo crédito fiscal · un código (y lo que cuelga de él). */
   cuenta: string
   /** Desde 1. */
   pagina: number
 }
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/
-const FILTRO_CUENTA = /^(sin|otros|\d+(\.\d+)*)$/
+// 'internas' (18-12) y 'credito_fiscal' (20-12): sin ellos el filtro se descartaba y mostraba todo.
+const FILTRO_CUENTA = /^(sin|otros|internas|credito_fiscal|\d+(\.\d+)*)$/
 const dos = (n: number) => String(n).padStart(2, '0')
 
 /** El mes calendario de `hoy` (YYYY-MM-DD). */
@@ -382,6 +383,9 @@ export interface ResumenGastos {
   internasCount: number
   /** Lo que falta liquidar de las compras internas, de cualquier fecha. No suma en «pendiente». */
   internasPendiente: number
+  /** 20-12: comprobantes solo para el crédito fiscal del período (suman en la posición de IVA; no son gasto). */
+  creditoFiscalPeriodo: number
+  creditoFiscalCount: number
   /** Del período, los de Fudo que todavía no tienen cuenta. */
   sinClasificarCount: number
   /** G9: los de Fudo en espera por un mes cerrado (de cualquier fecha): no suman hasta elegir el mes. */
@@ -410,6 +414,8 @@ export function leerResumen(j: unknown): ResumenGastos {
     internasPeriodo: n('internas_periodo'),
     internasCount: n('internas_count'),
     internasPendiente: n('internas_pendiente'),
+    creditoFiscalPeriodo: n('credito_fiscal_periodo'),
+    creditoFiscalCount: n('credito_fiscal_count'),
     sinClasificarCount: n('sin_clasificar_count'),
     filtradoTotal: n('filtrado_total'),
     esperaCount: n('espera_count'),

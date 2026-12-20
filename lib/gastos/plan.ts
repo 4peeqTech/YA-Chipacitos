@@ -9,12 +9,13 @@ type Fila = Database['public']['Tables']['plan_cuentas']['Row']
 /**
  * Para qué se usa una cuenta en Gastos. 'compra_interna' (etapa 0, 18-12): lo que un local le
  * compra a la fábrica; es costo del local, pero se paga con la liquidación, no con la agenda.
+ * 'solo_iva' (20-12): comprobante solo para el crédito fiscal; suma en la posición de IVA, no es gasto ni se paga.
  */
-export type UsoGastos = 'gasto' | 'otro_pago' | 'compra_interna'
+export type UsoGastos = 'gasto' | 'otro_pago' | 'compra_interna' | 'solo_iva'
 
 /** El uso que viene de la base, o null si no es uno conocido. */
 export function usoGastosDe(v: string | null | undefined): UsoGastos | null {
-  return v === 'gasto' || v === 'otro_pago' || v === 'compra_interna' ? v : null
+  return v === 'gasto' || v === 'otro_pago' || v === 'compra_interna' || v === 'solo_iva' ? v : null
 }
 
 export interface CuentaPlan {
@@ -64,6 +65,7 @@ export const ETIQUETA_USO: Record<UsoGastos, string> = {
   gasto: 'Gasto',
   otro_pago: 'No es gasto',
   compra_interna: 'Compra interna',
+  solo_iva: 'Solo crédito fiscal',
 }
 
 const sinAcentos = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()

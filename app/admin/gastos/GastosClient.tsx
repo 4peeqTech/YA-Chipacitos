@@ -115,6 +115,7 @@ function opcionesCuenta(cuentas: CuentaPlan[]): { value: string; label: string }
     { value: '', label: 'Todas las cuentas' },
     ...[...rubros].map(([value, label]) => ({ value, label })),
     { value: 'internas', label: 'Compras internas (a la fábrica)' },
+    { value: 'credito_fiscal', label: 'Solo crédito fiscal' },
     { value: 'otros', label: 'No son gasto (retiros, bienes de uso…)' },
     { value: 'sin', label: 'Sin clasificar' },
   ]
@@ -131,6 +132,9 @@ function DetalleEstado({ g }: { g: GastoVista }) {
   // Etapa 0: no es deuda con un proveedor; se cancela con la liquidación semanal.
   if (g.usoGastos === 'compra_interna' && g.estado === 'Pendiente de pago') {
     return <span className="whitespace-nowrap text-2xs text-muted">con la liquidación</span>
+  }
+  if (g.usoGastos === 'solo_iva') {
+    return <span className="whitespace-nowrap text-2xs text-muted">no se paga</span>
   }
   if (g.vencido && g.fechaVencimiento) {
     return <span className="whitespace-nowrap text-2xs font-semibold text-warning">venció el {formatearFecha(g.fechaVencimiento)}</span>
@@ -282,6 +286,7 @@ export default function GastosClient({
             {g.fudo && !g.cuenta ? <span className="font-semibold text-warning">Sin clasificar</span> : (g.fudo ? g.cuentaNombre : g.subtitulo)}
             {g.usoGastos === 'otro_pago' && <> · no es gasto</>}
             {g.usoGastos === 'compra_interna' && <> · compra interna</>}
+            {g.usoGastos === 'solo_iva' && <> · solo crédito fiscal</>}
             {g.fudo && g.subtitulo.includes(' · ') && <> · {g.subtitulo.split(' · ').slice(1).join(' · ')}</>}
             <span className="sm:hidden"> · {g.local} · <span className="tabular-nums">{g.fecha ? formatearFecha(g.fecha) : ''}</span></span>
           </span>
@@ -401,6 +406,19 @@ export default function GastosClient({
             {resumen.internasPendiente > 0 && <> · <span className="tabular-nums">{formatearMonedaExacta(resumen.internasPendiente)}</span> sin liquidar, de cualquier fecha</>}.
           </span>
           <button type="button" onClick={() => ir({ cuenta: 'internas' })} className="presionable inline-flex min-h-11 items-center font-semibold text-text underline decoration-2 underline-offset-4">
+            Ver cuáles
+          </button>
+        </div>
+      )}
+
+      {/* 20-12: los comprobantes solo para el crédito fiscal no suman en lo gastado: se cuentan acá. */}
+      {resumen.creditoFiscalCount > 0 && filtros.cuenta !== 'credito_fiscal' && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border px-4 py-2 text-sm text-muted">
+          <span className="min-w-48 flex-1">
+            <b className="font-semibold text-text">Solo crédito fiscal</b>, aparte porque no son gasto ni se pagan:{' '}
+            <span className="tabular-nums">{formatearMonedaExacta(resumen.creditoFiscalPeriodo)}</span> en {plural(resumen.creditoFiscalCount, 'comprobante', 'comprobantes')} del período.
+          </span>
+          <button type="button" onClick={() => ir({ cuenta: 'credito_fiscal' })} className="presionable inline-flex min-h-11 items-center font-semibold text-text underline decoration-2 underline-offset-4">
             Ver cuáles
           </button>
         </div>

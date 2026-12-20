@@ -185,7 +185,9 @@ function SeccionPagos({
 }) {
   // Una nota de crédito no se paga: queda a favor y se descuenta al pagarle una factura (G5).
   const esNC = gasto.signo < 0
-  const sePuedePagar = gasto.saldo > 0 && gasto.estado !== 'Anulado' && !esNC
+  // 20-12: un comprobante solo para el crédito fiscal tampoco se paga.
+  const soloIva = gasto.usoGastos === 'solo_iva'
+  const sePuedePagar = gasto.saldo > 0 && gasto.estado !== 'Anulado' && !esNC && !soloIva
   // G9: uno de Fudo en espera no se paga hasta elegir el mes (la base también lo rechaza).
   const enEspera = gasto.espera?.tipo === 'gasto'
   return (
@@ -196,6 +198,8 @@ function SeccionPagos({
           <p className="text-muted">
             {gasto.estado === 'Anulado'
               ? (gasto.fudo ? 'Se anuló en Fudo: no suma en ningún total.' : 'Anulado: no suma en ningún total.')
+              : soloIva
+                ? 'Solo para el crédito fiscal: suma en la posición de IVA, pero no es gasto y no se paga.'
               : esNC
                 ? <>Nota de crédito: <span className="font-semibold tabular-nums text-success">{formatearMonedaExacta(gasto.saldo)}</span> a favor con el proveedor. No se paga: se descuenta al pagarle una factura desde la Agenda de pagos.</>
               : gasto.estado === 'Pagado'
@@ -818,7 +822,7 @@ export default function GastoForm({
         onQuitarEnEspera={i => setEnEspera(prev => prev.filter((_, j) => j !== i))}
       />
 
-      {esNuevo && form.comprobanteTipo !== 'NC' && (
+      {esNuevo && form.comprobanteTipo !== 'NC' && cuentas.find(c => c.codigo === form.cuenta)?.usoGastos !== 'solo_iva' && (
         <div className="space-y-3 rounded-xl border border-border px-4 py-3">
           <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-text">
             <input

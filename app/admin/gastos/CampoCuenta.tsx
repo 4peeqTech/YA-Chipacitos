@@ -53,6 +53,7 @@ export default function CampoCuenta({
       detalle: [c.codigo, c.incluye ?? c.categoriaGasto].filter(Boolean).join(' · '),
       grupo: c.usoGastos === 'otro_pago' ? `No es gasto · ${c.rubroGasto ?? ''}`
         : c.usoGastos === 'compra_interna' ? 'Compras internas (a la fábrica)'
+        : c.usoGastos === 'solo_iva' ? 'Solo crédito fiscal'
         : (c.rubroGasto ?? 'Otras'),
     }))
     if (actual?.codigo && !cuentas.some(c => c.codigo === actual.codigo)) {
@@ -91,6 +92,9 @@ export default function CampoCuenta({
           )}
           {elegida.usoGastos === 'compra_interna' && (
             <div className="font-semibold text-text">Compra interna: se paga con la liquidación semanal, no aparece en la agenda de pagos.</div>
+          )}
+          {elegida.usoGastos === 'solo_iva' && (
+            <div className="font-semibold text-text">Solo para el crédito fiscal: suma en la posición de IVA, pero no es gasto y no se paga.</div>
           )}
           <Significado titulo="Rubro" nombre={elegida.rubroGasto} texto={elegida.ayudaRubro} />
           <Significado titulo="Categoría" nombre={elegida.categoriaGasto} texto={elegida.ayudaCategoria} />
