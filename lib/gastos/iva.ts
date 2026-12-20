@@ -21,6 +21,8 @@ export interface FilaIva {
   iva: number
   percepcion: number
   total: number
+  /** 20-12: cuántos comprobantes hay en la fila (las ventas de Fudo agrupan un día). Por defecto, 1. */
+  cantidad?: number
 }
 
 export interface ComprobanteIva {
@@ -50,6 +52,8 @@ export interface PosicionRazon {
   sinDesglose: ComprobanteIva[]
   /** Ventas «sin factura» de Posberry (PSP, NCP): no llevan IVA. */
   sinFactura: { cantidad: number; total: number }
+  /** 20-12: facturas C (de un local monotributista, en Fudo): no llevan IVA. */
+  facturasC: { cantidad: number; total: number }
 }
 
 const centavos = (n: number) => Math.round(n * 100) / 100
@@ -83,7 +87,7 @@ export function posicionIva(filas: FilaIva[]): PosicionRazon[] {
         id: f.razonSocialId, nombre: f.razonSocial ?? 'Sin razón social asignada', condicionIva: f.condicionIva,
         credito: { iva: 0, percepciones: 0, total: 0, comprobantes: [] },
         debito: { iva: 0, comprobantes: [] },
-        diferencia: 0, sinDesglose: [], sinFactura: { cantidad: 0, total: 0 },
+        diferencia: 0, sinDesglose: [], sinFactura: { cantidad: 0, total: 0 }, facturasC: { cantidad: 0, total: 0 },
       }
       porRazon.set(clave, r)
     }
@@ -101,8 +105,11 @@ export function posicionIva(filas: FilaIva[]): PosicionRazon[] {
     } else if (ventaConIva(f.tipo)) {
       r.debito.comprobantes.push(c)
       r.debito.iva += c.iva
+    } else if (/^(FC|NC|ND)C$/.test(f.tipo)) {
+      r.facturasC.cantidad += f.cantidad ?? 1
+      r.facturasC.total += c.total
     } else {
-      r.sinFactura.cantidad++
+      r.sinFactura.cantidad += f.cantidad ?? 1
       r.sinFactura.total += c.total
     }
   }
@@ -121,6 +128,7 @@ export function posicionIva(filas: FilaIva[]): PosicionRazon[] {
         diferencia: centavos(debito - total),
         sinDesglose: r.sinDesglose.sort(orden),
         sinFactura: { cantidad: r.sinFactura.cantidad, total: centavos(r.sinFactura.total) },
+        facturasC: { cantidad: r.facturasC.cantidad, total: centavos(r.facturasC.total) },
       }
     })
     // Primero las que tienen razón social, por nombre; al final las unidades sin asignar.

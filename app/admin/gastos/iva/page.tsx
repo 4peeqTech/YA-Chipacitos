@@ -6,7 +6,7 @@ import IvaClient from './IvaClient'
 
 export const metadata = {
   title: 'Posición de IVA | YA! Chipacitos',
-  description: 'IVA de las compras contra IVA de las ventas del mayorista, por razón social y mes.',
+  description: 'IVA de las compras contra IVA de las ventas del mayorista y de los locales, por razón social y mes.',
 }
 
 export default async function IvaPage({
@@ -45,6 +45,7 @@ export default async function IvaPage({
     iva: Number(r.iva ?? 0),
     percepcion: Number(r.percepcion ?? 0),
     total: Number(r.total ?? 0),
+    cantidad: Number(r.cantidad ?? 1),
   }))
 
   return (

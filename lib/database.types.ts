@@ -9310,6 +9310,7 @@ export type Database = {
           razon_social: string
           razon_social_id: string
           tipo: string
+          cantidad: number
           total: number
           unidad: string
         }[]
@@ -9766,6 +9767,7 @@ export type Database = {
         Args: { p_id: string; p_motivo: string }
         Returns: undefined
       }
+      fudo_comprobantes_aplicar: { Args: { p_local: string; p_filas: Json }; Returns: number }
       gastos_local_anular: { Args: { p_id: string; p_motivo: string }; Returns: undefined }
       gastos_local_cargar: { Args: { p: Json }; Returns: string }
       gastos_local_listar: {

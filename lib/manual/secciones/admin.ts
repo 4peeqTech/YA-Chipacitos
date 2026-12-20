@@ -12,6 +12,7 @@ export const admin: SeccionManual = {
   actualizado: '2026-12-18',
   pendiente: 'Esta sección viene del manual anterior. Se revisa módulo por módulo en próximas entregas; Compras y Fábrica tienen sus propias secciones.',
   novedades: [
+    { fecha: '2026-12-20', texto: 'La **posición de IVA** suma las ventas facturadas de los **locales con Fudo**: el IVA de cada factura que emitieron, agrupado por local y día. Se traen solas, junto con los cobros de Fudo. Las facturas C (sin IVA) se muestran aparte. Goya e Ituzaingó (Posberry) todavía no entran.' },
     { fecha: '2026-12-20', texto: 'Nueva cuenta **Comprobantes solo para crédito fiscal** (1.4.01.03): la factura A se carga como cualquier gasto, con su neto e IVA, y suma en la **posición de IVA**, pero no es gasto, no aparece en la agenda ni en la proyección y no se paga. En Gastos se ven aparte y con el filtro de cuenta **Solo crédito fiscal**.' },
     { fecha: '2026-12-20', texto: 'Los locales que no usan Fudo (Goya, Ituzaingó) cargan sus **gastos en efectivo** desde su cuenta: entran pagados con la caja del local y **sin cuenta**, como los de Fudo, para que los clasifiques. En Gastos se filtran con el origen **Cargados por el local**. Se habilita con la acción **Cargar los gastos en efectivo de su local**, en la ficha de la cuenta del local.' },
     { fecha: '2026-12-18', texto: 'Nueva **Tesorería › Liquidación semanal**: el efectivo que rinde cada local y lo que transfiere desde su Mercado Pago pagan sus compras a la fábrica, y las cajas quedan al día. Lo que se paga de más queda a favor del local para la semana siguiente.' },
@@ -229,7 +230,7 @@ export const admin: SeccionManual = {
           pasos: [
             { texto: '**IVA de las compras (crédito)**: el IVA y las percepciones de IVA de las facturas A cargadas en Gastos, por el mes al que se imputan, menos las notas de crédito.' },
             { texto: '**IVA de las ventas (débito)**: el de las facturas del mayorista que llegan de Posberry, menos sus notas de crédito. Las ventas «sin factura» no llevan IVA y se muestran aparte.' },
-            { texto: 'Las ventas de los locales que salen por Fudo **no entran**: Fudo no trae el IVA discriminado.' },
+            { texto: 'Las ventas de los **locales con Fudo** entran con el IVA de cada factura que emitieron, agrupadas por local y día (por ejemplo «Ventas de YA! CORDOBA (Fudo) · 45 comprobantes»). Se traen solas con los cobros de Fudo. Las facturas C no llevan IVA y se muestran aparte. Goya e Ituzaingó todavía no entran.' },
             { texto: 'Tocá **Ventas** o **Compras** para ver cada comprobante. Una compra abre el gasto.' },
           ],
         },

@@ -35,7 +35,7 @@ export default function IvaClient({
       <PageHeader
         icono={IconReceiptTax}
         titulo="Posición de IVA"
-        descripcion="El IVA de las compras contra el de las ventas del mayorista, por razón social."
+        descripcion="El IVA de las compras contra el de las ventas del mayorista y de los locales, por razón social."
         acciones={<AyudaLink seccion="admin" ancla="gastos-iva" />}
       />
 
@@ -44,8 +44,8 @@ export default function IvaClient({
         leyenda="Tocá un mes para ir directo." />
 
       <p className="max-w-3xl text-sm text-muted">
-        Es una guía para la gestión, no la liquidación del contador. Las ventas de los locales que salen por Fudo no traen el IVA
-        discriminado, así que no entran en el débito. Las compras cuentan por el mes al que se imputan.
+        Es una guía para la gestión, no la liquidación del contador. Las ventas de los locales con Fudo entran con el IVA de cada
+        factura que emitieron, agrupadas por día; Goya e Ituzaingó (Posberry) todavía no. Las compras cuentan por el mes al que se imputan.
       </p>
 
       {errorCarga && <p role="alert" className="text-sm text-brand-red">{errorCarga}</p>}
@@ -122,6 +122,11 @@ function Razon({ r }: { r: PosicionRazon }) {
         <Detalle titulo="Compras" comprobantes={r.credito.comprobantes} lado="credito" total={r.credito.total} />
       </div>
 
+      {r.facturasC.cantidad > 0 && (
+        <p className="text-xs text-muted">
+          Además hubo {plural(r.facturasC.cantidad, 'factura C', 'facturas C')} de los locales por {formatearMoneda(r.facturasC.total)}: no llevan IVA y no se cuentan.
+        </p>
+      )}
       {r.sinFactura.cantidad > 0 && (
         <p className="text-xs text-muted">
           Además hubo {plural(r.sinFactura.cantidad, 'venta', 'ventas')} sin factura en Posberry por {formatearMoneda(r.sinFactura.total)}: no llevan IVA y no se cuentan.

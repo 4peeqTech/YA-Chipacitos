@@ -12,6 +12,7 @@ import { fudoGet, getFudoCredentials, getFudoToken, olvidarFudoToken } from '@/l
 import { ESPERA_REINTENTO_MS, filtroDiasArgentina, movimientosDePaginas, type PaginaFudo } from '@/lib/fudoVentas'
 import { sincronizacionActiva, type OrigenSync } from './fudoSync'
 import { cobrosPorDia, rangoImportacion, type FilaCobroFudo } from './cobrosFudo'
+import { comprobanteDeFudo, type ComprobanteFudo } from './comprobantesFudo'
 
 type Cliente = SupabaseClient<Database>
 
@@ -43,6 +44,54 @@ export async function leerCobrosFudo(local: string, desde: string, hasta: string
   throw new Error(`Más de ${MAX_PAGINAS * TAM_PAGINA} cobros en el período: no se importó.`)
 }
 
+/**
+ * Las facturas electrónicas de un local entre dos días de Argentina (20-12, IVA de los
+ * locales). Solo lectura de Fudo: /commercial-documents, con todas las páginas.
+ */
+export async function leerComprobantesFudo(local: string, desde: string, hasta: string): Promise<ComprobanteFudo[]> {
+  const cred = await getFudoCredentials(local)
+  if (!cred) throw new Error('La sucursal no tiene Fudo conectado.')
+  const base = `/commercial-documents?filter[createdAt]=${filtroDiasArgentina(desde, hasta)}`
+  let token = await getFudoToken(cred.apiKey, cred.apiSecret)
+  const filas: ComprobanteFudo[] = []
+  for (let n = 1; n <= MAX_PAGINAS; n++) {
+    const path = `${base}&page[size]=${TAM_PAGINA}&page[number]=${n}&sort=id`
+    let pagina: PaginaFudo
+    try {
+      pagina = await fudoGet(token, path) as PaginaFudo
+    } catch (e) {
+      if (!(e instanceof Error && e.message.includes(' 401'))) throw e
+      await olvidarFudoToken(cred.apiKey)
+      token = await getFudoToken(cred.apiKey, cred.apiSecret)
+      pagina = await fudoGet(token, path) as PaginaFudo
+    }
+    for (const d of pagina.data ?? []) {
+      const c = comprobanteDeFudo(d as Parameters<typeof comprobanteDeFudo>[0])
+      if (c) filas.push(c)
+    }
+    if ((pagina.data ?? []).length < TAM_PAGINA) return filas
+  }
+  throw new Error(`Más de ${MAX_PAGINAS * TAM_PAGINA} comprobantes en el período: no se importaron.`)
+}
+
+/** Trae y guarda las facturas de un local. Devuelve cuántas guardó. */
+export async function importarComprobantesLocal(supabase: Cliente, local: string, desde: string, hasta: string): Promise<number> {
+  let filas: ComprobanteFudo[]
+  try {
+    filas = await leerComprobantesFudo(local, desde, hasta)
+  } catch (e) {
+    if (!/429/.test(mensaje(e))) throw e
+    await esperar(ESPERA_REINTENTO_MS)
+    filas = await leerComprobantesFudo(local, desde, hasta)
+  }
+  if (filas.length === 0) return 0
+  const { data, error } = await supabase.rpc('fudo_comprobantes_aplicar', {
+    p_local: local, p_filas: filas as unknown as Database['public']['Functions']['fudo_comprobantes_aplicar']['Args']['p_filas'],
+  })
+  if (error) throw error
+  return Number(data ?? filas.length)
+}
+
 export interface ResultadoCobrosLocal {
   local: string
   ok: boolean
@@ -51,6 +100,9 @@ export interface ResultadoCobrosLocal {
   hasta?: string
   filas?: number
   error?: string
+  /** 20-12: facturas guardadas para la posición de IVA, o por qué no se pudieron traer (no frena los cobros). */
+  comprobantes?: number
+  errorComprobantes?: string
 }
 
 const esperar = (ms: number) => new Promise(r => setTimeout(r, ms))
@@ -104,7 +156,14 @@ export async function importarCobrosFudo(
         p_filas: filas as unknown as Database['public']['Functions']['fudo_cobros_aplicar']['Args']['p_filas'],
       })
       if (e) throw e
-      resultados.push({ local, ok: true, desde, hasta, filas: Number((data as { filas?: number } | null)?.filas ?? filas.length) })
+      const r: ResultadoCobrosLocal = { local, ok: true, desde, hasta, filas: Number((data as { filas?: number } | null)?.filas ?? filas.length) }
+      try {
+        r.comprobantes = await importarComprobantesLocal(supabase, local, desde, hasta)
+      } catch (ec) {
+        r.errorComprobantes = mensaje(ec)
+        console.error(`[comprobantes Fudo] ${local}: ${r.errorComprobantes}`)
+      }
+      resultados.push(r)
     } catch (e) {
       const texto = mensaje(e)
       await supabase.rpc('fudo_cobros_registrar_error', { p_local: local, p_desde: desde, p_hasta: hasta, p_origen: origen, p_error: texto })
