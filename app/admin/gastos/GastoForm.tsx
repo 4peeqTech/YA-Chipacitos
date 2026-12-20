@@ -365,6 +365,8 @@ export default function GastoForm({
   const ocupado = isPending || subiendo
 
   const esNuevo = gasto == null
+  // 20-12: un comprobante solo para el crédito fiscal no se paga: sin vencimiento ni forma de pago a la vista.
+  const esSoloIva = cuentas.find(c => c.codigo === form.cuenta)?.usoGastos === 'solo_iva'
   // G5: «Ya está pagado» ofrece solo las cuentas que van con la forma (la base lo valida igual).
   const tipoFormaPrevista = pagoCatalogos.formas.find(f => f.nombre === form.formaPago)?.tipo
   // Con cheques o tarjeta (cuotas) se paga desde Registrar pago, no como «Ya está pagado».
@@ -530,7 +532,8 @@ export default function GastoForm({
         return
       }
       toast.success(esNuevo
-        ? (form.yaPagado ? 'Gasto cargado y pagado' : 'Gasto cargado · queda pendiente de pago')
+        ? (esSoloIva ? 'Comprobante cargado · suma en la posición de IVA'
+          : form.yaPagado ? 'Gasto cargado y pagado' : 'Gasto cargado · queda pendiente de pago')
         : porConfirmar && !conCambios ? 'Monto confirmado' : 'Cambios guardados')
       if (esNuevo && enEspera.length) {
         const fallas = await subirAdjuntos(r.data, enEspera)
@@ -767,7 +770,7 @@ export default function GastoForm({
         <div className="sm:col-span-2">
           {form.comprobanteTipo === 'NC' ? (
             <p className="text-sm text-muted">Una nota de crédito no tiene vencimientos: queda a favor y se descuenta entera al pagarle al proveedor.</p>
-          ) : (
+          ) : esSoloIva ? null : (
             <SeccionVencimientos vencimientos={form.vencimientos} fecha={form.fecha} monto={form.monto}
               onCambio={vencimientos => cambiar({ vencimientos })} invalido={marca('vencimientos') !== ''} />
           )}
@@ -795,7 +798,7 @@ export default function GastoForm({
         <Field label="Forma de pago en Fudo">
           <p className="flex min-h-11 items-center gap-2 text-sm text-text">{form.formaPago} <IconLock size={14} className="text-muted" aria-label="La manda Fudo" /></p>
         </Field>
-      ) : (
+      ) : esSoloIva ? null : (
         <Field label="Forma de pago prevista" obligatorio>
           <ChipGroup opciones={formasPago.map(f => ({ value: f, label: f }))} value={form.formaPago} onChange={formaPago => cambiar({ formaPago })} />
         </Field>
@@ -822,7 +825,7 @@ export default function GastoForm({
         onQuitarEnEspera={i => setEnEspera(prev => prev.filter((_, j) => j !== i))}
       />
 
-      {esNuevo && form.comprobanteTipo !== 'NC' && cuentas.find(c => c.codigo === form.cuenta)?.usoGastos !== 'solo_iva' && (
+      {esNuevo && form.comprobanteTipo !== 'NC' && !esSoloIva && (
         <div className="space-y-3 rounded-xl border border-border px-4 py-3">
           <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-text">
             <input
@@ -974,6 +977,7 @@ export default function GastoForm({
             detalle: gasto.subtitulo || null,
             local: gasto.local,
             deFudo,
+            compraInterna: gasto.usoGastos === 'compra_interna',
           }]}
           cuentas={pagoCatalogos.cuentas}
           formas={pagoCatalogos.formas}

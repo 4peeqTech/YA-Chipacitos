@@ -113,6 +113,7 @@ export default function GastosLocalClient({ local, mes, mesHoy, hoy, gastos, err
 
 function FormGasto({ local, hoy, onClose }: { local: string; hoy: string; onClose: () => void }) {
   const toast = useToast()
+  const router = useRouter()
   const [pendiente, startTransition] = useTransition()
   const [fecha, setFecha] = useState(hoy)
   const [monto, setMonto] = useState<number | null>(null)
@@ -152,6 +153,8 @@ function FormGasto({ local, hoy, onClose }: { local: string; hoy: string; onClos
       if (!r.ok) { toast.error(r.error); return }
       toast.success(`Gasto de ${$(monto)} cargado`)
       onClose()
+      // Por si el refresh() del servidor tarda: se vio dos veces la lista vieja después de guardar (QA 20-12).
+      router.refresh()
     })
   }
 
@@ -219,6 +222,7 @@ function FormGasto({ local, hoy, onClose }: { local: string; hoy: string; onClos
 
 function FormAnular({ gasto, onClose }: { gasto: GastoLocal; onClose: () => void }) {
   const toast = useToast()
+  const router = useRouter()
   const [pendiente, startTransition] = useTransition()
   const [motivo, setMotivo] = useState('')
   const [intento, setIntento] = useState(false)
@@ -231,6 +235,8 @@ function FormAnular({ gasto, onClose }: { gasto: GastoLocal; onClose: () => void
       if (!r.ok) { toast.error(r.error); return }
       toast.success('Gasto anulado')
       onClose()
+      // Por si el refresh() del servidor tarda: se vio dos veces la lista vieja después de guardar (QA 20-12).
+      router.refresh()
     })
   }
 

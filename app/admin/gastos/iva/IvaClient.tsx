@@ -9,7 +9,7 @@ import AyudaLink from '@/components/ui/AyudaLink'
 import SelectorMes from '@/components/ui/SelectorMes'
 import { formatearMoneda } from '@/lib/formato'
 import { nombrePeriodo } from '@/lib/gastos/periodos'
-import type { ComprobanteIva, PosicionRazon } from '@/lib/gastos/iva'
+import { contarComprobantes, type ComprobanteIva, type PosicionRazon } from '@/lib/gastos/iva'
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 const dm = (f: string) => `${f.slice(8, 10)}/${f.slice(5, 7)}`
@@ -143,7 +143,7 @@ function Detalle({ titulo, comprobantes, lado, total }: { titulo: string; compro
   return (
     <details className="group rounded-xl bg-surface2">
       <summary className="presionable flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-3 text-sm">
-        <span className="text-text">{titulo} <span className="text-muted">({comprobantes.length})</span></span>
+        <span className="text-text">{titulo} <span className="text-muted">({contarComprobantes(comprobantes).toLocaleString('es-AR')})</span></span>
         <span className="shrink-0 font-semibold tabular-nums text-text">{formatearMoneda(total)}</span>
       </summary>
       <Lista comprobantes={comprobantes} lado={lado} />

@@ -37,6 +37,13 @@ export interface ComprobanteIva {
   iva: number
   percepcion: number
   total: number
+  /** Cuántos comprobantes representa (una fila de Fudo es un día entero). 20-12. */
+  cantidad: number
+}
+
+/** Cuántos comprobantes hay en una lista (las filas de Fudo agrupan muchos). */
+export function contarComprobantes(lista: Pick<ComprobanteIva, 'cantidad'>[]): number {
+  return lista.reduce((n, c) => n + c.cantidad, 0)
 }
 
 export interface PosicionRazon {
@@ -74,6 +81,7 @@ function comprobante(f: FilaIva): ComprobanteIva {
     id: f.documentoId, fecha: f.fecha, tipo: f.tipo, numero: f.numero, contraparte: f.contraparte, unidad: f.unidad,
     neto: centavos(s * Math.abs(f.neto ?? 0)), iva: centavos(s * Math.abs(f.iva)),
     percepcion: centavos(s * Math.abs(f.percepcion)), total: centavos(s * Math.abs(f.total)),
+    cantidad: f.cantidad ?? 1,
   }
 }
 
