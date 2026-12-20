@@ -309,7 +309,7 @@ export default function GastosClient({
       ),
       ocultarHasta: 'sm',
     },
-    { key: 'forma', header: 'Forma de pago', render: g => <span className="text-muted">{g.ultimoPagoForma ?? g.formaPago}</span>, ocultarHasta: 'lg' },
+    { key: 'forma', header: 'Forma de pago', render: g => <span className="text-muted">{g.usoGastos === 'solo_iva' ? '—' : g.ultimoPagoForma ?? g.formaPago}</span>, ocultarHasta: 'lg' },
     {
       key: 'monto',
       header: 'Monto',

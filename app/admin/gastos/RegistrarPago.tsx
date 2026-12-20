@@ -26,6 +26,8 @@ export interface ItemAPagar extends ItemPago {
   detalle: string | null
   local: string
   deFudo?: boolean
+  /** Compra de un local a la fábrica: se paga con la liquidación semanal; a mano, solo si hace falta (20-12). */
+  compraInterna?: boolean
 }
 
 interface Props {
@@ -208,6 +210,15 @@ function Cuerpo({ proveedorId, items, cuentas, formas, formaInicial, cuentaInici
 
   return (
     <div className="space-y-5">
+      {items.some(i => i.compraInterna) && (
+        <p role="note" className="flex gap-2 rounded-xl border border-warning bg-warning-bg px-4 py-3 text-sm font-medium text-warning">
+          <IconAlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden />
+          <span>
+            Es una compra a la fábrica: se paga con la liquidación semanal (Tesorería › Liquidación semanal). Pagala acá solo si no va a
+            entrar en una liquidación. Si la semana del local ya se liquidó o se va a liquidar, esta plata se cuenta dos veces.
+          </span>
+        </p>
+      )}
       <Field label="Forma de pago" obligatorio>
         <ChipGroup
           opciones={opciones.map(f => ({ value: f.nombre, label: f.nombre }))}

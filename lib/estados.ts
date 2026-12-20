@@ -63,6 +63,8 @@ export const ESTADOS = {
     'A favor':             { label: 'A favor',           tono: 'exito' },
     // Solo de pantalla: una nota de crédito ya usada en un pago (en la base, «Pagado»). G5.
     'Aplicada':            { label: 'Aplicada',          tono: 'neutro' },
+    // Solo de pantalla: un comprobante solo para el crédito fiscal (no se paga; en la base, «Pendiente de pago»). 20-12.
+    'Solo IVA':            { label: 'Solo IVA',     tono: 'info' },
   },
   // G9: tabla periodos. Un mes sin fila está abierto.
   periodos: {

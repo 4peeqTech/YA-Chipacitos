@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { IconCash, IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
@@ -196,10 +197,11 @@ function Historial({ historial, gestiona, onAnular }: { historial: FilaLiquidaci
       <h2 id="liq-historial" className="font-syne text-lg font-bold text-text">Liquidaciones de esta semana</h2>
       <ul className="divide-y divide-border rounded-2xl border border-border bg-surface">
         {semanales.map(l => (
-          <li key={l.id} className={`flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${l.anulado_en ? 'opacity-60' : ''}`}>
+          <li key={l.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 space-y-0.5 text-sm">
+              {/* Anulada: importe tachado y la insignia (con opacidad, el texto gris no llegaba al contraste mínimo). */}
               <p className="font-semibold text-text">
-                {l.local} · <span className="tabular-nums">{formatearMonedaExacta(l.efectivo + l.transferencia)}</span>
+                {l.local} · <span className={`tabular-nums ${l.anulado_en ? 'line-through' : ''}`}>{formatearMonedaExacta(l.efectivo + l.transferencia)}</span>
                 {l.anulado_en && <span className="ml-2 rounded-full bg-surface2 px-2 py-0.5 text-2xs font-bold uppercase text-muted">Anulada</span>}
               </p>
               <p className="text-muted">
@@ -235,6 +237,7 @@ function Opciones({ cuentas, vacia }: { cuentas: CuentaResumen[]; vacia: string 
 
 function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSemana; desde: string; hoy: string; cuentas: CuentaResumen[]; onClose: () => void }) {
   const toast = useToast()
+  const router = useRouter()
   const [pendiente, startTransition] = useTransition()
   const operables = cuentas.filter(cuentaOperable)
   const delLocal = operables.filter(c => c.unidad === fila.local)
@@ -278,6 +281,8 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
       toast.success(r.data.aFavor > 0.004 ? `${fila.local} liquidado · ${$(r.data.aFavor)} a favor`
         : r.data.queda > 0.004 ? `${fila.local}: quedan ${$(r.data.queda)} por pagar` : `${fila.local} liquidado`)
       onClose()
+      // Por si el refresh() del servidor tarda: se vio dos veces la lista vieja después de guardar (QA 20-12).
+      router.refresh()
     })
   }
 
@@ -365,6 +370,7 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
 
 function ModalAnular({ liq, onClose }: { liq: FilaLiquidacion; onClose: () => void }) {
   const toast = useToast()
+  const router = useRouter()
   const [pendiente, startTransition] = useTransition()
   const [motivo, setMotivo] = useState('')
   const [intento, setIntento] = useState(false)
@@ -377,6 +383,8 @@ function ModalAnular({ liq, onClose }: { liq: FilaLiquidacion; onClose: () => vo
       if (!r.ok) { toast.error(r.error); return }
       toast.success('Liquidación anulada')
       onClose()
+      // Por si el refresh() del servidor tarda: se vio dos veces la lista vieja después de guardar (QA 20-12).
+      router.refresh()
     })
   }
 
