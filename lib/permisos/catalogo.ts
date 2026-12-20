@@ -66,6 +66,7 @@ export const ACCIONES = {
   verTodasLasTareas: 'tareas.ver_todas',
   editarListasSupervision: 'supervision.editar_listas',
   cargarGastos: 'gastos.cargar',
+  cargarGastosLocal: 'gastos.cargar_local',
   pagarGastos: 'gastos.pagar',
   anularGastos: 'gastos.anular',
   cerrarMesGastos: 'gastos.cerrar_mes',
@@ -76,6 +77,10 @@ export const ACCIONES = {
 } as const
 
 const LISTA_ACCIONES: PermisoCatalogo[] = [
+  {
+    clave: ACCIONES.cargarGastosLocal, tipo: 'accion', area: 'locales', nombre: 'Cargar los gastos en efectivo de su local',
+    ayuda: 'Para los locales que no usan Fudo (Goya, Ituzaingó): cargar lo que se paga con la caja del local. Solo ve y carga los de su local; Administración los clasifica.',
+  },
   {
     clave: ACCIONES.verPlataCompras, tipo: 'accion', area: 'administracion', nombre: 'Ver la plata de Compras',
     ayuda: 'Precios, facturas, gasto por proveedor, deuda, cuenta corriente y notas de crédito.',
