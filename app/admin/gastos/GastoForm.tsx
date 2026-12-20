@@ -27,6 +27,7 @@ import {
   armarPagos, bloqueoFactura, formInicial, hayCambios, motivoNoAnular, tienePagos, validarGasto,
   type AdjuntoFila, type CampoGasto, type FormGasto, type GastoVista, type PagoVista, type ProveedorGasto,
 } from '@/lib/gastos/modelo'
+import { soloClasifica } from '@/lib/gastos/clasificar'
 import { ajustarAlMonto, conDesglose, repartoParaGuardar, vencimientosSegunComprobante } from '@/lib/gastos/carga'
 import {
   agregarAdjuntoGasto, anularGasto, anularPagoGasto, detalleGasto, guardarGasto, posiblesDuplicados, quitarAdjuntoGasto,
@@ -371,9 +372,12 @@ export default function GastoForm({
   // Un gasto de Fudo: monto, fecha, local y proveedor los manda Fudo.
   const candado = bloqueo != null || deFudo
   const conPagos = (gasto?.pagos ?? 0) > 0
-  const problema = validarGasto(form, esNuevo, deFudo, { candado, conPagos, pideComprobante: esNuevo })
-  const marca = (c: CampoGasto) => (intento && problema?.campo === c ? 'border-brand-red' : '')
   const conCambios = hayCambios(form, inicial)
+  // Ponerle la cuenta por primera vez (Fudo, cargado por el local) no pide motivo: no cambia la plata.
+  // Y sin cambios todavía no se muestra: aparece recién cuando se cambia algo que lo necesita.
+  const pideMotivo = conPagos && conCambios && !soloClasifica(inicial, form)
+  const problema = validarGasto(form, esNuevo, deFudo, { candado, conPagos: pideMotivo, pideComprobante: esNuevo })
+  const marca = (c: CampoGasto) => (intento && problema?.campo === c ? 'border-brand-red' : '')
   // Guardar (aunque sea sin cambios) confirma el monto de uno que se repite.
   const porConfirmar = gasto?.recurrente?.aConfirmar === true
 
@@ -514,7 +518,7 @@ export default function GastoForm({
         // Una NC va con un solo vencimiento (la base también lo asegura).
         vencimientos: (form.comprobanteTipo === 'NC' ? [{ fecha: form.fecha, importe: form.monto }] : form.vencimientos)
           .map(v => ({ fecha: v.fecha || null, importe: v.importe ?? 0 })),
-        motivo: conPagos ? form.motivoCambio.trim() : null,
+        motivo: pideMotivo ? form.motivoCambio.trim() : null,
       })
       if (!r.ok) {
         if (comprobanteUrl) void borrarArchivoGasto(comprobanteUrl)
@@ -888,7 +892,7 @@ export default function GastoForm({
         <p className="text-xs text-muted">Lo cargó {gasto.creadoPor}.</p>
       )}
 
-      {!esNuevo && conPagos && (
+      {!esNuevo && pideMotivo && (
         <Field label="Motivo del cambio" obligatorio ayuda="Este gasto ya tiene pagos: lo que cambies queda en el historial con este motivo.">
           <input aria-label="Motivo del cambio" value={form.motivoCambio} onChange={e => cambiar({ motivoCambio: e.target.value })}
             maxLength={300} className={`${controlClass} min-h-11 ${marca('motivoCambio')}`} />

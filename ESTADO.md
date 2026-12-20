@@ -30,7 +30,7 @@
 
 ## Hecho recientemente
 
-- 2026-12-20: Los locales sin Fudo cargan sus gastos en efectivo (Locales › Gastos).
+- 2026-12-20: Los locales sin Fudo cargan sus gastos en efectivo (Locales › Gastos). Clasificar por primera vez un gasto de Fudo o del local ya no pide «Motivo del cambio».
 - 2026-12-18: Compras internas fuera de la agenda (etapa 0) y liquidación semanal simple, en qa.
 - 2026-12-18: Llegaron las respuestas de Nico y quedó armado el plan de salida (artefacto «plan-salida-produccion»). Los links de Gastos › En espera abren Cerrar mes en el mes del gasto.
 - 2026-12-16: Cerrar mes con selector de mes e historial general, el mismo selector en Posición de IVA, botón para ocultar el menú en la computadora, Gastos y Agenda más rápidos, y arreglos de su QA.
