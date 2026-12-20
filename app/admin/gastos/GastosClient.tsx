@@ -58,6 +58,7 @@ const ORIGENES: { value: OrigenGasto | ''; label: string }[] = [
   { value: 'manual', label: 'Cargados acá' },
   { value: 'factura', label: 'De facturas' },
   { value: 'fudo', label: 'De los locales (Fudo)' },
+  { value: 'local', label: 'Cargados por el local' },
   { value: 'recurrente', label: 'Que se repiten' },
 ]
 
@@ -409,7 +410,7 @@ export default function GastosClient({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-warning bg-warning-bg px-4 py-2 text-sm font-medium text-warning">
           <IconAlertTriangle size={16} className="shrink-0" aria-hidden />
           {/* min-w-48: en el celular los links bajan de renglón en vez de aplastar el texto en una columna. */}
-          <span className="min-w-48 flex-1">{plural(resumen.sinClasificarCount, 'gasto de Fudo', 'gastos de Fudo')} de este período sin cuenta.</span>
+          <span className="min-w-48 flex-1">{plural(resumen.sinClasificarCount, 'gasto', 'gastos')} de este período sin cuenta (de Fudo o cargados por los locales).</span>
           {veClasificar && (
             <Link href="/admin/gastos/clasificar" className="presionable inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4">
               Clasificar por lo que dice Fudo

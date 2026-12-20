@@ -9766,6 +9766,23 @@ export type Database = {
         Args: { p_id: string; p_motivo: string }
         Returns: undefined
       }
+      gastos_local_anular: { Args: { p_id: string; p_motivo: string }; Returns: undefined }
+      gastos_local_cargar: { Args: { p: Json }; Returns: string }
+      gastos_local_listar: {
+        Args: { p_local: string; p_mes: string }
+        Returns: {
+          cargado_por: string | null
+          clasificado: boolean
+          con_ticket: boolean
+          detalle: string
+          estado: string
+          fecha: string
+          id: string
+          mio: boolean
+          monto: number
+          origen: string
+        }[]
+      }
       liquidacion_anular: { Args: { p_id: string; p_motivo: string }; Returns: undefined }
       liquidacion_apertura: { Args: { p_hasta: string; p_nota?: string }; Returns: Json }
       liquidacion_registrar: { Args: { p: Json }; Returns: Json }

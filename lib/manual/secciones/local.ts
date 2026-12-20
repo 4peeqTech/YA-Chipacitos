@@ -9,8 +9,9 @@ export const local: SeccionManual = {
   roles: ['local'],
   modulos: [],
   resumen: 'Pedidos al mayorista, seguimiento, mensajes y recepción de lo que llega.',
-  actualizado: '2026-11-26',
+  actualizado: '2026-12-20',
   novedades: [
+    { fecha: '2026-12-20', texto: 'Los locales que no usan Fudo (Goya, Ituzaingó) cargan en **Gastos** lo que pagan con la caja del local, con la foto del ticket.' },
     { fecha: '2026-11-26', texto: 'Si trabajás con **más de una sucursal**, elegí en cuál estás en **Sucursal**, debajo del encabezado: lo que pedís, los pedidos y el carrito son de esa. Con más de un área (por ejemplo Administración y Locales), **Área** te lleva de una a otra.' },
     { fecha: '2026-11-17', texto: 'Cuando sale una **versión nueva** del sistema aparece un cartel arriba. Guardá lo que estés cargando y tocá **Actualizar**.' },
     { fecha: '2026-10-22', texto: 'Pantalla **Pedir** nueva: arriba están **Tus habituales**, escribís la cantidad (con atajos **+5 / +10 / +25**) y listo, sin botón Agregar. Los productos sin stock se ven en gris.' },
@@ -28,7 +29,25 @@ export const local: SeccionManual = {
         { tipo: 'lista', items: [
           '**Pedir**: armar y mandar un pedido nuevo.',
           '**Pedidos**: tus pedidos, en curso y anteriores. El número en el menú te dice cuántos están en camino sin confirmar.',
+          '**Gastos** (solo los locales que no usan Fudo): cargar lo que se paga con la caja del local.',
         ] },
+      ],
+    },
+    {
+      ancla: 'gastos',
+      titulo: 'Cargar los gastos en efectivo',
+      bloques: [
+        { tipo: 'parrafo', texto: 'En los locales que no usan Fudo (Goya, Ituzaingó), lo que se paga con la plata de la caja se carga en **Gastos**. Así, cuando se rinde el efectivo, cierra con lo que se vendió menos lo que se gastó.' },
+        {
+          tipo: 'pasos',
+          pasos: [
+            { texto: 'Tocá **Cargar gasto**. Poné el **monto**, la **fecha** y **qué se compró o qué se pagó** (por ejemplo «arreglo de la canilla»). Si sabés a quién se le pagó, ponelo en **A quién**.' },
+            { texto: 'Si hay ticket o factura, tocá **Sacar foto del ticket**. Si no hay, elegí **No hay ticket** y contá por qué.' },
+            { texto: 'Tocá **Guardar**. Queda pagado con la caja del local y **A revisar por Administración**: cuando lo revisan, dice **Revisado**.' },
+            { texto: 'Si te equivocaste, tocá **Anular** en el gasto y contá por qué. Se puede mientras Administración no lo haya revisado; después, pedíselo a ellos.' },
+          ],
+        },
+        { tipo: 'parrafo', texto: 'Ves solo los gastos de tu local. Arriba elegís el mes.' },
       ],
     },
     {

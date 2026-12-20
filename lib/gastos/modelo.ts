@@ -115,6 +115,14 @@ function titulos(g: GastoFila, fudo: GastoVista['fudo']): { titulo: string; subt
   if (nombrePlantilla) {
     return { titulo: nombrePlantilla, subtitulo: [g.proveedor_nombre, g.cuenta_nombre].filter(Boolean).join(' · ') }
   }
+  // Cargado por el local (20-12): lo que escribió el local, y abajo la cuenta o «Sin clasificar».
+  if (g.origen === 'local') {
+    const detalle = (g.observaciones ?? '').split('\n')[0].trim()
+    return {
+      titulo: g.proveedor_nombre ?? (detalle || 'Gasto del local'),
+      subtitulo: [g.cuenta_nombre ?? 'Sin clasificar', 'cargado por el local'].join(' · '),
+    }
+  }
   return {
     titulo: g.proveedor_nombre ?? g.cuenta_nombre ?? '—',
     subtitulo: (g.proveedor_nombre ? g.cuenta_nombre : g.rubro) ?? '',
@@ -277,8 +285,9 @@ export const POR_PAGINA = 50
 export type FiltroEstadoGasto = 'todos' | 'pendientes' | 'pagados' | 'anulados' | 'espera'
 const ESTADOS_FILTRO: readonly FiltroEstadoGasto[] = ['todos', 'pendientes', 'pagados', 'anulados', 'espera']
 
-export type OrigenGasto = 'manual' | 'factura' | 'fudo' | 'recurrente'
-const ORIGENES: readonly OrigenGasto[] = ['manual', 'factura', 'fudo', 'recurrente']
+/** 'local' (20-12): gastos en efectivo que carga el local sin Fudo (Goya, Ituzaingó). */
+export type OrigenGasto = 'manual' | 'factura' | 'fudo' | 'recurrente' | 'local'
+const ORIGENES: readonly OrigenGasto[] = ['manual', 'factura', 'fudo', 'recurrente', 'local']
 
 function aOrigen(v: string | null): OrigenGasto {
   return ORIGENES.includes(v as OrigenGasto) ? (v as OrigenGasto) : 'manual'

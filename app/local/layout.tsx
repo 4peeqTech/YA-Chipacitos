@@ -1,6 +1,6 @@
 import { exigirArea, sucursalesDeLocales } from '@/lib/permisos/servidor'
-import { opcionesDeArea, puedePantalla } from '@/lib/permisos/acceso'
-import { Plus, ClipboardList, ListTodo, HelpCircle } from 'lucide-react'
+import { opcionesDeArea, puede, puedePantalla } from '@/lib/permisos/acceso'
+import { Plus, ClipboardList, ListTodo, HelpCircle, Wallet } from 'lucide-react'
 import { IconBuildingStore } from '@tabler/icons-react'
 import LayoutOperativo from '@/components/layout/LayoutOperativo'
 import BarraContexto from '@/components/layout/BarraContexto'
@@ -24,6 +24,8 @@ export default async function LocalLayout({ children }: { children: React.ReactN
   const navItems = [
     { href: '/local/pedidos',   label: 'Pedir',   icon: <Plus size={20} /> },
     { href: '/local/historial', label: 'Pedidos', icon: <ClipboardList size={20} />, badge: enCamino ?? 0 },
+    // Locales sin Fudo (20-12): cargan sus gastos en efectivo.
+    ...(acceso.esAdmin || puede(acceso, 'gastos.cargar_local') ? [{ href: '/local/gastos', label: 'Gastos', icon: <Wallet size={20} /> }] : []),
     ...(puedePantalla(acceso, 'tareas') ? [{ href: '/tareas', label: 'Tareas', icon: <ListTodo size={20} /> }] : []),
     { href: '/ayuda',           label: 'Ayuda',   icon: <HelpCircle size={20} /> },
   ]
