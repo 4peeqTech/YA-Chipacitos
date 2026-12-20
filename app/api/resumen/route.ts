@@ -63,7 +63,8 @@ export async function GET(req: NextRequest) {
   const gastosPorLocal: Record<string, Record<string, number>> = {}
   for (const g of gastos ?? []) {
     // Lo que no es gasto (retiros, bienes de uso, capital de préstamos) no va al Resumen.
-    if (g.uso_gastos === 'otro_pago' || !g.unidad) continue
+    // Lo que no es gasto: retiros y bienes de uso, y los comprobantes solo para el crédito fiscal (20-12).
+    if (g.uso_gastos === 'otro_pago' || g.uso_gastos === 'solo_iva' || !g.unidad) continue
     const local = g.unidad
     const cat = g.categoria || 'Sin clasificar'
     if (!gastosPorLocal[local]) gastosPorLocal[local] = {}
