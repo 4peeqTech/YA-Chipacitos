@@ -382,7 +382,9 @@ export default function GastoForm({
   // Ponerle la cuenta por primera vez (Fudo, cargado por el local) no pide motivo: no cambia la plata.
   // Y sin cambios todavía no se muestra: aparece recién cuando se cambia algo que lo necesita.
   const pideMotivo = conPagos && conCambios && !soloClasifica(inicial, form)
-  const problema = validarGasto(form, esNuevo, deFudo, { candado, conPagos: pideMotivo, pideComprobante: esNuevo })
+  // Crédito fiscal: los vencimientos no se ven, así que no pueden trabar el guardado (uno solo, sin fecha).
+  const formValidado = esSoloIva ? { ...form, vencimientos: [{ fecha: '', importe: form.monto }] } : form
+  const problema = validarGasto(formValidado, esNuevo, deFudo, { candado, conPagos: pideMotivo, pideComprobante: esNuevo })
   const marca = (c: CampoGasto) => (intento && problema?.campo === c ? 'border-brand-red' : '')
   // Guardar (aunque sea sin cambios) confirma el monto de uno que se repite.
   const porConfirmar = gasto?.recurrente?.aConfirmar === true
@@ -507,7 +509,7 @@ export default function GastoForm({
         monto: form.monto ?? 0,
         formaPago: form.formaPago,
         observaciones: form.observaciones.trim() || null,
-        fechaVencimiento: form.vencimientos[0]?.fecha || null,
+        fechaVencimiento: esSoloIva ? null : form.vencimientos[0]?.fecha || null,
         pago: esNuevo && form.yaPagado ? { fechaPago: form.fechaPago, caja: form.caja, comprobanteUrl } : null,
         comprobante: candado || !form.comprobanteTipo ? null : {
           tipo: form.comprobanteTipo,
@@ -522,7 +524,7 @@ export default function GastoForm({
         periodo: form.periodo || null,
         reparto: repartoParaGuardar(form.repartir, form.reparto, form.repartoModo),
         // Una NC va con un solo vencimiento (la base también lo asegura).
-        vencimientos: (form.comprobanteTipo === 'NC' ? [{ fecha: form.fecha, importe: form.monto }] : form.vencimientos)
+        vencimientos: (form.comprobanteTipo === 'NC' ? [{ fecha: form.fecha, importe: form.monto }] : formValidado.vencimientos)
           .map(v => ({ fecha: v.fecha || null, importe: v.importe ?? 0 })),
         motivo: pideMotivo ? form.motivoCambio.trim() : null,
       })
