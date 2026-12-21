@@ -1,6 +1,7 @@
 // Gastos de Fudo en la base de DEV: sincronizar o empezar de cero.
 //
 //   npx tsx scripts/gastos-fudo-dev.ts sincronizar
+//   npx tsx scripts/gastos-fudo-dev.ts sincronizar --prod   (salida: variables de producción en el entorno)
 //   npx tsx scripts/gastos-fudo-dev.ts reiniciar     (borra los gastos de origen fudo y su registro)
 //
 // Solo lee Fudo. Se niega a correr si .env.local no apunta a dev.
@@ -15,8 +16,13 @@ for (const linea of readFileSync('.env.local', 'utf8').split(/\r?\n/)) {
   if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^"|"$/g, '')
 }
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
-if (!url.includes(REF_DEV)) {
-  console.error(`No es dev (${url}). No hago nada.`)
+// Salida de diciembre 2026: la primera sincronización de producción se corre con
+// `sincronizar --prod` y las variables de producción en el entorno (scripts/salida-2026-12.sh
+// gastos-fudo). «reiniciar» borra: nunca en producción.
+const REF_PROD = 'ahlpthzsjipdpcnjbfdk'
+const enProd = process.argv.includes('--prod') && process.argv[2] === 'sincronizar' && url.includes(REF_PROD)
+if (!url.includes(REF_DEV) && !enProd) {
+  console.error(`No es dev (${url}). Para producción solo vale «sincronizar --prod». No hago nada.`)
   process.exit(1)
 }
 process.env.GASTOS_FUDO_SYNC = 'on'
