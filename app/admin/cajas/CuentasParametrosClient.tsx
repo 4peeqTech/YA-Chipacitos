@@ -77,17 +77,18 @@ function saldoTexto(c: CuentaParam): string {
  * Parámetros › Cuentas (G4): cajas, bancos, Mercado Pago y tarjetas. El saldo
  * inicial con su fecha es el punto de partida del saldo que calcula Tesorería.
  */
-export default function CuentasParametrosClient({ cuentas, errorCarga, unidades, razones, hoy }: {
+export default function CuentasParametrosClient({ cuentas, errorCarga, unidades, razones, hoy, nueva = false }: {
   cuentas: CuentaParam[]
   errorCarga: string | null
   unidades: string[]
   razones: { id: string; nombre: string }[]
   hoy: string
+  nueva?: boolean
 }) {
   const acceso = useAcceso()
   const gestiona = !!acceso && (acceso.esAdmin || puede(acceso, 'tesoreria.gestionar'))
   const toast = useToast()
-  const [form, setForm] = useState<Form | null>(null)
+  const [form, setForm] = useState<Form | null>(nueva ? { ...VACIO, fecha: '' } : null)
   const [intento, setIntento] = useState(false)
   const [pendiente, startTransition] = useTransition()
 

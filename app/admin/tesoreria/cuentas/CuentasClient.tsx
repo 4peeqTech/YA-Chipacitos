@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { IconLock,
   IconAlertTriangle, IconArrowLeft, IconArrowsExchange, IconBuildingBank, IconBuildingStore, IconCash, IconChevronLeft,
-  IconChevronRight, IconCreditCard, IconRefresh, IconScale, IconWallet,
+  IconChevronRight, IconCreditCard, IconPlus, IconRefresh, IconScale, IconWallet,
 } from '@tabler/icons-react'
 import PageHeader from '@/components/ui/PageHeader'
 import AyudaLink from '@/components/ui/AyudaLink'
@@ -79,6 +79,13 @@ export default function CuentasClient({
           >
             <IconArrowsExchange size={16} aria-hidden /> Transferir entre cuentas
           </button>
+          {/* 22-12 (Nico): agregar una cuenta sin buscar dónde se parametriza. */}
+          <Link
+            href="/admin/cajas?nueva=1"
+            className="presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2"
+          >
+            <IconPlus size={16} aria-hidden /> Agregar cuenta
+          </Link>
           <button
             type="button"
             onClick={() => setModal('ajustar')}

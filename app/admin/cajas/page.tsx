@@ -5,7 +5,9 @@ import CuentasParametrosClient, { type CuentaParam } from './CuentasParametrosCl
 export const metadata = { title: 'Cuentas | YA! Chipacitos' }
 
 // Parámetros › Cuentas (G4). La tabla se sigue llamando `cajas` (hay FK por nombre).
-export default async function CuentasParametrosPage() {
+export default async function CuentasParametrosPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  // 22-12: «Agregar cuenta» de Tesorería › Cuentas llega con ?nueva=1 y abre el alta.
+  const nueva = (await searchParams).nueva === '1'
   const supabase = await createClientTipado()
   const [{ data: cuentas, error }, { data: unidades }, { data: razones }] = await Promise.all([
     supabase.from('cajas')
@@ -21,6 +23,7 @@ export default async function CuentasParametrosPage() {
       unidades={(unidades ?? []).filter(u => u.activo !== false).map(u => u.sucursal)}
       razones={(razones ?? []).filter(r => r.activo).map(r => ({ id: r.id, nombre: r.nombre }))}
       hoy={hoyISOArgentina()}
+      nueva={nueva}
     />
   )
 }

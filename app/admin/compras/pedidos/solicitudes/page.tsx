@@ -23,7 +23,7 @@ export default async function SolicitudesPage({
       .select('*, fabrica_conteos(semana_desde, semana_hasta, masas_proyectadas, fuera_de_dia, motivo_fuera_de_dia), compras_solicitud_items(*), compras_pedidos(id, numero, proveedores(nombre))')
       .order('created_at', { ascending: false }),
     // Todos: una línea de un proveedor archivado tiene que mostrarlo (B3, E19).
-    supabase.from('proveedores').select('id, nombre, estado').order('nombre'),
+    supabase.from('proveedores').select('id, nombre, estado').neq('tipo', 'nomina').order('nombre'),
     supabase.from('compras_item_proveedores').select('item_id, proveedor_id').eq('activo', true),
   ])
 

@@ -6187,6 +6187,7 @@ export type Database = {
           plazo_dias: number | null
           plazos_cuotas: number[] | null
           tiempo_entrega: string | null
+          tipo: string
           updated_at: string
         }
         ComputedFields: never
@@ -6212,6 +6213,7 @@ export type Database = {
           plazo_dias?: number | null
           plazos_cuotas?: number[] | null
           tiempo_entrega?: string | null
+          tipo?: string
           updated_at?: string
         }
         Update: {
@@ -6236,6 +6238,7 @@ export type Database = {
           plazo_dias?: number | null
           plazos_cuotas?: number[] | null
           tiempo_entrega?: string | null
+          tipo?: string
           updated_at?: string
         }
         Relationships: [
@@ -10036,7 +10039,7 @@ export type Database = {
       }
       posberry_ventas_aplicar: { Args: { p_filas: Json }; Returns: Json }
       proveedores_alta_rapida: {
-        Args: { p_cuenta?: string; p_cuit?: string; p_nombre?: string }
+        Args: { p_cuenta?: string; p_cuit?: string; p_nombre?: string; p_tipo?: string }
         Returns: string
       }
       proveedores_archivar: {

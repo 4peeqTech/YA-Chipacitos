@@ -53,6 +53,8 @@ export function CampoProveedor({
   const [alta, setAlta] = useState(false)
   const [nombre, setNombre] = useState('')
   const [cuit, setCuit] = useState('')
+  // 22-12 (Nico): un empleado se da de alta como «nómina», sin CUIT obligatorio.
+  const [tipo, setTipo] = useState<'proveedor' | 'nomina'>('proveedor')
   const [cuenta, setCuenta] = useState('')
   const [error, setError] = useState('')
   const [pendiente, startTransition] = useTransition()
@@ -63,13 +65,13 @@ export function CampoProveedor({
 
   function darDeAlta() {
     if (!nombre.trim()) { setError('Falta el nombre.'); return }
-    if (!cuitValido(cuit)) { setError('El CUIT no es válido: son 11 números.'); return }
+    if ((tipo === 'proveedor' || cuit.trim()) && !cuitValido(cuit)) { setError('El CUIT no es válido: son 11 números.'); return }
     setError('')
     startTransition(async () => {
-      const r = await altaRapidaProveedor({ nombre, cuit, cuenta: cuenta || null })
+      const r = await altaRapidaProveedor({ nombre, cuit, cuenta: cuenta || null, tipo })
       if (!r.ok) { setError(r.error); return }
       onElegir({ id: r.data.id, nombre: r.data.nombre, estado: 'activo', cuenta: r.data.cuenta, plazo_dias: null, plazos_cuotas: null })
-      setAlta(false); setNombre(''); setCuit(''); setCuenta('')
+      setAlta(false); setNombre(''); setCuit(''); setCuenta(''); setTipo('proveedor')
     })
   }
 
@@ -95,14 +97,15 @@ export function CampoProveedor({
       )}
       {alta && !sinProveedor && (
         <div className="space-y-3 rounded-xl border border-border bg-surface2 p-3">
-          <p className="text-sm font-semibold text-text">Proveedor nuevo</p>
+          <ChipGroup opciones={[{ value: 'proveedor' as const, label: 'Proveedor' }, { value: 'nomina' as const, label: 'Empleado (nómina)' }]}
+            value={tipo} onChange={setTipo} />
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm">
               <span className="mb-1 block text-xs font-semibold text-muted">Nombre</span>
               <input value={nombre} onChange={e => setNombre(e.target.value)} maxLength={120} className={`${controlClass} min-h-11`} />
             </label>
             <label className="block text-sm">
-              <span className="mb-1 block text-xs font-semibold text-muted">CUIT</span>
+              <span className="mb-1 block text-xs font-semibold text-muted">{tipo === 'nomina' ? 'CUIL (opcional)' : 'CUIT'}</span>
               <input value={cuit} onChange={e => setCuit(e.target.value)} inputMode="numeric" placeholder="30-12345678-9" className={`${controlClass} min-h-11`} />
             </label>
           </div>
@@ -117,7 +120,7 @@ export function CampoProveedor({
               {pendiente ? <Puntos /> : <IconPlus size={16} aria-hidden />} Dar de alta y elegir
             </button>
             <button type="button" onClick={() => setAlta(false)} disabled={pendiente} className={botonTexto}>Cancelar</button>
-            <span className="text-xs text-muted">Queda «a revisar» en Proveedores.</span>
+            <span className="text-xs text-muted">{tipo === 'nomina' ? 'No aparece en Compras.' : 'Queda «a revisar» en Proveedores.'}</span>
           </div>
         </div>
       )}
@@ -194,7 +197,7 @@ export function SeccionComprobante({
         </Field>
       )}
       {tipo === 'sin_factura' && (
-        <Field label="Por qué no hay factura" obligatorio>
+        <Field label="Por qué no hay factura" ayuda="Opcional.">
           <input aria-label="Por qué no hay factura" value={motivo} onChange={e => onCambio({ comprobanteMotivo: e.target.value })}
             maxLength={300} placeholder="Por ejemplo: F.931, compra en la feria" className={`${controlClass} min-h-11 ${invalido ? 'border-brand-red' : ''}`} />
         </Field>

@@ -222,9 +222,11 @@ export default function GastosClient({
   const mes = mesDe(hoy)
   const esMesActual = filtros.desde === mes.desde && filtros.hasta === mes.hasta
   const conFiltros = hayFiltros(filtros, hoy)
+  // 22-12 (Nico): «Limpiar filtros» saca todo, también el mes: así se ven los mismos números que en la Agenda.
+  const todoSinFiltros = paramsDeFiltros({ ...filtros, pagina: 1 }, hoy) === 'periodo=todo'
   function limpiar() {
     setBusqueda('')
-    ir({ desde: mes.desde, hasta: mes.hasta, estado: 'todos', local: '', q: '', origen: '', cuenta: '' })
+    ir({ desde: '', hasta: '', estado: 'todos', local: '', q: '', origen: '', cuenta: '' })
   }
 
   const paginas = Math.max(1, Math.ceil(cantidad / POR_PAGINA))
@@ -502,7 +504,7 @@ export default function GastosClient({
             {filtros.cuenta && !filtroCuenta.some(o => o.value === filtros.cuenta) && <option value={filtros.cuenta}>{filtros.cuenta}</option>}
           </select>
           <SearchInput value={busqueda} onChange={setBusqueda} placeholder="Buscar proveedor, factura o pedido" className="w-full sm:w-72" />
-          <ClearFiltersButton visible={conFiltros} onClick={limpiar} />
+          <ClearFiltersButton visible={!todoSinFiltros} onClick={limpiar} />
           {navegando && <span className="inline-flex items-center gap-2 text-sm text-muted" aria-live="polite"><Puntos /> Buscando</span>}
         </div>
         <LineaFudo fudo={fudo} actualizando={actualizando} alDiaEn={alDiaEn} onActualizar={() => actualizar(false)} />

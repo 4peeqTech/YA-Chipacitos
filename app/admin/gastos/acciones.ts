@@ -311,13 +311,14 @@ export async function posiblesDuplicados(entrada: { proveedorId: string; numero:
 }
 
 /** B1: alta rápida de proveedor desde el formulario. Queda «a revisar». */
-export async function altaRapidaProveedor(entrada: { nombre: string; cuit: string; cuenta: string | null }): Promise<Resultado<{ id: string; nombre: string; cuenta: string | null }>> {
+export async function altaRapidaProveedor(entrada: { nombre: string; cuit: string; cuenta: string | null; tipo?: 'proveedor' | 'nomina' }): Promise<Resultado<{ id: string; nombre: string; cuenta: string | null }>> {
   const nombre = entrada.nombre.trim()
-  if (!nombre) return fallo(null, 'Falta el nombre del proveedor.')
+  const tipo = entrada.tipo === 'nomina' ? 'nomina' : 'proveedor'
+  if (!nombre) return fallo(null, tipo === 'nomina' ? 'Falta el nombre del empleado.' : 'Falta el nombre del proveedor.')
   try {
     const supabase = await createClientTipado()
     const { data, error } = await supabase.rpc('proveedores_alta_rapida', {
-      p_nombre: nombre, p_cuit: entrada.cuit, p_cuenta: entrada.cuenta ?? undefined,
+      p_nombre: nombre, p_cuit: entrada.cuit.trim() || undefined, p_cuenta: entrada.cuenta ?? undefined, p_tipo: tipo,
     })
     if (error) return fallo(error, 'No se pudo dar de alta el proveedor.')
     refresh()

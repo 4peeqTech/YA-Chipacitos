@@ -316,6 +316,7 @@ export default function ProveedorFicha({
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>{proveedor.nombre}</span>
             <EstadoBadge dominio="proveedores" estado={archivado ? 'archivado' : 'activo'} />
+            {proveedor.tipo === 'nomina' && <span className="rounded-full border border-border px-2 py-0.5 text-xs font-semibold text-muted">Empleado (nómina)</span>}
             {proveedor.categoria && <span className="inline-flex items-center gap-1 text-sm font-normal text-muted"><Tag size={13} />{proveedor.categoria}</span>}
           </span>
         }

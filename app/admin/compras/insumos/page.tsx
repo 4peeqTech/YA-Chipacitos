@@ -36,7 +36,7 @@ export default async function InsumosPage({
     // A2a (C2): todos los proveedores, sin filtrar por "Sugerir cantidades al
     // pedir". Los archivados sirven para mostrar el nombre de un par viejo; el
     // selector ofrece solo los activos.
-    supabase.from('proveedores').select('id, nombre, estado').order('nombre'),
+    supabase.from('proveedores').select('id, nombre, estado').neq('tipo', 'nomina').order('nombre'),
     supabase.from('compras_categorias').select('id, nombre').order('orden'),
     supabase
       .from('fabrica_conteo_definicion_items')

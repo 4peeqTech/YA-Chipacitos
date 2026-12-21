@@ -528,9 +528,7 @@ export function validarGasto(
     if (['A', 'B', 'C', 'NC'].includes(f.comprobanteTipo) && !f.comprobanteNumero.trim()) {
       return { campo: 'comprobante', mensaje: 'Falta el número del comprobante.' }
     }
-    if (f.comprobanteTipo === 'sin_factura' && !f.comprobanteMotivo.trim()) {
-      return { campo: 'comprobante', mensaje: 'Contá por qué no hay factura.' }
-    }
+    // 22-12 (Nico): el motivo de «sin factura» es opcional.
   }
   if (opciones.soloIva) {
     const falta = faltaParaCreditoFiscal(f.comprobanteTipo, f.desglose)

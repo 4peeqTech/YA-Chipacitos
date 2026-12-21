@@ -34,6 +34,7 @@ export function consultarProveedores(supabase: Cliente) {
     .from('proveedores')
     .select('id, nombre, local_facturacion_id, contacto_nombre, contacto_telefono, maneja_stock')
     .eq('estado', 'activo')
+    .neq('tipo', 'nomina') // 22-12: los empleados (nómina) no son proveedores de Compras
     .order('nombre')
 }
 

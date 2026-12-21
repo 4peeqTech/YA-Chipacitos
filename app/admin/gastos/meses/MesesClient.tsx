@@ -210,6 +210,11 @@ export default function MesesClient({ meses, historial, errorCarga, errorHistori
         acciones={<AyudaLink seccion="admin" ancla="gastos-cerrar-mes" />}
       />
 
+      {/* 22-12 (Nico): la regla es cerrar el mes anterior hasta el 10; es un aviso, no bloquea nada. */}
+      <p className="max-w-3xl rounded-xl border border-border bg-surface2 px-4 py-3 text-sm text-text">
+        <b>El mes anterior se cierra hasta el día 10.</b> Es la regla para pasarle los números al contador: el sistema no lo cierra solo.
+      </p>
+
       <p className="max-w-3xl text-sm text-muted">
         Los números de un mes que ya se pasó al contador no cambian solos. Si hace falta corregir algo, se pide que lo reabran con un motivo:
         lo decide quien tiene «Reabrir meses» y queda en el historial.
