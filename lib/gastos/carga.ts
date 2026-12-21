@@ -39,6 +39,25 @@ export interface Desglose {
 
 export const DESGLOSE_VACIO: Desglose = { neto: null, iva21: null, iva105: null, iva27: null, percepIva: null, percepIibb: null, otros: null }
 
+/**
+ * 21-12: un comprobante solo para el crédito fiscal (cuenta 1.4.01.03) suma únicamente su IVA,
+ * así que tiene que ser una Factura A (o su nota de crédito) con el neto y el IVA cargados.
+ * Lo usan el formulario y la acción del servidor.
+ */
+export function faltaParaCreditoFiscal(
+  tipo: TipoComprobante | '' | null,
+  d: Pick<Desglose, 'neto' | 'iva21' | 'iva105' | 'iva27'>,
+): { campo: 'comprobante' | 'desglose'; mensaje: string } | null {
+  if (!conDesglose(tipo ?? '')) {
+    return { campo: 'comprobante', mensaje: 'Un comprobante solo para el crédito fiscal es una Factura A (o su nota de crédito).' }
+  }
+  const iva = (d.iva21 ?? 0) + (d.iva105 ?? 0) + (d.iva27 ?? 0)
+  if (d.neto == null || d.neto <= 0 || iva <= 0) {
+    return { campo: 'desglose', mensaje: 'Cargá el neto y el IVA en «Neto, IVA e impuestos»: es lo único que suma en la posición de IVA.' }
+  }
+  return null
+}
+
 export function sumaDesglose(d: Desglose): number {
   return r2([d.neto, d.iva21, d.iva105, d.iva27, d.percepIva, d.percepIibb, d.otros].reduce<number>((s, x) => s + (x ?? 0), 0))
 }

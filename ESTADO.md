@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 2026-12-20
+Última actualización: 2026-12-21
 
 ## Próxima entrega
 
@@ -31,6 +31,7 @@
 ## Hecho recientemente
 
 - 2026-12-20: Los locales sin Fudo cargan sus gastos en efectivo (Locales › Gastos). Clasificar por primera vez un gasto de Fudo o del local ya no pide «Motivo del cambio». Comprobantes solo para el crédito fiscal. IVA de las ventas de los locales con Fudo en la posición de IVA. Arreglado el filtro de cuenta «Compras internas» de Gastos, que mostraba todo.
+- 2026-12-21: Los comprobantes solo para el crédito fiscal piden el neto y el IVA (tienen que ser Factura A o su nota de crédito), porque sin eso no suman en la posición de IVA. Si la lista de Gastos no carga, el motivo queda en los registros de Vercel.
 - 2026-12-20: Arreglos de la prueba de la salida, en qa: pagar a mano una compra a la fábrica avisa que se paga con la liquidación semanal (se deja a propósito); los comprobantes solo para el crédito fiscal no piden forma de pago ni vencimiento y se ven como «Solo IVA»; la posición de IVA cuenta facturas y no días; el historial de liquidaciones se lee mejor.
 - 2026-12-18: Compras internas fuera de la agenda (etapa 0) y liquidación semanal simple, en qa.
 - 2026-12-18: Llegaron las respuestas de Nico y quedó armado el plan de salida (artefacto «plan-salida-produccion»). Los links de Gastos › En espera abren Cerrar mes en el mes del gasto.

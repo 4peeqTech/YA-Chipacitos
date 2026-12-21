@@ -52,14 +52,23 @@ export async function listarGastos(supabase: Cliente, f: FiltrosLista): Promise<
   // Se pide solo el total, para que la página pueda ir a la última.
   if (lista.error?.code === 'PGRST103') {
     const { count, error } = await supabase.rpc('gastos_listar', argsFiltros(f), { count: 'exact', head: true })
+    registrarErrorLista(error, resumen.error, f)
     return { filas: [], cantidad: count ?? 0, resumen: leerResumen(resumen.data), error: error ?? resumen.error }
   }
+  registrarErrorLista(lista.error, resumen.error, f)
   return {
     filas: lista.data ?? [],
     cantidad: lista.count ?? 0,
     resumen: leerResumen(resumen.data),
     error: lista.error ?? resumen.error,
   }
+}
+
+// 21-12: «No pudimos cargar los gastos» salió dos veces en la QA y no quedaba en ningún log.
+// Con esto queda en los logs de Vercel qué falló (lista o resumen) y con qué filtros.
+function registrarErrorLista(lista: unknown, resumen: unknown, f: FiltrosLista) {
+  if (lista == null && resumen == null) return
+  console.error('[gastos] no se pudo cargar la lista', { lista, resumen, filtros: f })
 }
 
 /** Cuándo se trajo Fudo por última vez en cada sucursal, y si está encendida la sincronización. */

@@ -384,7 +384,7 @@ export default function GastoForm({
   const pideMotivo = conPagos && conCambios && !soloClasifica(inicial, form)
   // Crédito fiscal: los vencimientos no se ven, así que no pueden trabar el guardado (uno solo, sin fecha).
   const formValidado = esSoloIva ? { ...form, vencimientos: [{ fecha: '', importe: form.monto }] } : form
-  const problema = validarGasto(formValidado, esNuevo, deFudo, { candado, conPagos: pideMotivo, pideComprobante: esNuevo })
+  const problema = validarGasto(formValidado, esNuevo, deFudo, { candado, conPagos: pideMotivo, pideComprobante: esNuevo, soloIva: esSoloIva && !candado })
   const marca = (c: CampoGasto) => (intento && problema?.campo === c ? 'border-brand-red' : '')
   // Guardar (aunque sea sin cambios) confirma el monto de uno que se repite.
   const porConfirmar = gasto?.recurrente?.aConfirmar === true
@@ -791,6 +791,7 @@ export default function GastoForm({
           ncBloqueada={tienePagos(gasto) && gasto?.comprobante?.tipo !== 'NC'}
           invalido={marca('comprobante') !== ''}
           desgloseInvalido={marca('desglose') !== ''}
+          desgloseObligatorio={esSoloIva}
         />
       )}
 

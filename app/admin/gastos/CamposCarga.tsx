@@ -155,7 +155,7 @@ const CAMPOS_DESGLOSE: { clave: keyof Desglose; label: string }[] = [
 ]
 
 export function SeccionComprobante({
-  tipo, numero, motivo, desglose, monto, onCambio, invalido, desgloseInvalido, ncBloqueada = false,
+  tipo, numero, motivo, desglose, monto, onCambio, invalido, desgloseInvalido, desgloseObligatorio = false, ncBloqueada = false,
 }: {
   tipo: TipoComprobante | ''
   numero: string
@@ -165,6 +165,8 @@ export function SeccionComprobante({
   onCambio: (c: { comprobanteTipo?: TipoComprobante; comprobanteNumero?: string; comprobanteMotivo?: string; desglose?: Desglose }) => void
   invalido: boolean
   desgloseInvalido: boolean
+  /** 21-12: comprobante solo para el crédito fiscal: el neto y el IVA son lo que suma, así que van siempre. */
+  desgloseObligatorio?: boolean
   /** El gasto tiene pagos: no se puede pasar a nota de crédito. */
   ncBloqueada?: boolean
 }) {
@@ -198,10 +200,10 @@ export function SeccionComprobante({
         </Field>
       )}
       {conDesglose(tipo) && (
-        <details className="rounded-xl border border-border" open={hayDesglose}>
+        <details className={`rounded-xl border ${desgloseInvalido ? 'border-brand-red' : 'border-border'}`} open={hayDesglose || desgloseObligatorio}>
           <summary className="presionable flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-semibold text-text">
             Neto, IVA e impuestos
-            <span className="text-xs font-normal text-muted">{hayDesglose ? `Suma ${formatearMonedaExacta(suma)}` : 'Opcional · con esto el gasto de una unidad RI suma sin IVA'}</span>
+            <span className="text-xs font-normal text-muted">{hayDesglose ? `Suma ${formatearMonedaExacta(suma)}` : desgloseObligatorio ? 'Obligatorio · es lo que suma en la posición de IVA' : 'Opcional · con esto el gasto de una unidad RI suma sin IVA'}</span>
           </summary>
           <div className="space-y-3 border-t border-border p-3">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
