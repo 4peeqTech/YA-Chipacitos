@@ -30,6 +30,7 @@
 
 ## Hecho recientemente
 
+- 2026-12-21: El Resumen por local muestra las ventas de la fábrica (YA! FABRICA): todas las facturas del mayorista en Posberry, separadas en lo vendido a clientes y a los locales. El total «Vendido» suma todo y aclara cuánto fue a los locales. También se arregló que en el celular las tarjetas de algunos locales se cortaban a la derecha. En qa.
 - 2026-12-21: En la Agenda de pagos, el total «A pagar» descuenta las notas de crédito, pero cada una solo hasta lo que se le debe a su mismo proveedor. Así coincide con «Pendiente de pago» de Gastos, que antes daba $12.100 menos por una nota de crédito. En qa, sin mirar todavía en pantalla.
 - 2026-12-20: Los locales sin Fudo cargan sus gastos en efectivo (Locales › Gastos). Clasificar por primera vez un gasto de Fudo o del local ya no pide «Motivo del cambio». Comprobantes solo para el crédito fiscal. IVA de las ventas de los locales con Fudo en la posición de IVA. Arreglado el filtro de cuenta «Compras internas» de Gastos, que mostraba todo.
 - 2026-12-21: La salida a producción quedó armada y ensayada contra producción (sin cambiar nada): 63 migraciones, permisos, conexiones de Fudo y Posberry, apertura y cargas, con su paso a paso.

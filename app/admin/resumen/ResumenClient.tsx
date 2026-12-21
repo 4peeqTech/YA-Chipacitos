@@ -14,6 +14,7 @@ import { formatearMoneda } from '@/lib/formato'
 import { calcularRangoPreset } from '@/lib/compras/rangoFechas'
 import { mensajeError } from '@/lib/errores'
 import { ESPERA_REINTENTO_MS, MAX_DIAS, PEDIR_ESPERA, validarPeriodo, type ResumenVentasLocal } from '@/lib/fudoVentas'
+import type { VentasMayorista } from '@/lib/ventasMayorista'
 
 interface CatRow { categoria: string; total: number }
 interface LocalData {
@@ -23,6 +24,8 @@ interface LocalData {
   totalGastos: number
   /** Locales con Posberry (Goya, Ituzaingó): lo guardado por día y medio en el período. */
   ventasPosberry: { total: number; porMedio: Record<string, number> } | null
+  /** YA! FABRICA (21-12): las facturas de venta del mayorista en Posberry, a clientes y a los locales. */
+  ventasMayorista: VentasMayorista | null
 }
 
 /** Las ventas de un local, que se piden a Fudo de a una. */
@@ -31,6 +34,7 @@ type Ventas =
   | { estado: 'espera' }
   | { estado: 'listo'; r: ResumenVentasLocal }
   | { estado: 'posberry'; total: number; porMedio: Record<string, number> }
+  | { estado: 'mayorista'; m: VentasMayorista }
   | { estado: 'error'; error: string }
 
 const EN_PARALELO = 3
@@ -40,6 +44,7 @@ function Vendido({ v }: { v: Ventas | undefined }) {
   if (!v || v.estado === 'espera') return <Puntos />
   if (v.estado === 'listo') return <>{formatearMoneda(v.r.total)}</>
   if (v.estado === 'posberry') return <>{formatearMoneda(v.total)}</>
+  if (v.estado === 'mayorista') return <>{formatearMoneda(v.m.total)}</>
   return <>—</>
 }
 
@@ -47,7 +52,9 @@ function TarjetaLocal({ d, ventas: v }: { d: LocalData; ventas: Ventas | undefin
   const [abierta, setAbierta] = useState(true)
   const mayorGasto = d.gastos[0]?.total ?? 0
   const medios = v?.estado === 'listo' ? Object.entries(v.r.porMedio).sort((a, b) => b[1] - a[1])
-    : v?.estado === 'posberry' ? Object.entries(v.porMedio).sort((a, b) => b[1] - a[1]) : []
+    : v?.estado === 'posberry' ? Object.entries(v.porMedio).sort((a, b) => b[1] - a[1])
+    : v?.estado === 'mayorista' ? [['A clientes', v.m.aClientes] as [string, number], ['A los locales', v.m.aLocales] as [string, number]].filter(([, n]) => n !== 0)
+    : []
   const mayorMedio = medios[0]?.[1] ?? 0
 
   return (
@@ -72,7 +79,7 @@ function TarjetaLocal({ d, ventas: v }: { d: LocalData; ventas: Ventas | undefin
           </span>
           <span className="hidden sm:block">
             <span className="block text-2xs uppercase tracking-wider text-muted">Ventas</span>
-            <span className="block text-sm font-semibold tabular-nums text-text">{v?.estado === 'listo' ? num(v.r.ventas) : '—'}</span>
+            <span className="block text-sm font-semibold tabular-nums text-text">{v?.estado === 'listo' ? num(v.r.ventas) : v?.estado === 'mayorista' ? num(v.m.facturas) : '—'}</span>
           </span>
           <ChevronDown size={16} className={`shrink-0 text-muted transition-transform duration-200 ${abierta ? '' : '-rotate-90'}`} />
         </span>
@@ -80,7 +87,7 @@ function TarjetaLocal({ d, ventas: v }: { d: LocalData; ventas: Ventas | undefin
 
       {abierta && (
         <div className="grid divide-y divide-border border-t border-border md:grid-cols-2 md:divide-x md:divide-y-0">
-          <div className="space-y-3 p-4">
+          <div className="min-w-0 space-y-3 p-4">
             <h3 className="flex items-center gap-2 text-sm font-bold text-text">
               <Wallet size={15} className="text-accent" /> Gastos por categoría
             </h3>
@@ -109,17 +116,24 @@ function TarjetaLocal({ d, ventas: v }: { d: LocalData; ventas: Ventas | undefin
             )}
           </div>
 
-          <div className="space-y-3 p-4">
+          <div className="min-w-0 space-y-3 p-4">
             <h3 className="flex items-center gap-2 text-sm font-bold text-text">
               <ShoppingBag size={15} className="text-accent" /> Ventas
-              <span className="font-normal text-muted">({v?.estado === 'posberry' ? 'Posberry' : 'Fudo'})</span>
+              <span className="font-normal text-muted">({v?.estado === 'posberry' || v?.estado === 'mayorista' ? 'Posberry' : 'Fudo'})</span>
             </h3>
             {!v || v.estado === 'espera' ? (
               <p className="flex items-center gap-2 text-sm text-muted"><Puntos /> Trayendo de Fudo</p>
             ) : v.estado === 'sin_fudo' ? (
               <p className="text-sm text-muted">Este local no usa Fudo ni tiene ventas de Posberry en el período.</p>
-            ) : v.estado === 'posberry' ? (
-              <ul className="space-y-2.5" aria-label="Vendido por medio de pago">
+            ) : v.estado === 'posberry' || v.estado === 'mayorista' ? (
+              <>
+              {v.estado === 'mayorista' && (
+                <p className="text-sm text-muted">
+                  <span className="font-semibold tabular-nums text-text">{num(v.m.facturas)}</span> {v.m.facturas === 1 ? 'factura' : 'facturas'} del mayorista.
+                  {v.m.aLocales !== 0 && ' Lo vendido a los locales también suma en lo que vende cada local.'}
+                </p>
+              )}
+              <ul className="space-y-2.5" aria-label={v.estado === 'mayorista' ? 'Vendido a clientes y a los locales' : 'Vendido por medio de pago'}>
                 {medios.map(([medio, monto]) => (
                   <li key={medio} className="space-y-1">
                     <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -132,6 +146,7 @@ function TarjetaLocal({ d, ventas: v }: { d: LocalData; ventas: Ventas | undefin
                   </li>
                 ))}
               </ul>
+              </>
             ) : v.estado === 'error' ? (
               <p className="text-sm text-warning">{v.error}</p>
             ) : v.r.ventas === 0 ? (
@@ -203,6 +218,7 @@ export default function ResumenClient() {
     const conFudo = data.filter(d => d.tieneFudo).map(d => d.local)
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setVentas(Object.fromEntries(data.map(d => [d.local, d.tieneFudo ? { estado: 'espera' }
+      : d.ventasMayorista ? { estado: 'mayorista', m: d.ventasMayorista }
       : d.ventasPosberry ? { estado: 'posberry', total: d.ventasPosberry.total, porMedio: d.ventasPosberry.porMedio } : { estado: 'sin_fudo' }])))
     const cola = [...conFudo]
     const poner = (l: string, v: Ventas) => { if (n === consulta.current) setVentas(prev => ({ ...prev, [l]: v })) }
@@ -234,8 +250,10 @@ export default function ResumenClient() {
   const filtrada = (data ?? []).filter(d => !local || d.local === local)
   const totalGastos = filtrada.reduce((s, d) => s + d.totalGastos, 0)
   const ventasFiltradas = filtrada.map(d => ventas[d.local])
-  const totalMonto = ventasFiltradas.reduce((s, v) => s + (v?.estado === 'listo' ? v.r.total : v?.estado === 'posberry' ? v.total : 0), 0)
-  const totalVentas = ventasFiltradas.reduce((s, v) => s + (v?.estado === 'listo' ? v.r.ventas : 0), 0)
+  const totalMonto = ventasFiltradas.reduce((s, v) => s + (v?.estado === 'listo' ? v.r.total : v?.estado === 'posberry' ? v.total : v?.estado === 'mayorista' ? v.m.total : 0), 0)
+  const totalVentas = ventasFiltradas.reduce((s, v) => s + (v?.estado === 'listo' ? v.r.ventas : v?.estado === 'mayorista' ? v.m.facturas : 0), 0)
+  // Lo que la fábrica les vendió a los locales: suma en el total, pero se vuelve a vender en cada local.
+  const aLocales = ventasFiltradas.reduce((s, v) => s + (v?.estado === 'mayorista' ? v.m.aLocales : 0), 0)
   const trayendoVentas = !problemaVentas && ventasFiltradas.some(v => !v || v.estado === 'espera')
 
   return (
@@ -243,7 +261,7 @@ export default function ResumenClient() {
       <PageHeader
         icono={BarChart3}
         titulo="Resumen por local"
-        descripcion="Cuánto se gastó y cuánto se vendió en cada local en el período. Las ventas salen de Fudo y, en Goya e Ituzaingó, de Posberry."
+        descripcion="Cuánto se gastó y cuánto se vendió en cada local en el período. Las ventas salen de Fudo y, en Goya, Ituzaingó y la fábrica, de Posberry."
       />
 
       <div className="flex flex-wrap items-center gap-3">
@@ -287,7 +305,8 @@ export default function ResumenClient() {
           <div className="grid gap-3 sm:grid-cols-3">
             <KpiCard icon={<Wallet size={18} />} label="Gastos del período" value={formatearMoneda(totalGastos)} />
             <KpiCard icon={<ShoppingBag size={18} />} label="Vendido" value={problemaVentas ? '—' : formatearMoneda(totalMonto)}
-              detalle={problemaVentas ? `hasta ${MAX_DIAS} días` : trayendoVentas ? 'trayendo de Fudo…' : 'según Fudo'} />
+              detalle={problemaVentas ? `hasta ${MAX_DIAS} días` : trayendoVentas ? 'trayendo de Fudo…'
+                : aLocales !== 0 ? `incluye ${formatearMoneda(aLocales)} vendido a los locales` : 'según Fudo y Posberry'} />
             <KpiCard icon={<Receipt size={18} />} label="Ventas" value={problemaVentas ? '—' : num(totalVentas)} detalle={trayendoVentas ? 'hasta ahora' : undefined} />
           </div>
 

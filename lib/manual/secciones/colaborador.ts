@@ -6,7 +6,7 @@ export const MODULO_AYUDA: Record<string, { titulo: string; desc: string }> = {
   dashboard:         { titulo: 'Dashboard',          desc: 'Resumen del día: pedidos activos y accesos rápidos a los módulos habilitados.' },
   gastos:            { titulo: 'Gastos',             desc: 'Todos los gastos de cada local (los cargados acá, los de facturas, los de Fudo y los que se repiten): cargarlos, pagarlos (también en partes) y adjuntar la factura.' },
   gastos_pendientes: { titulo: 'Pendientes de pago', desc: 'Lo que falta pagar, local por local y lo más viejo arriba. Desde ahí registrás el pago.' },
-  resumen:           { titulo: 'Resumen por local',  desc: 'Gastos y ventas (de Fudo) de cada local en el período.' },
+  resumen:           { titulo: 'Resumen por local',  desc: 'Gastos y ventas (de Fudo y Posberry) de cada local y de la fábrica en el período.' },
   importar:          { titulo: 'Sincronizar',        desc: 'Importa ventas desde Google Sheets (hoja BD) o un archivo CSV de Posberry.' },
   posberry:          { titulo: 'Ventas Posberry',    desc: 'Tabla completa de ventas de Posberry, incluyendo mayoristas.' },
   conciliacion:      { titulo: 'Conciliación',       desc: 'Compara lo vendido en Posberry versus lo pedido por cada local.' },
