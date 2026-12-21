@@ -4277,6 +4277,7 @@ export type Database = {
           periodo: string | null
           proveedor_id: string | null
           recurrente_id: string | null
+          revisar_cuenta: boolean
           rubro: string | null
         }
         Insert: {
@@ -4305,6 +4306,7 @@ export type Database = {
           periodo?: string | null
           proveedor_id?: string | null
           recurrente_id?: string | null
+          revisar_cuenta?: boolean
           rubro?: string | null
         }
         Update: {
@@ -4333,6 +4335,7 @@ export type Database = {
           periodo?: string | null
           proveedor_id?: string | null
           recurrente_id?: string | null
+          revisar_cuenta?: boolean
           rubro?: string | null
         }
         Relationships: [
@@ -8257,6 +8260,7 @@ export type Database = {
           percep_iibb: number | null
           percep_iva: number | null
           reparto: Json | null
+          revisar_cuenta: boolean | null
           signo: number | null
           sin_proveedor_motivo: string | null
           vencimientos: Json | null
@@ -8355,6 +8359,7 @@ export type Database = {
           proveedor_nombre: string | null
           recurrente_id: string | null
           reparto: Json | null
+          revisar_cuenta: boolean | null
           rubro: string | null
           saldo: number | null
           signo: number | null
@@ -9629,6 +9634,7 @@ export type Database = {
           percep_iibb: number | null
           percep_iva: number | null
           reparto: Json | null
+          revisar_cuenta: boolean | null
           signo: number | null
           sin_proveedor_motivo: string | null
           vencimientos: Json | null
@@ -9706,6 +9712,7 @@ export type Database = {
         }
         Returns: Json
       }
+      gastos_revisar_confirmar: { Args: { p_id: string }; Returns: undefined }
       generar_solicitud_base: { Args: never; Returns: string }
       get_user_rol: { Args: never; Returns: string }
       guardar_congelado_fabrica: {

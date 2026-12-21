@@ -30,7 +30,7 @@ import {
 import { soloClasifica } from '@/lib/gastos/clasificar'
 import { ajustarAlMonto, conDesglose, repartoParaGuardar, vencimientosSegunComprobante } from '@/lib/gastos/carga'
 import {
-  agregarAdjuntoGasto, anularGasto, anularPagoGasto, detalleGasto, guardarGasto, posiblesDuplicados, quitarAdjuntoGasto,
+  agregarAdjuntoGasto, anularGasto, anularPagoGasto, confirmarCuentaGasto, detalleGasto, guardarGasto, posiblesDuplicados, quitarAdjuntoGasto,
   type PosibleDuplicado, type VencimientoSaldo,
 } from './acciones'
 import { CampoPeriodo, CampoProveedor, SeccionComprobante, SeccionReparto, SeccionVencimientos } from './CamposCarga'
@@ -648,6 +648,25 @@ export default function GastoForm({
               <IconAlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden />
               Cambió en Fudo después de pagarlo acá (se canceló, ya no figura o bajó el monto). Revisá los pagos.
             </p>
+          )}
+        </div>
+      )}
+
+      {gasto?.revisarCuenta && gasto.estado !== 'Anulado' && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning bg-warning-bg px-4 py-3 text-sm text-warning">
+          <span className="min-w-0">
+            Lo cargó el local con la cuenta <b>{gasto.cuentaNombre || gasto.cuenta}</b>. Si está bien, confirmala; si no, cambiala abajo y guardá.
+          </span>
+          {!soloLectura && (
+            <button type="button" disabled={isPending}
+              onClick={() => startTransition(async () => {
+                const r = await confirmarCuentaGasto(gasto.id)
+                if (!r.ok) { toast.error(r.error); return }
+                toast.success('Cuenta confirmada')
+              })}
+              className="presionable min-h-11 rounded-xl border border-warning px-3 text-sm font-semibold text-warning disabled:opacity-50">
+              Confirmar la cuenta
+            </button>
           )}
         </div>
       )}

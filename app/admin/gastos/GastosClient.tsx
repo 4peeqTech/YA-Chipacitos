@@ -280,6 +280,9 @@ export default function GastosClient({
                 <IconLock size={11} aria-hidden /> {g.espera.tipo === 'gasto' ? 'En espera' : 'Cambio en espera'}
               </span>
             )}
+            {g.revisarCuenta && g.estado !== 'Anulado' && (
+              <span className="ml-1.5 inline-flex items-center rounded-md border border-warning px-1.5 align-middle text-2xs font-semibold text-warning">Revisar cuenta</span>
+            )}
             {g.fudo?.revisar && (
               <IconAlertTriangle size={14} className="ml-1 inline text-warning" aria-label="Revisar: cambió en Fudo después de pagarlo acá" />
             )}

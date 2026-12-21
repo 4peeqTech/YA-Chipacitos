@@ -39,6 +39,8 @@ export interface GastoVista {
   subtitulo: string
   /** Los datos que manda Fudo, si vino de ahí. */
   fudo: { descripcion: string | null; categoria: string | null; proveedor: string | null; revisar: boolean } | null
+  /** 22-12: la cuenta la eligió el local (Goya, Ituzaingó): Administración la confirma o la cambia. */
+  revisarCuenta: boolean
   /** Generado por un gasto que se repite: su plantilla y si el monto está por confirmar. */
   recurrente: { id: string; periodo: string | null; aConfirmar: boolean } | null
   fecha: string
@@ -210,6 +212,7 @@ export function armarGastos(filas: GastoFila[], pedidoDeFactura: Record<string, 
       id: g.id,
       ...titulos(g, fudo),
       fudo,
+      revisarCuenta: g.revisar_cuenta === true,
       recurrente: g.recurrente_id ? { id: g.recurrente_id, periodo: g.periodo, aConfirmar: g.a_confirmar ?? false } : null,
       fecha: g.fecha ?? '',
       local: g.local ?? '—',

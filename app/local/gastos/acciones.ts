@@ -17,6 +17,9 @@ const Gasto = z.object({
   numero: z.string().trim().max(40).nullable(),
   motivoSin: z.string().trim().max(300).nullable(),
   ticket: z.string().trim().max(300).nullable(),
+  /** 22-12: la cuenta del plan y si ya se pagó con la caja del local. */
+  cuenta: z.string().trim().min(1).max(30),
+  pagado: z.boolean(),
 })
 
 export async function cargarGastoLocal(entrada: z.input<typeof Gasto>): Promise<Resultado<string>> {
@@ -32,6 +35,7 @@ export async function cargarGastoLocal(entrada: z.input<typeof Gasto>): Promise<
       p: {
         local: actual.nombre, fecha: d.fecha, monto: d.monto, detalle: d.detalle, proveedor: d.proveedor ?? '',
         comprobante: d.comprobante, numero: d.numero ?? '', motivo_sin: d.motivoSin ?? '', ticket: d.ticket ?? '',
+        cuenta: d.cuenta, pagado: d.pagado,
       },
     })
     refresh()

@@ -35,16 +35,16 @@ export const local: SeccionManual = {
     },
     {
       ancla: 'gastos',
-      titulo: 'Cargar los gastos en efectivo',
+      titulo: 'Cargar los gastos del local',
       bloques: [
-        { tipo: 'parrafo', texto: 'En los locales que no usan Fudo (Goya, Ituzaingó), lo que se paga con la plata de la caja se carga en **Gastos**. Así, cuando se rinde el efectivo, cierra con lo que se vendió menos lo que se gastó.' },
+        { tipo: 'parrafo', texto: 'En los locales que no usan Fudo (Goya, Ituzaingó), los gastos del local se cargan en **Gastos**: los que se pagan con la plata de la caja y los que tiene que pagar Administración. Así, cuando se rinde el efectivo, cierra con lo que se vendió menos lo que se gastó.' },
         {
           tipo: 'pasos',
           pasos: [
-            { texto: 'Tocá **Cargar gasto**. Poné el **monto**, la **fecha** y **qué se compró o qué se pagó** (por ejemplo «arreglo de la canilla»). Si sabés a quién se le pagó, ponelo en **A quién**.' },
-            { texto: 'Si hay ticket o factura, tocá **Sacar foto del ticket**. Si no hay, elegí **No hay ticket** y contá por qué.' },
-            { texto: 'Tocá **Guardar**. Queda pagado con la caja del local y **A revisar por Administración**: cuando lo revisan, dice **Revisado**.' },
-            { texto: 'Si te equivocaste, tocá **Anular** en el gasto y contá por qué. Se puede mientras Administración no lo haya revisado; después, pedíselo a ellos.' },
+            { texto: 'Tocá **Cargar gasto**. Poné el **monto**, la **fecha** y **qué se compró o qué se pagó** (por ejemplo «arreglo de la canilla»). Elegí el **tipo de gasto** (buscalo por nombre) y si **ya se pagó con la plata de la caja**. Si sabés a quién se le pagó, ponelo en **A quién**.' },
+            { texto: 'Si hay ticket o factura, tocá **Sacar foto del ticket**. Si no hay, elegí **No hay ticket** (contar por qué es opcional).' },
+            { texto: 'Tocá **Guardar**. Si lo pagaste con la caja, queda pagado; si no, queda **Sin pagar** y lo paga Administración. Los dos quedan **A revisar por Administración**, que confirma o cambia el tipo de gasto: cuando lo revisan, dice **Revisado**.' },
+            { texto: 'Si te equivocaste, tocá **Anular** en el gasto y contá por qué. Se puede mientras Administración no lo haya revisado ni pagado; después, pedíselo a ellos.' },
           ],
         },
         { tipo: 'parrafo', texto: 'Ves solo los gastos de tu local. Arriba elegís el mes.' },

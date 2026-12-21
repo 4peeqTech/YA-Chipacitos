@@ -167,6 +167,20 @@ export async function anularPagoGasto(pagoId: string, motivo: string): Promise<R
   }
 }
 
+/** 22-12: confirmar la cuenta que eligió el local, sin cambiarla. */
+export async function confirmarCuentaGasto(id: string): Promise<Resultado<null>> {
+  if (!z.uuid().safeParse(id).success) return fallo(null, 'No encontramos el gasto. Recargá la página.')
+  try {
+    const supabase = await createClientTipado()
+    const { error } = await supabase.rpc('gastos_revisar_confirmar', { p_id: id })
+    refresh()
+    if (error) return fallo(error, 'No se pudo confirmar la cuenta.')
+    return ok(null)
+  } catch (e) {
+    return fallo(e, 'No se pudo confirmar la cuenta.')
+  }
+}
+
 /** Lo que el proveedor tiene a favor (pagos con sobrante). Solo lectura. */
 export async function saldoFavorProveedor(proveedorId: string): Promise<Resultado<number>> {
   if (!z.uuid().safeParse(proveedorId).success) return ok(0)

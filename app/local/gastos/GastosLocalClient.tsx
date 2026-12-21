@@ -15,6 +15,8 @@ import { BUCKET_COMPROBANTES } from '@/lib/gastos/comprobante'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
 import { nombrePeriodo } from '@/lib/gastos/periodos'
 import AvisoMesCerrado from '@/app/admin/gastos/AvisoMesCerrado'
+import CampoCuenta from '@/app/admin/gastos/CampoCuenta'
+import type { CuentaPlan } from '@/lib/gastos/plan'
 import { anularGastoLocal, cargarGastoLocal } from './acciones'
 
 /** Un renglón de gastos_local_listar. */
@@ -36,8 +38,9 @@ const botonPrim = 'presionable inline-flex min-h-11 items-center justify-center 
 const botonSec = 'presionable inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2 disabled:opacity-40'
 const MAX_MB = 10
 
-export default function GastosLocalClient({ local, mes, mesHoy, hoy, gastos, errorCarga }: {
+export default function GastosLocalClient({ local, mes, mesHoy, hoy, cuentas, gastos, errorCarga }: {
   local: string
+  cuentas: CuentaPlan[]
   mes: string
   mesHoy: string
   hoy: string
@@ -56,7 +59,7 @@ export default function GastosLocalClient({ local, mes, mesHoy, hoy, gastos, err
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-syne text-xl font-bold text-text">Gastos del local</h1>
-          <p className="text-sm text-muted">Lo que se paga con la caja de {local}. Cargalo con su ticket: Administración lo clasifica.</p>
+          <p className="text-sm text-muted">Los gastos de {local}: cargalos con su ticket y su tipo de gasto. Administración los revisa y paga los que no se pagaron con la caja.</p>
         </div>
         <button type="button" onClick={() => setNuevo(true)} className={`${botonPrim} w-full sm:w-auto`}>
           <IconPlus size={18} aria-hidden /> Cargar gasto
@@ -89,6 +92,7 @@ export default function GastosLocalClient({ local, mes, mesHoy, hoy, gastos, err
                 <span>{formatearFecha(g.fecha)}</span>
                 {g.cargado_por && <span>· {g.cargado_por}</span>}
                 {g.con_ticket && <span className="inline-flex items-center gap-1">· <IconReceipt size={13} aria-hidden /> con ticket</span>}
+                {!anulado && g.estado === 'Pendiente de pago' && <span className="rounded-full bg-surface2 px-2 py-0.5 font-semibold text-text">Sin pagar</span>}
                 {anulado ? <span className="rounded-full bg-surface2 px-2 py-0.5 font-bold uppercase text-muted">Anulado</span>
                   : g.clasificado ? <span className="rounded-full bg-success/10 px-2 py-0.5 font-semibold text-success">Revisado</span>
                   : <span className="rounded-full bg-warning-bg px-2 py-0.5 font-semibold text-warning">A revisar por Administración</span>}
@@ -102,7 +106,7 @@ export default function GastosLocalClient({ local, mes, mesHoy, hoy, gastos, err
       </ul>
 
       <Modal open={nuevo} onClose={() => setNuevo(false)} title="Cargar gasto" size="lg" pantallaCompletaMobile>
-        {nuevo && <FormGasto local={local} hoy={hoy} onClose={() => setNuevo(false)} />}
+        {nuevo && <FormGasto local={local} hoy={hoy} cuentas={cuentas} onClose={() => setNuevo(false)} />}
       </Modal>
       <Modal open={!!anulando} onClose={() => setAnulando(null)} title="Anular el gasto">
         {anulando && <FormAnular gasto={anulando} onClose={() => setAnulando(null)} />}
@@ -111,7 +115,7 @@ export default function GastosLocalClient({ local, mes, mesHoy, hoy, gastos, err
   )
 }
 
-function FormGasto({ local, hoy, onClose }: { local: string; hoy: string; onClose: () => void }) {
+function FormGasto({ local, hoy, cuentas, onClose }: { local: string; hoy: string; cuentas: CuentaPlan[]; onClose: () => void }) {
   const toast = useToast()
   const router = useRouter()
   const [pendiente, startTransition] = useTransition()
@@ -123,12 +127,14 @@ function FormGasto({ local, hoy, onClose }: { local: string; hoy: string; onClos
   const [numero, setNumero] = useState('')
   const [motivoSin, setMotivoSin] = useState('')
   const [foto, setFoto] = useState<File | null>(null)
+  const [cuenta, setCuenta] = useState('')
+  const [pagado, setPagado] = useState<'si' | 'no'>('si')
   const [intento, setIntento] = useState(false)
   const input = useRef<HTMLInputElement>(null)
 
   const error = !monto || monto <= 0 ? 'Poné el monto.'
     : !detalle.trim() ? 'Contá qué se compró o qué se pagó.'
-    : comprobante === 'sin_factura' && !motivoSin.trim() ? 'Contá por qué no hay ticket.'
+    : !cuenta ? 'Elegí el tipo de gasto.'
     : foto && foto.size > MAX_MB * 1024 * 1024 ? `La foto pesa más de ${MAX_MB} MB.`
     : null
 
@@ -148,7 +154,8 @@ function FormGasto({ local, hoy, onClose }: { local: string; hoy: string; onClos
       const r = await cargarGastoLocal({
         fecha, monto, detalle: detalle.trim(), proveedor: proveedor.trim() || null, comprobante,
         numero: comprobante === 'ticket' ? numero.trim() || null : null,
-        motivoSin: comprobante === 'sin_factura' ? motivoSin.trim() : null, ticket,
+        motivoSin: comprobante === 'sin_factura' ? motivoSin.trim() || null : null, ticket,
+        cuenta, pagado: pagado === 'si',
       })
       if (!r.ok) { toast.error(r.error); return }
       toast.success(`Gasto de ${$(monto)} cargado`)
@@ -160,9 +167,6 @@ function FormGasto({ local, hoy, onClose }: { local: string; hoy: string; onClos
 
   return (
     <div className="space-y-4">
-      <p className="rounded-xl border border-border bg-surface2 px-4 py-3 text-sm text-muted">
-        Se carga como <b className="text-text">pagado en efectivo con la caja de {local}</b>.
-      </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Monto" obligatorio>
           <CampoImporte value={monto} onChange={setMonto} ariaLabel="Monto" placeholder="0,00" autoFocus />
@@ -174,6 +178,13 @@ function FormGasto({ local, hoy, onClose }: { local: string; hoy: string; onClos
       </div>
       <Field label="Qué se compró o qué se pagó" obligatorio ayuda="Por ejemplo: «arreglo de la canilla» o «servilletas y bolsas».">
         <input className={`${controlClass} min-h-11`} value={detalle} onChange={e => setDetalle(e.target.value)} maxLength={300} aria-label="Qué se compró o qué se pagó" />
+      </Field>
+      <Field label="Tipo de gasto" obligatorio ayuda="Buscalo por nombre. Administración lo revisa y lo puede cambiar.">
+        <CampoCuenta cuentas={cuentas} value={cuenta} onChange={setCuenta} invalido={intento && !cuenta} />
+      </Field>
+      <Field label="¿Ya se pagó con la plata de la caja?">
+        <ChipGroup opciones={[{ value: 'si' as const, label: `Sí, con la caja de ${local}` }, { value: 'no' as const, label: 'No, lo paga Administración' }]}
+          value={pagado} onChange={setPagado} />
       </Field>
       <Field label="A quién" ayuda="Opcional: el negocio o la persona.">
         <input className={`${controlClass} min-h-11`} value={proveedor} onChange={e => setProveedor(e.target.value)} maxLength={120} aria-label="A quién" />
@@ -204,7 +215,7 @@ function FormGasto({ local, hoy, onClose }: { local: string; hoy: string; onClos
           )}
         </div>
       ) : (
-        <Field label="Por qué no hay ticket" obligatorio>
+        <Field label="Por qué no hay ticket" ayuda="Opcional.">
           <input className={`${controlClass} min-h-11`} value={motivoSin} onChange={e => setMotivoSin(e.target.value)} maxLength={300} aria-label="Por qué no hay ticket" />
         </Field>
       )}
