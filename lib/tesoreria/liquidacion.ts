@@ -27,11 +27,6 @@ export function textoSemana(desde: string): string {
 
 const centavos = (n: number) => Math.round(n * 100) / 100
 
-/**
- * Qué pasa con lo que rinde el local: primero se usa lo que tenía a favor, y lo
- * que se paga de más queda a favor para la semana siguiente.
- * aPagar ya viene neto del saldo a favor (liquidacion_semana).
- */
 export interface CompraPendiente {
   gastoId: string
   fecha: string
@@ -52,6 +47,11 @@ export function transferenciaSugerida(aPagar: number, efectivo: number): number 
   return centavos(Math.max(aPagar - Math.max(efectivo, 0), 0))
 }
 
+/**
+ * Qué pasa con lo que rinde el local: primero se usa lo que tenía a favor, y lo
+ * que se paga de más queda a favor para la semana siguiente.
+ * aPagar ya viene neto del saldo a favor (liquidacion_semana).
+ */
 export function previsualizar({ aPagar, efectivo, transferencia }: { aPagar: number; efectivo: number; transferencia: number }) {
   const total = centavos(Math.max(efectivo, 0) + Math.max(transferencia, 0))
   const deuda = centavos(Math.max(aPagar, 0))

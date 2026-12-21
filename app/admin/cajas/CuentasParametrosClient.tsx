@@ -88,7 +88,8 @@ export default function CuentasParametrosClient({ cuentas, errorCarga, unidades,
   const acceso = useAcceso()
   const gestiona = !!acceso && (acceso.esAdmin || puede(acceso, 'tesoreria.gestionar'))
   const toast = useToast()
-  const [form, setForm] = useState<Form | null>(nueva ? { ...VACIO, fecha: '' } : null)
+  // ?nueva=1 abre el alta solo para quien puede crear cuentas.
+  const [form, setForm] = useState<Form | null>(nueva && gestiona ? { ...VACIO, fecha: '' } : null)
   const [intento, setIntento] = useState(false)
   const [pendiente, startTransition] = useTransition()
 

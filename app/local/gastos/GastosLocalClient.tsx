@@ -93,6 +93,7 @@ export default function GastosLocalClient({ local, mes, mesHoy, hoy, cuentas, ga
                 {g.cargado_por && <span>· {g.cargado_por}</span>}
                 {g.con_ticket && <span className="inline-flex items-center gap-1">· <IconReceipt size={13} aria-hidden /> con ticket</span>}
                 {!anulado && g.estado === 'Pendiente de pago' && <span className="rounded-full bg-surface2 px-2 py-0.5 font-semibold text-text">Sin pagar</span>}
+                {!anulado && g.estado === 'Parcial' && <span className="rounded-full bg-surface2 px-2 py-0.5 font-semibold text-text">Pago parcial</span>}
                 {anulado ? <span className="rounded-full bg-surface2 px-2 py-0.5 font-bold uppercase text-muted">Anulado</span>
                   : g.clasificado ? <span className="rounded-full bg-success/10 px-2 py-0.5 font-semibold text-success">Revisado</span>
                   : <span className="rounded-full bg-warning-bg px-2 py-0.5 font-semibold text-warning">A revisar por Administración</span>}
@@ -180,7 +181,7 @@ function FormGasto({ local, hoy, cuentas, onClose }: { local: string; hoy: strin
         <input className={`${controlClass} min-h-11`} value={detalle} onChange={e => setDetalle(e.target.value)} maxLength={300} aria-label="Qué se compró o qué se pagó" />
       </Field>
       <Field label="Tipo de gasto" obligatorio ayuda="Buscalo por nombre. Administración lo revisa y lo puede cambiar.">
-        <CampoCuenta cuentas={cuentas} value={cuenta} onChange={setCuenta} invalido={intento && !cuenta} />
+        <CampoCuenta cuentas={cuentas} value={cuenta} onChange={setCuenta} invalido={intento && !cuenta} placeholder="Elegí el tipo de gasto…" />
       </Field>
       <Field label="¿Ya se pagó con la plata de la caja?">
         <ChipGroup opciones={[{ value: 'si' as const, label: `Sí, con la caja de ${local}` }, { value: 'no' as const, label: 'No, lo paga Administración' }]}

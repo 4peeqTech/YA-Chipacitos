@@ -16,7 +16,7 @@ import { ChipGroup } from '@/components/ui/Chip'
 import { controlClass } from '@/components/ui/Field'
 import { useAcceso } from '@/components/ui/AccesoModulos'
 import { useToast } from '@/components/ui/ProveedorUI'
-import { puede } from '@/lib/permisos/acceso'
+import { puede, puedePantalla } from '@/lib/permisos/acceso'
 import { formatearFecha, formatearFechaHora, formatearMonedaExacta } from '@/lib/formato'
 import { TIPOS_CUENTA, type TipoCuenta } from '@/lib/gastos/formas'
 import { anularDocumento, avisoCobrosMesCerradoVisto } from '../acciones'
@@ -79,13 +79,13 @@ export default function CuentasClient({
           >
             <IconArrowsExchange size={16} aria-hidden /> Transferir entre cuentas
           </button>
-          {/* 22-12 (Nico): agregar una cuenta sin buscar dónde se parametriza. */}
-          <Link
+          {/* 22-12 (Nico): agregar una cuenta sin buscar dónde se parametriza (si puede abrir Parámetros › Cuentas). */}
+          {puedePantalla(acceso, 'cajas') && <Link
             href="/admin/cajas?nueva=1"
             className="presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2"
           >
             <IconPlus size={16} aria-hidden /> Agregar cuenta
-          </Link>
+          </Link>}
           <button
             type="button"
             onClick={() => setModal('ajustar')}

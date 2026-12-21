@@ -51,6 +51,10 @@ export interface FilaLiquidacion {
 }
 
 const $ = formatearMonedaExacta
+/** «lunes 14 de dic.»: el día de la semana ayuda a reconocer la compra. */
+const diaYFecha = (f: string) =>
+  new Date(`${f}T12:00:00Z`).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' })
+    .replace(',', '').replace(/^./, l => l.toUpperCase())
 const botonPrim = 'presionable inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-bold text-black hover:opacity-90 disabled:opacity-40'
 const botonSec = 'presionable inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2 disabled:opacity-40'
 
@@ -279,7 +283,8 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
   const ef = efectivo ?? 0
   // Sin la lista (no cargó), se liquida como antes: todas, de la más vieja a la más nueva.
   const aPagar = compras ? aPagarElegido(compras, elegidas, fila.a_favor) : fila.a_pagar
-  const sugerida = transferenciaSugerida(aPagar, ef)
+  // Sin Mercado Pago ni banco del local no hay de dónde transferir: no se sugiere (QA 21-12).
+  const sugerida = bancosLocal.length > 0 ? transferenciaSugerida(aPagar, ef) : 0
   const tr = trManual ? (transf ?? 0) : sugerida
   const vista = previsualizar({ aPagar, efectivo: ef, transferencia: tr })
   const todas = !!compras && compras.length > 0 && elegidas.size === compras.length
@@ -305,7 +310,8 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
         efectivo: ef, efectivoOrigen: ef > 0 ? efOrigen : null, efectivoDestino: ef > 0 ? efDestino : null,
         transferencia: tr, transferenciaOrigen: tr > 0 ? trOrigen : null, transferenciaDestino: tr > 0 ? trDestino : null,
         nota: nota.trim() || null,
-        gastos: compras ? [...elegidas] : null,
+        // Con todas tildadas va null (la base paga todas, como antes): no choca con el tope de la lista.
+        gastos: compras && !todas ? [...elegidas] : null,
       })
       if (!r.ok) { toast.error(r.error); return }
       toast.success(r.data.aFavor > 0.004 ? `${fila.local} liquidado · ${$(r.data.aFavor)} a favor`
@@ -348,9 +354,10 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
                     <input type="checkbox" checked={elegidas.has(c.gastoId)} onChange={() => alternar(c.gastoId)}
                       className="size-5 shrink-0 accent-[var(--color-accent)]" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-text">{c.detalle ?? 'Compra a la fábrica'}</span>
-                      <span className="block text-xs text-muted">
-                        {formatearFecha(c.fecha)}{c.comprobante && ` · ${c.comprobante}`}{c.saldo < c.monto - 0.004 && ` · de ${$(c.monto)}`}
+                      {/* QA 21-12: casi todas dicen lo mismo; la fecha (con el día) es lo que las distingue. */}
+                      <span className="block font-medium text-text">{diaYFecha(c.fecha)}</span>
+                      <span className="block truncate text-xs text-muted">
+                        {[c.detalle ?? 'Compra a la fábrica', c.comprobante, c.saldo < c.monto - 0.004 ? `de ${$(c.monto)}` : null].filter(Boolean).join(' · ')}
                       </span>
                     </span>
                     <span className="shrink-0 font-semibold tabular-nums text-text">{$(c.saldo)}</span>

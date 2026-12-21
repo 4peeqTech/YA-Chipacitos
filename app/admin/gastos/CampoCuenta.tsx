@@ -30,7 +30,10 @@ export default function CampoCuenta({
   invalido = false,
   disabled = false,
   nota,
+  placeholder,
 }: {
+  /** Texto sin selección (por defecto «Elegí la cuenta…»). */
+  placeholder?: string
   /** Una línea más abajo (por ejemplo, que la puso una equivalencia de Fudo). */
   nota?: string | null
   /** Las que se eligen en Gastos (consultarCuentasGastos). */
@@ -79,7 +82,7 @@ export default function CampoCuenta({
         opciones={opciones}
         filtrar={filtrar}
         opcionVacia={permitirVacio}
-        placeholderVacio={permitirVacio ? 'Sin clasificar' : 'Elegí la cuenta…'}
+        placeholderVacio={permitirVacio ? 'Sin clasificar' : placeholder ?? 'Elegí la cuenta…'}
         ariaLabel="Cuenta del gasto"
         invalido={invalido}
         disabled={disabled}

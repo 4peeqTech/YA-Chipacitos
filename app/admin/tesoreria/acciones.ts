@@ -97,7 +97,7 @@ const Liquidacion = z.object({
   transferenciaDestino: z.uuid().nullable(),
   nota: z.string().trim().max(300).nullable(),
   /** 22-12: las compras elegidas (null = todas, de la más vieja a la más nueva). */
-  gastos: z.array(z.uuid()).max(500).nullable(),
+  gastos: z.array(z.uuid()).max(2000).nullable(),
 })
 
 export async function registrarLiquidacion(entrada: z.input<typeof Liquidacion>): Promise<Resultado<{ queda: number; aFavor: number }>> {
