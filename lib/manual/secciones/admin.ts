@@ -104,7 +104,7 @@ export const admin: SeccionManual = {
       ancla: 'gastos-agenda',
       titulo: 'Agenda de pagos',
       bloques: [
-        { tipo: 'parrafo', texto: 'En **Gastos › Agenda de pagos** está todo lo que falta pagar, un renglón por vencimiento: **Vencido**, **Vence esta semana**, **Más adelante** y, aparte, las notas de crédito **A favor**. Arriba, el total a pagar, lo vencido y lo que hay a favor. Filtrá por proveedor, local o forma de pago, o buscá por proveedor, cuenta o factura.' },
+        { tipo: 'parrafo', texto: 'En **Gastos › Agenda de pagos** está todo lo que falta pagar, un renglón por vencimiento: **Vencido**, **Vence esta semana**, **Más adelante** y, aparte, las notas de crédito **A favor**. Arriba, el total a pagar, lo vencido y lo que hay a favor. El total **A pagar** ya descuenta las notas de crédito, pero cada una solo hasta lo que se le debe a su mismo proveedor: si a ese proveedor no se le debe nada, no descuenta. Filtrá por proveedor, local o forma de pago, o buscá por proveedor, cuenta o factura.' },
         {
           tipo: 'pasos',
           pasos: [

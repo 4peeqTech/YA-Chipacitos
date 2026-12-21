@@ -17,7 +17,7 @@ import { ACCIONES } from '@/lib/permisos/catalogo'
 import { useToast } from '@/components/ui/ProveedorUI'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
 import { sumarDias } from '@/lib/fechas'
-import { mismoProveedorPorGasto, totalAPagar, type AgendaFila, type CuentaPago, type FormaPago } from '@/lib/gastos/pagos'
+import { aPagarAgenda, mismoProveedorPorGasto, totalAPagar, type AgendaFila, type CuentaPago, type FormaPago } from '@/lib/gastos/pagos'
 import { useActualizarFudo } from '../useActualizarFudo'
 import type { EstadoFudo } from '../GastosClient'
 import RegistrarPago, { type ItemAPagar } from '../RegistrarPago'
@@ -82,7 +82,8 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
   const hayFiltros = !!(proveedor || local || forma || busqueda)
 
   const deudas = filas.filter(f => !f.esNc)
-  const total = deudas.reduce((s, f) => s + f.importe, 0)
+  // Las NC restan solo de lo que se le debe a su proveedor (21-12).
+  const { total, descontado } = aPagarAgenda(filas)
   const vencido = deudas.filter(f => f.vencido).reduce((s, f) => s + f.importe, 0)
   const aFavor = -filas.filter(f => f.esNc).reduce((s, f) => s + f.importe, 0)
 
@@ -132,7 +133,9 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <KpiCard icon={<IconWallet size={18} aria-hidden />} label="A pagar" value={formatearMonedaExacta(total)}
-          detalle={deudas.length ? `${deudas.length} ${deudas.length === 1 ? 'vencimiento' : 'vencimientos'}` : 'Todo al día'} tono={deudas.length ? 'peligro' : 'exito'} />
+          detalle={deudas.length
+            ? `${deudas.length} ${deudas.length === 1 ? 'vencimiento' : 'vencimientos'}${descontado > 0 ? `, menos ${formatearMonedaExacta(descontado)} a favor` : ''}`
+            : 'Todo al día'} tono={deudas.length ? 'peligro' : 'exito'} />
         <KpiCard icon={<IconAlertTriangle size={18} aria-hidden />} label="Vencido" value={formatearMonedaExacta(vencido)}
           detalle="con la fecha pasada" tono={vencido > 0 ? 'alerta' : 'neutro'} />
         <div className="sm:col-span-2 xl:col-span-1">

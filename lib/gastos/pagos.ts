@@ -77,6 +77,29 @@ export function totalAPagar(items: ItemPago[]): number {
 }
 
 /**
+ * «A pagar» de la agenda (21-12): las deudas menos las NC, pero una NC solo baja lo que se le debe
+ * a su mismo proveedor, y hasta esa deuda: es lo único con lo que se puede usar. Una NC sin proveedor
+ * no resta (un gasto sin proveedor se paga solo, ver mismoProveedor).
+ */
+export function aPagarAgenda(filas: { importe: number; esNc: boolean; proveedorId: string | null }[]): { total: number; descontado: number } {
+  const deuda = new Map<string, number>()
+  const favor = new Map<string, number>()
+  let total = 0
+  for (const f of filas) {
+    if (!f.esNc) {
+      total += f.importe
+      if (f.proveedorId) deuda.set(f.proveedorId, (deuda.get(f.proveedorId) ?? 0) + f.importe)
+    } else if (f.proveedorId) {
+      favor.set(f.proveedorId, (favor.get(f.proveedorId) ?? 0) + Math.abs(f.importe))
+    }
+  }
+  let descontado = 0
+  for (const [prov, nc] of favor) descontado += Math.min(nc, Math.max(deuda.get(prov) ?? 0, 0))
+  descontado = centavos(descontado)
+  return { total: centavos(total - descontado), descontado }
+}
+
+/**
  * Reparte lo que se paga (más el saldo a favor que se usa): primero las NC
  * enteras, después de lo que vence antes a lo que vence después.
  */
