@@ -7,6 +7,7 @@ import { ok, fallo, type Resultado } from '@/lib/acciones'
 import type { AdjuntoFila, PagoFila } from '@/lib/gastos/modelo'
 import type { ChequeFila } from '@/lib/gastos/cheques'
 import { nombrePeriodo } from '@/lib/gastos/periodos'
+import { faltaParaCreditoFiscal } from '@/lib/gastos/carga'
 import { enviarPush } from '@/lib/push/sendPush'
 
 export interface VencimientoSaldo { nro: number; fecha: string; importe: number; pagado: number; saldo: number }
@@ -69,6 +70,16 @@ export async function guardarGasto(entrada: z.input<typeof GuardarGasto>): Promi
   const d = p.data
   try {
     const supabase = await createClientTipado()
+    // 21-12: un comprobante solo para el crédito fiscal suma solo su IVA (el formulario ya lo pide).
+    // Sin el bloque del comprobante (de Fudo o de una factura) no hay qué controlar.
+    if (d.cuenta && d.comprobante) {
+      const { data: cuenta } = await supabase.from('plan_cuentas').select('uso_gastos').eq('codigo', d.cuenta).maybeSingle()
+      if (cuenta?.uso_gastos === 'solo_iva') {
+        const c = d.comprobante
+        const falta = faltaParaCreditoFiscal(c.tipo, { neto: c.neto, iva21: c.iva_21, iva105: c.iva_10_5, iva27: c.iva_27 })
+        if (falta) return fallo(null, falta.mensaje)
+      }
+    }
     const { data, error } = await supabase.rpc('gastos_guardar', {
       p_id: d.id ?? undefined,
       p_fecha: d.fecha,

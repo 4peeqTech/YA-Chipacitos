@@ -6,7 +6,7 @@ import { codigoPedido } from '@/lib/compras/codigos'
 import type { Database } from '@/lib/database.types'
 import { usoGastosDe, type UsoGastos } from './plan'
 import {
-  DESGLOSE_VACIO, esTipoComprobante, periodoDe, validarReparto, validarVencimientos,
+  DESGLOSE_VACIO, esTipoComprobante, faltaParaCreditoFiscal, periodoDe, validarReparto, validarVencimientos,
   type Desglose, type LineaReparto, type ModoReparto, type TipoComprobante, type Vencimiento,
 } from './carga'
 
@@ -509,7 +509,8 @@ export type CampoGasto = 'fecha' | 'local' | 'cuenta' | 'monto' | 'formaPago' | 
 export function validarGasto(
   f: FormGasto, esNuevo: boolean, deFudo = false,
   // G3: candado = de una factura o de Fudo (el proveedor no se toca); conPagos = cambiarlo pide motivo.
-  opciones: { candado?: boolean; conPagos?: boolean; pideComprobante?: boolean } = {},
+  // soloIva (21-12): la cuenta es de crédito fiscal y se ve el bloque del comprobante: Factura A con neto e IVA.
+  opciones: { candado?: boolean; conPagos?: boolean; pideComprobante?: boolean; soloIva?: boolean } = {},
 ): { campo: CampoGasto; mensaje: string } | null {
   if (!f.fecha) return { campo: 'fecha', mensaje: 'Elegí la fecha del gasto.' }
   if (!f.local) return { campo: 'local', mensaje: 'Elegí el local al que corresponde el gasto.' }
@@ -530,6 +531,10 @@ export function validarGasto(
     if (f.comprobanteTipo === 'sin_factura' && !f.comprobanteMotivo.trim()) {
       return { campo: 'comprobante', mensaje: 'Contá por qué no hay factura.' }
     }
+  }
+  if (opciones.soloIva) {
+    const falta = faltaParaCreditoFiscal(f.comprobanteTipo, f.desglose)
+    if (falta) return falta
   }
   if (f.periodo && !/^\d{4}-(0[1-9]|1[0-2])$/.test(f.periodo)) return { campo: 'periodo', mensaje: 'El período va como AAAA-MM.' }
   if (f.repartir) {
