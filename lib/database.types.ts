@@ -9787,6 +9787,17 @@ export type Database = {
       }
       liquidacion_anular: { Args: { p_id: string; p_motivo: string }; Returns: undefined }
       liquidacion_apertura: { Args: { p_hasta: string; p_nota?: string }; Returns: Json }
+      liquidacion_pendientes: {
+        Args: { p_desde: string; p_local: string }
+        Returns: {
+          comprobante: string | null
+          detalle: string | null
+          fecha: string
+          gasto_id: string
+          monto: number
+          saldo: number
+        }[]
+      }
       liquidacion_registrar: { Args: { p: Json }; Returns: Json }
       liquidacion_semana: {
         Args: { p_desde: string }

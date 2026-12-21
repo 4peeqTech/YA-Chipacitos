@@ -96,6 +96,8 @@ const Liquidacion = z.object({
   transferenciaOrigen: z.uuid().nullable(),
   transferenciaDestino: z.uuid().nullable(),
   nota: z.string().trim().max(300).nullable(),
+  /** 22-12: las compras elegidas (null = todas, de la más vieja a la más nueva). */
+  gastos: z.array(z.uuid()).max(500).nullable(),
 })
 
 export async function registrarLiquidacion(entrada: z.input<typeof Liquidacion>): Promise<Resultado<{ queda: number; aFavor: number }>> {
@@ -110,6 +112,7 @@ export async function registrarLiquidacion(entrada: z.input<typeof Liquidacion>)
         efectivo: d.efectivo, efectivo_origen: d.efectivoOrigen ?? '', efectivo_destino: d.efectivoDestino ?? '',
         transferencia: d.transferencia, transferencia_origen: d.transferenciaOrigen ?? '', transferencia_destino: d.transferenciaDestino ?? '',
         nota: d.nota ?? '',
+        ...(d.gastos ? { gastos: d.gastos } : {}),
       },
     })
     refresh()
@@ -119,6 +122,33 @@ export async function registrarLiquidacion(entrada: z.input<typeof Liquidacion>)
   } catch (e) {
     return fallo(e, 'No se pudo guardar la liquidación.')
   }
+}
+
+/** 22-12: las compras internas pendientes de un local hasta el domingo de la semana, para elegir cuáles se pagan. */
+export async function comprasPendientesLiquidacion(local: string, desde: string): Promise<Resultado<CompraPendienteVista[]>> {
+  if (!z.string().trim().min(1).max(80).safeParse(local).success || !Fecha.safeParse(desde).success) {
+    return fallo(null, 'No pudimos traer las compras del local.')
+  }
+  try {
+    const supabase = await createClientTipado()
+    const { data, error } = await supabase.rpc('liquidacion_pendientes', { p_local: local, p_desde: desde })
+    if (error) return fallo(error, 'No pudimos traer las compras del local.')
+    return ok((data ?? []).map(r => ({
+      gastoId: r.gasto_id, fecha: r.fecha, monto: Number(r.monto), saldo: Number(r.saldo),
+      detalle: r.detalle, comprobante: r.comprobante,
+    })))
+  } catch (e) {
+    return fallo(e, 'No pudimos traer las compras del local.')
+  }
+}
+
+export interface CompraPendienteVista {
+  gastoId: string
+  fecha: string
+  monto: number
+  saldo: number
+  detalle: string | null
+  comprobante: string | null
 }
 
 export async function anularLiquidacion(id: string, motivo: string): Promise<Resultado<null>> {

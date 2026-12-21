@@ -12,6 +12,7 @@ export const admin: SeccionManual = {
   actualizado: '2026-12-18',
   pendiente: 'Esta sección viene del manual anterior. Se revisa módulo por módulo en próximas entregas; Compras y Fábrica tienen sus propias secciones.',
   novedades: [
+    { fecha: '2026-12-22', texto: 'En la **Liquidación semanal**, al liquidar elegís qué compras del local se pagan y la **transferencia se calcula sola** (lo que falta menos el efectivo rendido). Se puede liquidar un local más de una vez por semana. El pago de una liquidación se anula desde la liquidación, no desde el gasto.' },
     { fecha: '2026-12-21', texto: 'El **Resumen por local** muestra las **ventas de la fábrica** (YA! FABRICA): todas las facturas del mayorista en Posberry, separadas en lo vendido **a clientes** y lo vendido **a los locales**. El total **Vendido** de arriba suma todo y aclara cuánto fue a los locales, porque eso después se vuelve a vender en cada local.' },
     { fecha: '2026-12-21', texto: 'En la **Agenda de pagos**, el total **A pagar** descuenta las notas de crédito, cada una solo hasta lo que se le debe a su mismo proveedor.' },
     { fecha: '2026-12-20', texto: 'La **posición de IVA** suma las ventas facturadas de los **locales con Fudo**: el IVA de cada factura que emitieron, agrupado por local y día. Se traen solas, junto con los cobros de Fudo. Las facturas C (sin IVA) se muestran aparte. Goya e Ituzaingó (Posberry) todavía no entran.' },
@@ -326,10 +327,11 @@ export const admin: SeccionManual = {
           tipo: 'pasos',
           pasos: [
             { texto: 'Arriba elegí la semana (de lunes a domingo). Cada local muestra lo que **debía de antes**, lo que **compró en la semana**, lo que tiene **a favor** y lo que queda **por pagar**.' },
-            { texto: 'Tocá **Liquidar** en el local. Cargá el **efectivo rendido**, de qué caja del local sale y a cuál entra (por defecto, la de Administración), y la **transferencia**, de qué cuenta del local sale y a cuál entra (por defecto, el banco de la fábrica). Puede ser solo uno de los dos.' },
+            { texto: 'Tocá **Liquidar** en el local. En **Qué compras paga** aparecen todas sus compras por pagar, tildadas: destildá las que no paga esta vez.' },
+            { texto: 'Cargá el **efectivo rendido**, de qué caja del local sale y a cuál entra (por defecto, la de Administración). La **transferencia** se calcula sola (lo que falta pagar menos el efectivo); si transfirió otro monto, cambiala. Elegí de qué cuenta del local sale y a cuál entra (por defecto, el banco de la fábrica).' },
             { texto: 'Abajo ves qué pasa con lo que rinde: si cubre todo, si quedan pesos por pagar para la semana siguiente o si queda algo **a favor** del local. Tocá **Liquidar**.' },
-            { texto: 'El sistema registra las dos transferencias en Tesorería › Cuentas y da por pagadas las compras del local, de la más vieja a la más nueva. Lo que el local tenía a favor se usa primero.' },
-            { texto: 'Si una liquidación está mal, tocá **Anular** y contá por qué: se anulan las transferencias y las compras vuelven a quedar por pagar. Se anula de la más nueva a la más vieja de cada local.' },
+            { texto: 'El sistema registra las dos transferencias en Tesorería › Cuentas y da por pagadas las compras elegidas, de la más vieja a la más nueva. Lo que el local tenía a favor se usa primero. Si un local rinde más de una vez por semana, liquidalo cada vez.' },
+            { texto: 'Si una liquidación está mal, tocá **Anular** y contá por qué: se anulan las transferencias y las compras vuelven a quedar por pagar. Se anula de la más nueva a la más vieja de cada local. El pago de una liquidación no se anula desde el gasto: se anula la liquidación desde acá.' },
           ],
         },
         { tipo: 'parrafo', texto: 'El día que se empezó a liquidar en el sistema, todo lo anterior quedó pago con una **liquidación de apertura**, porque se había liquidado con el Excel. Para que un local aparezca con sus cuentas, tienen que tener saldo inicial en **Parámetros › Cuentas**.' },

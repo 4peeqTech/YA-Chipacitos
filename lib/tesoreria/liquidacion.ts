@@ -32,6 +32,26 @@ const centavos = (n: number) => Math.round(n * 100) / 100
  * que se paga de más queda a favor para la semana siguiente.
  * aPagar ya viene neto del saldo a favor (liquidacion_semana).
  */
+export interface CompraPendiente {
+  gastoId: string
+  fecha: string
+  saldo: number
+}
+
+/**
+ * 22-12: lo que hay que pagar de las compras elegidas, ya descontado lo que el local tenía a
+ * favor (la base usa ese saldo primero y solo en lo elegido).
+ */
+export function aPagarElegido(compras: CompraPendiente[], elegidas: Set<string>, aFavor: number): number {
+  const elegido = compras.filter(c => elegidas.has(c.gastoId)).reduce((s, c) => s + Math.max(c.saldo, 0), 0)
+  return centavos(Math.max(elegido - Math.max(aFavor, 0), 0))
+}
+
+/** 22-12 (Nico): la transferencia que completa lo que no cubre el efectivo rendido. */
+export function transferenciaSugerida(aPagar: number, efectivo: number): number {
+  return centavos(Math.max(aPagar - Math.max(efectivo, 0), 0))
+}
+
 export function previsualizar({ aPagar, efectivo, transferencia }: { aPagar: number; efectivo: number; transferencia: number }) {
   const total = centavos(Math.max(efectivo, 0) + Math.max(transferencia, 0))
   const deuda = centavos(Math.max(aPagar, 0))

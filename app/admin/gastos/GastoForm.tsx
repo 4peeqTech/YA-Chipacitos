@@ -88,6 +88,8 @@ function FilaPago({ pago, ocupado, puedeAnular, onAnular }: { pago: PagoVista; o
   const [anulando, setAnulando] = useState(false)
   const [motivo, setMotivo] = useState('')
   const anulado = pago.anulado
+  // 22-12: el pago de una liquidación se anula con la liquidación entera (deshace también las transferencias).
+  const deLiquidacion = pago.formaPago === 'Liquidación'
   return (
     <li className={`space-y-2 px-4 py-3 ${anulado ? 'opacity-60' : ''}`}>
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
@@ -111,6 +113,9 @@ function FilaPago({ pago, ocupado, puedeAnular, onAnular }: { pago: PagoVista; o
           {pago.cheques && !pago.rechazo && <p className="text-xs text-muted">Con {pago.cheques}</p>}
           {pago.cuotas && pago.cuotas.length > 0 && !pago.rechazo && <CuotasPago cuotas={pago.cuotas} caja={pago.caja} />}
           {pago.nota && <p className="text-xs text-muted">{pago.nota}</p>}
+          {deLiquidacion && !anulado && (
+            <p className="text-xs text-muted">Para anularlo, anulá la liquidación en Tesorería › Liquidación.</p>
+          )}
           {anulado && (
             <p className="text-xs text-muted">
               Anulado {formatearFechaHora(anulado.en)}{anulado.por && <> por {anulado.por}</>}{anulado.motivo && <>: {anulado.motivo}</>}
@@ -119,7 +124,10 @@ function FilaPago({ pago, ocupado, puedeAnular, onAnular }: { pago: PagoVista; o
         </div>
         <div className="flex flex-wrap items-center gap-1">
           {pago.comprobanteUrl && <BotonArchivo valor={pago.comprobanteUrl} texto="Comprobante" />}
-          {puedeAnular && !anulado && pago.origen === 'app' && !pago.rechazo && !anulando && (
+          {deLiquidacion && !anulado && (
+            <Link href="/admin/tesoreria/liquidacion" className={botonTexto}>Ver la liquidación</Link>
+          )}
+          {puedeAnular && !anulado && pago.origen === 'app' && !pago.rechazo && !anulando && !deLiquidacion && (
             <button type="button" onClick={() => setAnulando(true)} disabled={ocupado} className={botonTexto}>
               <IconCircleX size={15} className="text-brand-red" aria-hidden /> Anular
             </button>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { IconCash, IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
 import PageHeader from '@/components/ui/PageHeader'
@@ -15,9 +15,9 @@ import { useToast } from '@/components/ui/ProveedorUI'
 import { puede } from '@/lib/permisos/acceso'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
 import { TIPOS_CUENTA, type TipoCuenta } from '@/lib/gastos/formas'
-import { previsualizar, sumarDias, textoSemana } from '@/lib/tesoreria/liquidacion'
+import { aPagarElegido, previsualizar, sumarDias, textoSemana, transferenciaSugerida } from '@/lib/tesoreria/liquidacion'
 import AvisoMesCerrado from '../../gastos/AvisoMesCerrado'
-import { anularLiquidacion, registrarLiquidacion } from '../acciones'
+import { anularLiquidacion, comprasPendientesLiquidacion, registrarLiquidacion, type CompraPendienteVista } from '../acciones'
 import { cuentaOperable, type CuentaResumen } from '../cuentas/tipos'
 
 /** Un renglón de liquidacion_semana. */
@@ -253,15 +253,44 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
   const [efOrigen, setEfOrigen] = useState(cajasLocal.find(c => c.id === fila.cuenta_efectivo)?.id ?? cajasLocal[0]?.id ?? '')
   const [efDestino, setEfDestino] = useState(porUnidad(cajasDestino, 'ADMINISTRACION') || cajasDestino[0]?.id || '')
   const [transf, setTransf] = useState<number | null>(null)
+  // 22-12: la transferencia se sugiere sola hasta que Ceci la cambia.
+  const [trManual, setTrManual] = useState(false)
+  // 22-12: qué compras paga (vienen todas tildadas; se pagan de la más vieja a la más nueva).
+  const [compras, setCompras] = useState<CompraPendienteVista[] | null>(null)
+  const [errorCompras, setErrorCompras] = useState<string | null>(null)
+  const [elegidas, setElegidas] = useState<Set<string>>(new Set())
   const [trOrigen, setTrOrigen] = useState(bancosLocal.find(c => c.id === fila.cuenta_transferencia)?.id ?? bancosLocal[0]?.id ?? '')
   const [trDestino, setTrDestino] = useState(porUnidad(bancosDestino, 'FABRICA') || bancosDestino[0]?.id || '')
   const [fecha, setFecha] = useState(hoy)
   const [nota, setNota] = useState('')
   const [intento, setIntento] = useState(false)
 
+  useEffect(() => {
+    let vigente = true
+    comprasPendientesLiquidacion(fila.local, desde).then(r => {
+      if (!vigente) return
+      if (!r.ok) { setErrorCompras(r.error); return }
+      setCompras(r.data)
+      setElegidas(new Set(r.data.map(c => c.gastoId)))
+    })
+    return () => { vigente = false }
+  }, [fila.local, desde])
+
   const ef = efectivo ?? 0
-  const tr = transf ?? 0
-  const vista = previsualizar({ aPagar: fila.a_pagar, efectivo: ef, transferencia: tr })
+  // Sin la lista (no cargó), se liquida como antes: todas, de la más vieja a la más nueva.
+  const aPagar = compras ? aPagarElegido(compras, elegidas, fila.a_favor) : fila.a_pagar
+  const sugerida = transferenciaSugerida(aPagar, ef)
+  const tr = trManual ? (transf ?? 0) : sugerida
+  const vista = previsualizar({ aPagar, efectivo: ef, transferencia: tr })
+  const todas = !!compras && compras.length > 0 && elegidas.size === compras.length
+
+  function alternar(id: string) {
+    setElegidas(prev => {
+      const n = new Set(prev)
+      if (n.has(id)) n.delete(id); else n.add(id)
+      return n
+    })
+  }
   const error = vista.total <= 0 ? 'Cargá el efectivo rendido, la transferencia o los dos.'
     : ef > 0 && (!efOrigen || !efDestino) ? 'Elegí de qué caja sale el efectivo y a cuál entra.'
     : tr > 0 && (!trOrigen || !trDestino) ? 'Elegí de qué cuenta sale la transferencia y a cuál entra.'
@@ -276,6 +305,7 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
         efectivo: ef, efectivoOrigen: ef > 0 ? efOrigen : null, efectivoDestino: ef > 0 ? efDestino : null,
         transferencia: tr, transferenciaOrigen: tr > 0 ? trOrigen : null, transferenciaDestino: tr > 0 ? trDestino : null,
         nota: nota.trim() || null,
+        gastos: compras ? [...elegidas] : null,
       })
       if (!r.ok) { toast.error(r.error); return }
       toast.success(r.data.aFavor > 0.004 ? `${fila.local} liquidado · ${$(r.data.aFavor)} a favor`
@@ -289,9 +319,48 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
   return (
     <div className="space-y-4">
       <p className="rounded-xl border border-border bg-surface2 px-4 py-3 text-sm text-muted">
-        Semana {textoSemana(desde)}: por pagar <b className="tabular-nums text-text">{$(fila.a_pagar)}</b>
+        Semana {textoSemana(desde)}: por pagar <b className="tabular-nums text-text">{$(aPagar)}</b>
+        {compras && !todas && <> de las compras elegidas</>}
         {fila.a_favor > 0 && <> (ya descontado lo que tenía a favor, {$(fila.a_favor)})</>}.
       </p>
+
+      <fieldset className="min-w-0 space-y-2 rounded-xl border border-border p-3">
+        <legend className="px-1 text-sm font-semibold text-text">Qué compras paga</legend>
+        {errorCompras ? (
+          <p className="text-sm text-warning">{errorCompras} Se van a pagar todas, de la más vieja a la más nueva.</p>
+        ) : !compras ? (
+          <p className="text-sm text-muted">Trayendo las compras del local…</p>
+        ) : compras.length === 0 ? (
+          <p className="text-sm text-muted">{fila.local} no tiene compras por pagar: lo que rinda queda a favor.</p>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+              <span>Se pagan de la más vieja a la más nueva. Destildá las que no paga.</span>
+              <button type="button" onClick={() => setElegidas(todas ? new Set() : new Set(compras.map(c => c.gastoId)))}
+                className="presionable min-h-11 rounded-lg px-2 font-semibold text-text underline decoration-accent decoration-2 underline-offset-4">
+                {todas ? 'Ninguna' : 'Todas'}
+              </button>
+            </div>
+            <ul className="max-h-72 divide-y divide-border overflow-y-auto rounded-lg border border-border">
+              {compras.map(c => (
+                <li key={c.gastoId}>
+                  <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-surface2">
+                    <input type="checkbox" checked={elegidas.has(c.gastoId)} onChange={() => alternar(c.gastoId)}
+                      className="size-5 shrink-0 accent-[var(--color-accent)]" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-text">{c.detalle ?? 'Compra a la fábrica'}</span>
+                      <span className="block text-xs text-muted">
+                        {formatearFecha(c.fecha)}{c.comprobante && ` · ${c.comprobante}`}{c.saldo < c.monto - 0.004 && ` · de ${$(c.monto)}`}
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-semibold tabular-nums text-text">{$(c.saldo)}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </fieldset>
 
       {delLocal.length === 0 && (
         <p className="rounded-xl border border-warning bg-warning-bg px-4 py-3 text-sm font-medium text-warning">
@@ -321,9 +390,17 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
 
       <fieldset className="space-y-3 rounded-xl border border-border p-3">
         <legend className="px-1 text-sm font-semibold text-text">Transferencia</legend>
-        <Field label="Importe">
-          <CampoImporte value={transf} onChange={setTransf} ariaLabel="Transferencia" placeholder="0,00" />
+        <Field label="Importe" ayuda={trManual
+          ? (Math.abs(tr - sugerida) > 0.004 ? `La sugerida es ${$(sugerida)}.` : undefined)
+          : 'Se calcula sola: lo que falta pagar menos el efectivo rendido. La podés cambiar.'}>
+          <CampoImporte value={trManual ? transf : sugerida} onChange={v => { setTransf(v); setTrManual(true) }} ariaLabel="Transferencia" placeholder="0,00" />
         </Field>
+        {trManual && Math.abs(tr - sugerida) > 0.004 && (
+          <button type="button" onClick={() => { setTrManual(false); setTransf(null) }}
+            className="presionable min-h-11 rounded-lg px-2 text-sm font-semibold text-text underline decoration-accent decoration-2 underline-offset-4">
+            Usar la sugerida ({$(sugerida)})
+          </button>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Sale de">
             <select className={`${controlClass} min-h-11`} value={trOrigen} onChange={e => setTrOrigen(e.target.value)} aria-label="Cuenta de la que sale la transferencia">
