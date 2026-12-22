@@ -12,7 +12,8 @@ export const maxDuration = 60
 // POST /api/gastos/fudo/sincronizar
 // Lo llama la pantalla de Gastos: al abrirla ({ alAbrir: true }: solo las
 // sucursales sin sincronizar en los últimos 10 minutos) o con "Actualizar".
-// Solo lee Fudo; escribe en esta base con el usuario (la RPC pide admin).
+// Solo lee Fudo. La RPC que escribe pide admin: a un admin se le aplica sin usuario,
+// para que el historial diga «Sincronización de Fudo»; a otro lo sigue rechazando la base.
 export async function POST(req: NextRequest) {
   // Con GASTOS_OCULTO la pantalla no existe; el cron sigue con su propio interruptor (GASTOS_FUDO_SYNC).
   if (gastosOculto()) return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
@@ -25,7 +26,10 @@ export async function POST(req: NextRequest) {
   const cuerpo = await req.json().catch(() => ({})) as { alAbrir?: unknown }
   const alAbrir = cuerpo.alAbrir === true
   try {
-    const r = await sincronizarFudo(supabase, { origen: alAbrir ? 'pantalla' : 'boton', vencidoMinutos: alAbrir ? 10 : undefined })
+    const r = await sincronizarFudo(supabase, {
+      origen: alAbrir ? 'pantalla' : 'boton', vencidoMinutos: alAbrir ? 10 : undefined,
+      sinUsuario: acceso.esAdmin,
+    })
     return NextResponse.json(r)
   } catch {
     return NextResponse.json({ error: 'No pudimos actualizar los gastos de Fudo. Probá de nuevo en un rato.' }, { status: 500 })

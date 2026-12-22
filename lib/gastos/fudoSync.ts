@@ -4,7 +4,7 @@
 // edita, anula ni paga nada en Fudo. Lo leído se normaliza y se manda a la base
 // (gastos_fudo_aplicar), que concilia contra lo que hay con los gastos
 // bloqueados. Solo corre con GASTOS_FUDO_SYNC=on (local y preview de qa).
-import type { SupabaseClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/database.types'
 import { fudoGet, getFudoCredentials, getFudoToken, normalizeJsonApi, olvidarFudoToken } from '@/lib/fudo'
 
@@ -154,15 +154,28 @@ export interface ResultadoLocal {
 }
 
 /**
+ * El cliente del servidor, sin usuario: con él, el historial de lo que trae Fudo dice
+ * «Sincronización de Fudo» y no el nombre de quien tenía la pantalla abierta (T5).
+ * Saltea los permisos de la base.
+ */
+function clienteSincronizacion(): Cliente {
+  return createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+}
+
+/**
  * Lee Fudo y aplica, sucursal por sucursal (en paralelo). Con `vencidoMinutos`
  * solo las que no se sincronizaron bien en esos minutos (al abrir la pantalla);
- * con `soloLocal`, solo esa (recién conectada en Conexión Fudo).
+ * con `soloLocal`, solo esa (recién conectada en Conexión Fudo). `sinUsuario`
+ * escribe con clienteSincronizacion: pedirlo solo después de comprobar que es admin.
  */
 export async function sincronizarFudo(
   supabase: Cliente,
-  { origen, vencidoMinutos, soloLocal }: { origen: OrigenSync; vencidoMinutos?: number; soloLocal?: string },
+  { origen, vencidoMinutos, soloLocal, sinUsuario }: { origen: OrigenSync; vencidoMinutos?: number; soloLocal?: string; sinUsuario?: boolean },
 ): Promise<{ activo: boolean; locales: ResultadoLocal[] }> {
   if (!sincronizacionActiva()) return { activo: false, locales: [] }
+  const aplicarCon = sinUsuario ? clienteSincronizacion() : supabase
 
   const [{ data: locales, error }, { data: ultimos }] = await Promise.all([
     supabase.from('locales_config').select('sucursal, activo').eq('tiene_fudo', true),
@@ -179,7 +192,7 @@ export async function sincronizarFudo(
     if (vencidoMinutos && ult && Date.now() - ult < vencidoMinutos * 60_000) return { local, ok: true, omitido: true }
     try {
       const { items, completo } = await leerGastosFudo(local)
-      const { data, error: e } = await supabase.rpc('gastos_fudo_aplicar', {
+      const { data, error: e } = await aplicarCon.rpc('gastos_fudo_aplicar', {
         p_local: local, p_items: items as unknown as Database['public']['Functions']['gastos_fudo_aplicar']['Args']['p_items'],
         p_completo: completo, p_origen: origen,
       })

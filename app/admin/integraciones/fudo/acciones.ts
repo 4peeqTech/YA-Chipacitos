@@ -60,7 +60,7 @@ export async function guardarConexionFudo(entrada: z.input<typeof Claves>): Prom
 
     let gastos: number | null = null
     if (prueba === 'ok' && sincronizacionActiva()) {
-      const r = await sincronizarFudo(supabase, { origen: 'boton', soloLocal: local }).catch(() => null)
+      const r = await sincronizarFudo(supabase, { origen: 'boton', soloLocal: local, sinUsuario: true }).catch(() => null)
       const res = r?.locales.find(l => l.local === local)
       if (res?.ok && res.resumen) gastos = res.resumen.leidos
     }

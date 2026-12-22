@@ -362,6 +362,8 @@ export default function GastoForm({
   const soloLectura = !esAdmin && !puede(acceso, ACCIONES.cargarGastos)
   const puedePagar = esAdmin || puede(acceso, ACCIONES.pagarGastos)
   const puedeAnularGasto = esAdmin || puede(acceso, ACCIONES.anularGastos)
+  // Los mismos que deja la base (historial_cambios_lectura): a otro le devuelve vacío y parecería que no hubo cambios.
+  const veHistorial = puedePagar || puede(acceso, ACCIONES.verTesoreria) || puede(acceso, ACCIONES.gestionarTesoreria)
   const inicial = useMemo(
     () => formInicial(gasto, hoyISO(), { local: 'YA! FABRICA', formaPago: formasPago.includes('Transferencia') ? 'Transferencia' : formasPago[0] }),
     [gasto, formasPago],
@@ -967,7 +969,7 @@ export default function GastoForm({
 
       </fieldset>
 
-      {gasto && !esNuevo && (
+      {gasto && !esNuevo && veHistorial && (
         <HistorialCambios tabla="gastos" registroId={gasto.id} etiquetas={ETIQUETAS_HISTORIAL} campos={CAMPOS_HISTORIAL}
           sinUsuario={gasto.origen === 'fudo' ? 'Sincronización de Fudo' : 'Sistema'}
           valores={{
