@@ -2,7 +2,7 @@ import { createClientTipado } from '@/lib/supabase/server'
 import { hoyISOArgentina } from '@/lib/fechas'
 import { lunesDe } from '@/lib/tesoreria/liquidacion'
 import type { CuentaResumen } from '../cuentas/tipos'
-import LiquidacionClient, { type FilaLiquidacion, type FilaSemana } from './LiquidacionClient'
+import LiquidacionClient, { type FacturaPosberry, type FilaLiquidacion, type FilaSemana } from './LiquidacionClient'
 
 export const metadata = {
   title: 'Liquidación semanal | YA! Chipacitos',
@@ -21,11 +21,18 @@ export default async function LiquidacionPage({
   const pedida = typeof params.desde === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(params.desde) ? lunesDe(params.desde) : estaSemana
   const desde = pedida > estaSemana ? estaSemana : pedida
 
-  const [semana, historial, cuentas] = await Promise.all([
+  const [semana, historial, cuentas, posberry] = await Promise.all([
     supabase.rpc('liquidacion_semana', { p_desde: desde }),
     supabase.rpc('liquidaciones_listar', { p_desde: desde }),
     supabase.rpc('cuentas_resumen'),
+    // T10: las facturas de Posberry de la semana, por local vinculado (Tesorería › Clientes).
+    supabase.rpc('liquidacion_posberry', { p_desde: desde }),
   ])
+  const facturasPosberry: Record<string, FacturaPosberry[]> = {}
+  for (const f of posberry.data ?? []) {
+    const lista = (facturasPosberry[f.local] ??= [])
+    if (f.factura_id) lista.push({ id: f.factura_id, cliente: f.cliente, tipo: f.tipo, punto_venta: f.punto_venta, numero: f.numero, fecha: f.fecha, total: Number(f.total), es_nc: !!f.es_nc })
+  }
 
   return (
     <LiquidacionClient
@@ -39,6 +46,7 @@ export default async function LiquidacionPage({
         ...l, efectivo: Number(l.efectivo), transferencia: Number(l.transferencia), aplicado: Number(l.aplicado),
       }))}
       cuentas={(cuentas.data ?? []) as CuentaResumen[]}
+      posberry={posberry.error ? null : facturasPosberry}
       errorCarga={semana.error || historial.error ? 'No pudimos traer la liquidación. Recargá la página.' : null}
     />
   )

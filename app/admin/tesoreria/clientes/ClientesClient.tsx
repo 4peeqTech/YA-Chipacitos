@@ -13,11 +13,12 @@ import Modal from '@/components/ui/Modal'
 import { ChipGroup } from '@/components/ui/Chip'
 import { Puntos } from '@/components/ui/Cargando'
 import { useAcceso } from '@/components/ui/AccesoModulos'
+import { controlClass } from '@/components/ui/Field'
 import { useToast } from '@/components/ui/ProveedorUI'
 import { puede } from '@/lib/permisos/acceso'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
 import { UNIDAD_MAYORISTA, aplicacionesCobro, comprobanteTexto, propuestaInicial, type FacturaPendiente } from '@/lib/gastos/cuentaCorriente'
-import { aplicarCobro, quitarAplicacion } from '../acciones'
+import { aplicarCobro, guardarLocalCliente, quitarAplicacion } from '../acciones'
 import type { CatalogosCobro } from '../cobros/CobrosClient'
 import ModalCobro from '../cobros/ModalCobro'
 import SeleccionFacturas from './SeleccionFacturas'
@@ -73,6 +74,8 @@ interface CobroFicha {
 
 export interface FichaCliente {
   clienteId: string
+  /** T10: el local de un cliente «Suc. …» (para la liquidación). */
+  local: string | null
   pendientes: (FacturaPendiente & { aviso: string | null })[]
   comprobantes: Comprobante[]
   cobros: CobroFicha[]
@@ -196,7 +199,7 @@ export default function ClientesClient({ clientes, errorCarga, posberry, ficha, 
       )}
 
       {filtro === 'sucursales' && (
-        <p className="text-xs text-muted">Las sucursales se liquidan por semana (en preparación): acá se ve lo que la fábrica les facturó en Posberry.</p>
+        <p className="text-xs text-muted">Acá se ve lo que la fábrica les facturó a las sucursales en Posberry. En la ficha de cada una elegís su local: la Liquidación semanal compara esas facturas con lo que el local cargó en Fudo.</p>
       )}
 
       {ficha && (
@@ -278,6 +281,10 @@ function Ficha({ ficha, cliente, gestiona, catalogos, hoy, onCerrar }: {
               <Dato titulo="A cuenta" valor={formatearMonedaExacta(n(cliente.a_cuenta))} />
               <Dato titulo="Límite de crédito" valor={cliente.limite_credito != null ? formatearMonedaExacta(n(cliente.limite_credito)) : 'Sin límite'} />
             </div>
+          )}
+
+          {cliente?.es_sucursal && (
+            <LocalVinculado clienteId={ficha.clienteId} local={ficha.local} locales={catalogos.unidades} gestiona={gestiona} />
           )}
 
           {gestiona && (
@@ -398,6 +405,37 @@ function Ficha({ ficha, cliente, gestiona, catalogos, hoy, onCerrar }: {
         <ModalAplicar cobro={aplicar} pendientes={ficha.pendientes} onClose={() => setAplicar(null)} />
       )}
     </>
+  )
+}
+
+/** T10: a qué local corresponde esta sucursal, para comparar la liquidación con Posberry. */
+function LocalVinculado({ clienteId, local, locales, gestiona }: { clienteId: string; local: string | null; locales: string[]; gestiona: boolean }) {
+  const [valor, setValor] = useState(local ?? '')
+  const [guardando, startGuardar] = useTransition()
+  const toast = useToast()
+  function cambiar(nuevo: string) {
+    const antes = valor
+    setValor(nuevo)
+    startGuardar(async () => {
+      const r = await guardarLocalCliente(clienteId, nuevo || null)
+      if (!r.ok) { setValor(antes); toast.error(r.error) }
+      else toast.success(nuevo ? `Listo: vinculado a ${nuevo}` : 'Listo: ya no está vinculado a un local')
+    })
+  }
+  return (
+    <div className="space-y-1.5 rounded-xl border border-border bg-surface2 px-3 py-2.5">
+      <label htmlFor="cliente-local" className="text-xs text-muted">Local en el sistema</label>
+      {gestiona ? (
+        <select id="cliente-local" value={valor} onChange={e => cambiar(e.target.value)} disabled={guardando}
+          className={`${controlClass} min-h-11 w-full sm:w-72`}>
+          <option value="">Sin vincular</option>
+          {locales.map(l => <option key={l} value={l}>{l}</option>)}
+        </select>
+      ) : (
+        <p id="cliente-local" className="font-medium text-text">{valor || 'Sin vincular'}</p>
+      )}
+      <p className="text-xs text-muted">La liquidación semanal compara lo que este local cargó en Fudo con lo que la fábrica le facturó acá.</p>
+    </div>
   )
 }
 

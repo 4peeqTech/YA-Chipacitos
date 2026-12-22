@@ -382,6 +382,21 @@ export async function quitarAplicacion(id: string): Promise<Resultado<null>> {
   }
 }
 
+/** T10: el local de un cliente «Suc. …», para comparar la liquidación con Posberry. null lo desvincula. */
+export async function guardarLocalCliente(clienteId: string, local: string | null): Promise<Resultado<null>> {
+  if (!z.uuid().safeParse(clienteId).success) return fallo(null, 'No encontramos ese cliente. Recargá la página.')
+  try {
+    const supabase = await createClientTipado()
+    const { data, error } = await supabase.from('clientes').update({ local: local || null }).eq('id', clienteId).select('id')
+    refresh()
+    if (error) return fallo(error, 'No se pudo guardar el local.')
+    if (!data?.length) return fallo(null, 'No tenés permiso para cambiar este cliente.')
+    return ok(null)
+  } catch (e) {
+    return fallo(e, 'No se pudo guardar el local.')
+  }
+}
+
 /** Anula un cobro: deja de sumar y sus cheques salen de la cartera. No anula si un cheque ya se usó. */
 export async function anularCobro(id: string, motivo: string): Promise<Resultado<null>> {
   if (!z.uuid().safeParse(id).success) return fallo(null, 'No encontramos ese cobro. Recargá la página.')

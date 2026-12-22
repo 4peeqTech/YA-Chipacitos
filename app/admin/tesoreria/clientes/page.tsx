@@ -31,7 +31,7 @@ export default async function ClientesPage({
 
   let ficha: FichaCliente | null = null
   if (clienteId) {
-    const [pendientes, comprobantes, cobros] = await Promise.all([
+    const [pendientes, comprobantes, cobros, vinculo] = await Promise.all([
       supabase.from('v_facturas_venta').select('id, tipo, es_nc, punto_venta, numero, fecha, total, pendiente, dias, aviso')
         .eq('cliente_id', clienteId).neq('pendiente', 0).order('fecha').limit(500),
       supabase.from('v_facturas_venta').select('id, tipo, es_nc, punto_venta, numero, fecha, total, pendiente, contado, anulada, aviso, cobrado_posberry, aplicado')
@@ -39,9 +39,11 @@ export default async function ClientesPage({
       supabase.from('cobros')
         .select('id, fecha, forma_pago, importe, concepto, anulado_en, cobros_aplicaciones(id, monto, facturas_venta(tipo, punto_venta, numero))')
         .eq('cliente_id', clienteId).order('fecha', { ascending: false }).limit(60),
+      supabase.from('clientes').select('local').eq('id', clienteId).maybeSingle(),
     ])
     ficha = {
       clienteId,
+      local: vinculo.data?.local ?? null,
       pendientes: (pendientes.data ?? []).map(f => ({
         id: f.id!, tipo: f.tipo!, es_nc: !!f.es_nc, punto_venta: f.punto_venta, numero: f.numero, fecha: f.fecha!,
         total: Number(f.total), pendiente: Number(f.pendiente), dias: Number(f.dias), aviso: f.aviso,

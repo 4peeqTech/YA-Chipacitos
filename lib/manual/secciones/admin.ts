@@ -12,6 +12,7 @@ export const admin: SeccionManual = {
   actualizado: '2026-12-18',
   pendiente: 'Esta sección viene del manual anterior. Se revisa módulo por módulo en próximas entregas; Compras y Fábrica tienen sus propias secciones.',
   novedades: [
+    { fecha: '2026-12-22', texto: 'En la **Liquidación semanal**, cada local muestra también lo que la fábrica le facturó en **Posberry** esa semana. Si difiere en más de 1 % de lo que cargó en Fudo, aparece un aviso con las facturas (no frena la liquidación). El local de cada sucursal se elige en la ficha del cliente, en **Tesorería › Clientes**.' },
     { fecha: '2026-12-22', texto: 'El **Resumen por local** es ahora un **estado de resultados**: por local y para todo el grupo, **Ventas − Costos variables = Contribución marginal** (con su % de lo vendido) **− Gastos fijos = Resultado**. Cada gasto cae en la agrupación del tablero de su cuenta. Los gastos **sin clasificar** se muestran aparte y no se restan hasta que tengan cuenta.' },
     { fecha: '2026-12-22', texto: 'Goya e Ituzaingó cargan sus gastos **con el tipo de gasto** (la cuenta del plan) y dicen si ya los pagaron con la caja. Los pagados entran pagados; los demás quedan pendientes en la Agenda para que los pague Administración. Todos aparecen con **Revisar cuenta**: abrí el gasto y tocá **Confirmar la cuenta**, o cambiala y guardá.' },
     { fecha: '2026-12-22', texto: 'En **Gastos**, **Limpiar filtros** saca también el mes y muestra todo, como la Agenda de pagos. Al dar de alta un proveedor desde un gasto se puede elegir **Empleado (nómina)**, sin CUIT, para pagar sueldos. El motivo de **Sin factura** es opcional. En **Tesorería › Cuentas** está **Agregar cuenta**, y **Cerrar mes** recuerda que el mes anterior se cierra hasta el 10.' },
@@ -291,6 +292,7 @@ export const admin: SeccionManual = {
             { texto: 'Arriba: **A cobrar** (lo que deben todos), **De más de 30 días** y **A cuenta** (lo cobrado que todavía no se aplicó a ninguna factura).' },
             { texto: 'Cada cliente muestra su saldo y cuánto debe según la antigüedad (0-15, 16-30, 31-60 y más de 60 días). Si pasó su **límite de crédito** de Posberry, aparece en rojo. Por defecto se ven los que tienen saldo; **Todos** muestra el resto y **Sucursales**, las sucursales.' },
             { texto: 'Tocá un cliente para ver su ficha: lo que debe (factura por factura), sus cobros y los últimos comprobantes de Posberry.' },
+            { texto: 'En la ficha de una sucursal («Suc. …») está **Local en el sistema**: el local al que corresponde. Viene elegido por el nombre; cambialo si no es el que va. La **Liquidación semanal** lo usa para comparar lo que el local cargó en Fudo con lo que le facturó la fábrica.' },
             { texto: 'En la ficha, **Registrar cobro** abre el cobro con el cliente elegido y la unidad en **YA! FABRICA** (el mayorista cobra desde Fábrica). Abajo aparece **Qué facturas cancela**: se proponen todas, primero las notas de crédito y después de la más vieja a la más nueva. Destildá las que no correspondan (por ejemplo, si el detalle del cheque dice otras). Lo que sobra queda **a cuenta** del cliente.' },
           ],
         },
@@ -347,6 +349,7 @@ export const admin: SeccionManual = {
             { texto: 'Si una liquidación está mal, tocá **Anular** y contá por qué: se anulan las transferencias y las compras vuelven a quedar por pagar. Se anula de la más nueva a la más vieja de cada local. El pago de una liquidación no se anula desde el gasto: se anula la liquidación desde acá.' },
           ],
         },
+        { tipo: 'parrafo', texto: '**Control con Posberry.** Al lado de lo que el local cargó en Fudo, la columna **Según Posberry** muestra lo que la fábrica le facturó a esa sucursal en la misma semana (las notas de crédito restan). Si difieren en más de 1 %, aparece un aviso amarillo con las dos cifras: abrilo para ver las facturas de Posberry. Es solo un aviso: podés liquidar igual, pero conviene revisar qué falta cargar o facturar. Si el local no tiene un cliente vinculado, el aviso lo dice: vinculalo en **Tesorería › Clientes**, en la ficha de su «Suc. …».' },
         { tipo: 'parrafo', texto: 'El día que se empezó a liquidar en el sistema, todo lo anterior quedó pago con una **liquidación de apertura**, porque se había liquidado con el Excel. Para que un local aparezca con sus cuentas, tienen que tener saldo inicial en **Parámetros › Cuentas**.' },
       ],
     },

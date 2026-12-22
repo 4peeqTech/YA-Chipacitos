@@ -66,3 +66,34 @@ export function previsualizar({ aPagar, efectivo, transferencia }: { aPagar: num
     aFavor: centavos(Math.max(total - deuda, 0)),
   }
 }
+
+// Doble control con Posberry (T10, 22-12): lo que el local cargó en Fudo como compra a la
+// fábrica contra lo que la fábrica le facturó en Posberry esa semana. Avisa, no bloquea.
+
+/** Más de 1% de diferencia sobre lo de Fudo es para revisar. */
+export const UMBRAL_CONTROL_POSBERRY = 0.01
+
+export interface ControlPosberry {
+  fudo: number
+  posberry: number
+  /** Posberry − Fudo. */
+  diferencia: number
+  /** La diferencia sobre lo de Fudo, en %, con un decimal; null si Fudo es 0. */
+  porcentaje: number | null
+  avisar: boolean
+}
+
+export function controlPosberry(fudo: number, facturas: { total: number; es_nc: boolean }[]): ControlPosberry {
+  const c = (n: number) => Math.round(n * 100) / 100
+  const posberry = c(facturas.reduce((s, f) => s + (f.es_nc ? -1 : 1) * Number(f.total), 0))
+  const base = c(fudo)
+  const diferencia = c(posberry - base)
+  const avisar = base === 0 ? Math.abs(posberry) >= 0.01 : Math.abs(diferencia) > Math.abs(base) * UMBRAL_CONTROL_POSBERRY
+  return {
+    fudo: base,
+    posberry,
+    diferencia,
+    porcentaje: base === 0 ? null : Math.round((diferencia / base) * 1000) / 10,
+    avisar,
+  }
+}

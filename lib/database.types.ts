@@ -295,6 +295,7 @@ export type Database = {
           es_sucursal: boolean
           id: string
           limite_credito: number | null
+          local: string | null
           nombre: string
           posberry_actualizado: string | null
           posberry_id: string | null
@@ -312,6 +313,7 @@ export type Database = {
           es_sucursal?: boolean
           id?: string
           limite_credito?: number | null
+          local?: string | null
           nombre: string
           posberry_actualizado?: string | null
           posberry_id?: string | null
@@ -328,12 +330,21 @@ export type Database = {
           es_sucursal?: boolean
           id?: string
           limite_credito?: number | null
+          local?: string | null
           nombre?: string
           posberry_actualizado?: string | null
           posberry_id?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "clientes_local_fkey"
+            columns: ["local"]
+            isOneToOne: false
+            referencedRelation: "locales_config"
+            referencedColumns: ["sucursal"]
+          },
+        ]
       }
       cobros: {
         Row: {
@@ -8592,6 +8603,7 @@ export type Database = {
       _acceso_json: { Args: { p_persona: string }; Returns: Json }
       _clientes_cc_ver: { Args: Record<PropertyKey, never>; Returns: boolean }
       _tesoreria_ver: { Args: Record<PropertyKey, never>; Returns: boolean }
+      _cliente_local_sugerido: { Args: { p_nombre: string }; Returns: string }
       _cobros_aplicar: {
         Args: { p_aplicaciones: Json; p_cobro: string }
         Returns: undefined
@@ -9859,6 +9871,20 @@ export type Database = {
         }[]
       }
       liquidacion_registrar: { Args: { p: Json }; Returns: Json }
+      liquidacion_posberry: {
+        Args: { p_desde: string }
+        Returns: {
+          cliente: string
+          es_nc: boolean
+          factura_id: string
+          fecha: string
+          local: string
+          numero: number
+          punto_venta: number
+          tipo: string
+          total: number
+        }[]
+      }
       liquidacion_semana: {
         Args: { p_desde: string }
         Returns: {
