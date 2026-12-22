@@ -259,6 +259,9 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
   // 22-12: la transferencia la escribe Ceci o la toma de «Usar $X»; nunca se llena sola
   // (en el QA del 21-12 se registró una transferencia que nadie había escrito).
   const [transf, setTransf] = useState<number | null>(null)
+  // Después de «Usar», la transferencia sigue a la sugerida (si cambian las compras o el efectivo, se
+  // recalcula) hasta que Ceci escribe otro monto (QA 22-12: quedaba vieja y sobraba a favor).
+  const [usaSugerida, setUsaSugerida] = useState(false)
   // 22-12: qué compras paga (vienen todas tildadas; se pagan de la más vieja a la más nueva).
   const [compras, setCompras] = useState<CompraPendienteVista[] | null>(null)
   const [errorCompras, setErrorCompras] = useState<string | null>(null)
@@ -284,8 +287,8 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
   // Sin la lista (no cargó), se liquida como antes: todas, de la más vieja a la más nueva.
   const aPagar = compras ? aPagarElegido(compras, elegidas, fila.a_favor) : fila.a_pagar
   // Sin Mercado Pago ni banco del local no hay de dónde transferir: no se sugiere (QA 21-12).
-  const sugerida = bancosLocal.length > 0 ? transferenciaSugerida(aPagar, ef) : 0
-  const tr = transf ?? 0
+  const sugerida = transferenciaSugerida(aPagar, ef, bancosLocal.length > 0)
+  const tr = usaSugerida ? sugerida : (transf ?? 0)
   const vista = previsualizar({ aPagar, efectivo: ef, transferencia: tr })
   const todas = !!compras && compras.length > 0 && elegidas.size === compras.length
 
@@ -311,7 +314,8 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
         transferencia: tr, transferenciaOrigen: tr > 0 ? trOrigen : null, transferenciaDestino: tr > 0 ? trDestino : null,
         nota: nota.trim() || null,
         // Con todas tildadas va null (la base paga todas, como antes): no choca con el tope de la lista.
-        gastos: compras && !todas ? [...elegidas] : null,
+        // Siempre la lista que vio Ceci: así no se paga una compra que llegó con el modal abierto.
+        gastos: compras ? [...elegidas] : null,
       })
       if (!r.ok) { toast.error(r.error); return }
       toast.success(r.data.aFavor > 0.004 ? `${fila.local} liquidado · ${$(r.data.aFavor)} a favor`
@@ -397,11 +401,13 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
 
       <fieldset className="space-y-3 rounded-xl border border-border p-3">
         <legend className="px-1 text-sm font-semibold text-text">Transferencia</legend>
-        <Field label="Importe" ayuda={sugerida > 0 ? 'Lo que falta pagar menos el efectivo rendido.' : undefined}>
-          <CampoImporte value={transf} onChange={setTransf} ariaLabel="Transferencia" placeholder="0,00" />
+        <Field label="Importe" ayuda={usaSugerida
+          ? 'Es lo que falta pagar menos el efectivo: si cambiás las compras o el efectivo, se recalcula.'
+          : sugerida > 0 ? 'Si el local transfirió lo que falta pagar, tocá «Usar».' : undefined}>
+          <CampoImporte value={usaSugerida ? sugerida : transf} onChange={v => { setTransf(v); setUsaSugerida(false) }} ariaLabel="Transferencia" placeholder="0,00" />
         </Field>
-        {sugerida > 0 && Math.abs(tr - sugerida) > 0.004 && (
-          <button type="button" onClick={() => setTransf(sugerida)}
+        {sugerida > 0 && !usaSugerida && Math.abs(tr - sugerida) > 0.004 && (
+          <button type="button" onClick={() => setUsaSugerida(true)}
             className="presionable min-h-11 rounded-lg px-2 text-sm font-semibold text-text underline decoration-accent decoration-2 underline-offset-4">
             Usar {$(sugerida)}
           </button>

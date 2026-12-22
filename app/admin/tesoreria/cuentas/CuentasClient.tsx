@@ -80,7 +80,7 @@ export default function CuentasClient({
             <IconArrowsExchange size={16} aria-hidden /> Transferir entre cuentas
           </button>
           {/* 22-12 (Nico): agregar una cuenta sin buscar dónde se parametriza (si puede abrir Parámetros › Cuentas). */}
-          {puedePantalla(acceso, 'cajas') && <Link
+          {(acceso?.esAdmin || puedePantalla(acceso, 'cajas')) && <Link
             href="/admin/cajas?nueva=1"
             className="presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2"
           >

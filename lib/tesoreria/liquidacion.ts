@@ -42,8 +42,12 @@ export function aPagarElegido(compras: CompraPendiente[], elegidas: Set<string>,
   return centavos(Math.max(elegido - Math.max(aFavor, 0), 0))
 }
 
-/** 22-12 (Nico): la transferencia que completa lo que no cubre el efectivo rendido. */
-export function transferenciaSugerida(aPagar: number, efectivo: number): number {
+/**
+ * 22-12 (Nico): la transferencia que completa lo que no cubre el efectivo rendido.
+ * Sin Mercado Pago ni banco del local no hay de dónde transferir: 0 (QA 21-12).
+ */
+export function transferenciaSugerida(aPagar: number, efectivo: number, puedeTransferir = true): number {
+  if (!puedeTransferir) return 0
   return centavos(Math.max(aPagar - Math.max(efectivo, 0), 0))
 }
 
