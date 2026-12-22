@@ -61,7 +61,7 @@ begin
   -- 6. Clasificar A en la app y pagarlo; Fudo después dice pagado: no se duplica
   select id into a from gastos where local = L and fudo_id = 'zzA';
   perform gastos_guardar(p_id => a, p_fecha => '2026-10-10', p_local => L, p_monto => 1000, p_forma_pago => 'Cta. Cte.',
-    p_cuenta => (select min(codigo) from plan_cuentas where rubro_gasto = '5.2' and _gastos_cuenta_valida(codigo)),
+    p_cuenta => (select min(codigo) from plan_cuentas where rubro_gasto = 'Gastos de personal' and _gastos_cuenta_valida(codigo)),
     p_observaciones => 'clasificado en la app', p_fecha_vencimiento => '2026-12-15', p_sin_proveedor_motivo => 'prueba');
   perform gastos_registrar_pago(a, '2026-10-20', 'Efectivo', 'Saenz Peña');
   r := gastos_fudo_aplicar(L, jsonb_build_array(pg_temp.it('zzA', 1000, 'PAID', false, '[{"id":"zzp2","fecha":"2026-10-21","monto":1000,"forma":"Efectivo"}]', '2026-12-01'),
@@ -70,7 +70,7 @@ begin
   insert into _r (caso, ok, detalle) values ('6 pagado en la app: Fudo no agrega otro pago',
     g.pagos = 1 and g.pagado = 1000 and g.estado = 'Pagado', g.pagos || ' pagos / ' || g.pagado);
   insert into _r (caso, ok, detalle) values ('7 no pisa la clasificación, observaciones ni vencimiento de la app',
-    g.rubro = '5.2' and g.observaciones = 'clasificado en la app' and g.fecha_vencimiento = '2026-12-15', g.rubro || ' / ' || g.fecha_vencimiento);
+    g.rubro = 'Gastos de personal' and g.observaciones = 'clasificado en la app' and g.fecha_vencimiento = '2026-12-15', g.rubro || ' / ' || g.fecha_vencimiento);
 
   -- 8. Fudo sube el monto de B: queda en parte pagado
   r := gastos_fudo_aplicar(L, jsonb_build_array(pg_temp.it('zzA', 1000, 'PAID'), pg_temp.it('zzB', 600, 'PAID', false, pB)), true, 'script');
