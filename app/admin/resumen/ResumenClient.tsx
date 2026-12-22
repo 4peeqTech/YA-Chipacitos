@@ -202,10 +202,10 @@ function TarjetaLocal({ d, ventas: v, abiertaAlInicio }: { d: LocalData; ventas:
         <span className="flex items-center gap-2 font-bold text-text">
           <Icono size={16} className="text-accent-fg" /> {d.local}
         </span>
-        <span className="flex items-center gap-5 text-right">
-          <Cifra etiqueta="Vendido"><Monto n={e.ventas} esperando={esperando} /></Cifra>
+        <span className="flex w-full items-center gap-4 text-right sm:w-auto sm:gap-5">
+          <Cifra etiqueta="Vendido" className="min-w-0 flex-1 text-left sm:flex-none sm:text-right"><Monto n={e.ventas} esperando={esperando} /></Cifra>
           <Cifra etiqueta="Margen" className="hidden sm:block">{e.margen !== null ? pct(e.margen) : esperando ? <Puntos /> : '—'}</Cifra>
-          <Cifra etiqueta="Resultado"><Monto n={e.resultado} esperando={esperando} className={tonoResultado(e.resultado)} /></Cifra>
+          <Cifra etiqueta="Resultado" className="min-w-0 flex-1 sm:flex-none"><Monto n={e.resultado} esperando={esperando} className={tonoResultado(e.resultado)} /></Cifra>
           <IconChevronDown size={16} className={`shrink-0 text-muted transition-transform duration-200 ${abierta ? '' : '-rotate-90'}`} />
         </span>
       </button>

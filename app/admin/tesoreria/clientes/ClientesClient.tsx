@@ -424,7 +424,7 @@ function LocalVinculado({ clienteId, local, locales, gestiona }: { clienteId: st
   }
   return (
     <div className="space-y-1.5 rounded-xl border border-border bg-surface2 px-3 py-2.5">
-      <label htmlFor="cliente-local" className="text-xs text-muted">Local en el sistema</label>
+      <label htmlFor="cliente-local" className="block text-xs text-muted">Local en el sistema</label>
       {gestiona ? (
         <select id="cliente-local" value={valor} onChange={e => cambiar(e.target.value)} disabled={guardando}
           className={`${controlClass} min-h-11 w-full sm:w-72`}>

@@ -163,7 +163,8 @@ export default function LiquidacionClient({ desde, estaSemana, hoy, filas, histo
           </ul>
 
           {/* Escritorio: tabla. */}
-          <div className="hidden overflow-x-auto rounded-2xl border border-border bg-surface sm:block">
+          {/* relative: sin él, el sr-only del encabezado se escapa del scroll y corre la página de costado. */}
+          <div className="relative hidden overflow-x-auto rounded-2xl border border-border bg-surface sm:block">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs text-muted">

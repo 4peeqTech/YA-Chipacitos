@@ -63,7 +63,7 @@ const centavos = (n: number) => Math.round(n * 100) / 100
 
 /** «FCA 0008-00002077». */
 export function comprobanteTexto(f: Pick<FacturaPendiente, 'tipo' | 'punto_venta' | 'numero'>): string {
-  const nombres: Record<string, string> = { FCA: 'Factura A', FCB: 'Factura B', FCC: 'Factura C', NCA: 'NC A', NCB: 'NC B', NCC: 'NC C', NCP: 'NC sin factura', NDA: 'Nota de débito A', NDB: 'Nota de débito B', PSP: 'Sin factura' }
+  const nombres: Record<string, string> = { FCA: 'Factura A', FCB: 'Factura B', FCC: 'Factura C', NCA: 'NC A', NCB: 'NC B', NCC: 'NC C', NCP: 'NC sin factura', NDA: 'Nota de débito A', NDB: 'Nota de débito B', PSP: 'Comprobante sin factura' }
   const pv = f.punto_venta != null ? String(f.punto_venta).padStart(4, '0') : null
   const nro = f.numero != null ? String(f.numero).padStart(8, '0') : null
   return [nombres[f.tipo] ?? f.tipo, pv && nro ? `${pv}-${nro}` : nro].filter(Boolean).join(' ')
