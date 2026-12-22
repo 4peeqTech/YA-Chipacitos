@@ -69,3 +69,10 @@ export interface CobrosFudoEstado {
 export function cuentaOperable(c: CuentaResumen): boolean {
   return c.activo && c.saldo_inicial != null && c.tipo !== 'tarjeta'
 }
+
+/** T6: cuenta del plan a la que puede ir un ingreso (Pasivo o Patrimonio neto, imputable). */
+export interface CuentaPlanIngreso {
+  codigo: string
+  nombre: string
+  tipo: string | null
+}

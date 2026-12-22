@@ -4970,8 +4970,9 @@ export type Database = {
           anulado_motivo: string | null
           anulado_por: string | null
           created_at: string
+          cuenta: string | null
           cuenta_destino: string
-          cuenta_origen: string
+          cuenta_origen: string | null
           deuda_anterior: number
           fecha: string
           id: string
@@ -4986,8 +4987,9 @@ export type Database = {
           anulado_motivo?: string | null
           anulado_por?: string | null
           created_at?: string
+          cuenta?: string | null
           cuenta_destino: string
-          cuenta_origen: string
+          cuenta_origen?: string | null
           deuda_anterior?: number
           fecha: string
           id?: string
@@ -5001,8 +5003,9 @@ export type Database = {
           anulado_motivo?: string | null
           anulado_por?: string | null
           created_at?: string
+          cuenta?: string | null
           cuenta_destino?: string
-          cuenta_origen?: string
+          cuenta_origen?: string | null
           deuda_anterior?: number
           fecha?: string
           id?: string
@@ -5012,6 +5015,13 @@ export type Database = {
           tipo?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "movimientos_cuentas_cuenta_fkey"
+            columns: ["cuenta"]
+            isOneToOne: false
+            referencedRelation: "plan_cuentas"
+            referencedColumns: ["codigo"]
+          },
           {
             foreignKeyName: "movimientos_cuentas_cuenta_destino_fkey"
             columns: ["cuenta_destino"]
@@ -9336,6 +9346,16 @@ export type Database = {
           pagado: number
           saldo: number
         }[]
+      }
+      ingresos_registrar: {
+        Args: {
+          p_cuenta: string
+          p_destino: string
+          p_fecha: string
+          p_importe: number
+          p_motivo?: string
+        }
+        Returns: string
       }
       pagos_anular: {
         Args: { p_id: string; p_motivo: string }

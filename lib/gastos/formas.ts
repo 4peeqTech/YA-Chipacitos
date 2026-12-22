@@ -110,3 +110,24 @@ export function validarMovimiento(m: {
   }
   return null
 }
+
+/** T6: tipos del plan a los que puede ir un ingreso (aportes, préstamos): no van al resultado. */
+export const TIPOS_PLAN_INGRESO = ['Patrimonial · Pasivo', 'Patrimonio neto'] as const
+
+/** Los mismos rechazos que ingresos_registrar (salvo fechas), para avisar antes de guardar. */
+export function validarIngreso(m: {
+  destino: CuentaMov | null
+  cuentaPlan: { nombre: string; tipo: string | null; imputable: boolean } | null
+  importe: number | null
+}): string | null {
+  const { destino: d, cuentaPlan: pc, importe } = m
+  if (!d) return 'Elegí en qué cuenta entra la plata.'
+  if (importe == null || !(importe > 0)) return 'El importe tiene que ser mayor que cero.'
+  if (!pc) return 'Elegí de dónde viene la plata (la cuenta del plan).'
+  if (!pc.imputable || !(TIPOS_PLAN_INGRESO as readonly (string | null)[]).includes(pc.tipo)) {
+    return `Un ingreso va a una cuenta de Pasivo o de Patrimonio neto (por ejemplo, Capital y aportes o Préstamos), no a ${pc.nombre}.`
+  }
+  if (d.saldo_inicial == null) return `Cargá el saldo inicial de ${d.nombre} en Parámetros › Cuentas.`
+  if (d.tipo === 'tarjeta') return 'A una tarjeta no entra un ingreso: elegí un banco, una caja o Mercado Pago.'
+  return null
+}

@@ -83,6 +83,33 @@ export async function registrarMovimiento(entrada: z.input<typeof Movimiento>): 
   }
 }
 
+// T6: un ingreso (aporte del socio, préstamo) entra a una cuenta desde afuera, con su cuenta del plan.
+const Ingreso = z.object({
+  fecha: Fecha,
+  destino: z.uuid(),
+  importe: z.number().positive(),
+  cuentaPlan: z.string().trim().min(1).max(20),
+  nota: z.string().trim().max(300).nullable(),
+})
+
+export async function registrarIngreso(entrada: z.input<typeof Ingreso>): Promise<Resultado<string>> {
+  const p = Ingreso.safeParse(entrada)
+  if (!p.success) return fallo(null, 'Revisá los datos del ingreso.')
+  const d = p.data
+  try {
+    const supabase = await createClientTipado()
+    const { data, error } = await supabase.rpc('ingresos_registrar', {
+      p_fecha: d.fecha, p_destino: d.destino, p_importe: d.importe, p_cuenta: d.cuentaPlan,
+      p_motivo: d.nota || undefined,
+    })
+    refresh()
+    if (error) return fallo(error, 'No se pudo guardar el ingreso.')
+    return ok(data as string)
+  } catch (e) {
+    return fallo(e, 'No se pudo guardar el ingreso.')
+  }
+}
+
 // Liquidación semanal simple (18-12): el efectivo rendido y la transferencia de un local
 // pagan sus compras internas. Las reglas y el reparto viven en liquidacion_registrar.
 const Liquidacion = z.object({

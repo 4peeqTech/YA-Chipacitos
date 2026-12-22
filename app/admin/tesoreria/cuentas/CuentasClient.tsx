@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { IconLock,
-  IconAlertTriangle, IconArrowLeft, IconArrowsExchange, IconBuildingBank, IconBuildingStore, IconCash, IconChevronLeft,
+  IconAlertTriangle, IconArrowLeft, IconArrowsExchange, IconBuildingBank, IconBuildingStore, IconCash, IconCashPlus, IconChevronLeft,
   IconChevronRight, IconCreditCard, IconPlus, IconRefresh, IconScale, IconWallet,
 } from '@tabler/icons-react'
 import PageHeader from '@/components/ui/PageHeader'
@@ -23,7 +23,8 @@ import { anularDocumento, avisoCobrosMesCerradoVisto } from '../acciones'
 import { nombrePeriodo } from '@/lib/gastos/periodos'
 import ModalMover from './ModalMover'
 import ModalAjuste from './ModalAjuste'
-import { TIPOS_LINEA, type CobrosFudoEstado, type CuentaResumen, type LineaCuenta, type PagoSinCuenta } from './tipos'
+import ModalIngreso from './ModalIngreso'
+import { TIPOS_LINEA, type CobrosFudoEstado, type CuentaPlanIngreso, type CuentaResumen, type LineaCuenta, type PagoSinCuenta } from './tipos'
 
 const ICONO_TIPO: Record<string, typeof IconCash> = {
   efectivo: IconCash, banco: IconBuildingBank, mercado_pago: IconWallet, tarjeta: IconCreditCard, otra: IconWallet,
@@ -48,7 +49,7 @@ function extraDe(c: CuentaResumen): string {
 }
 
 export default function CuentasClient({
-  cuentas, errorCarga, ordenUnidades, cuentaId, mes, mesHoy, hoy, lineas, errorLineas, sinCuenta, cobrosFudo,
+  cuentas, errorCarga, ordenUnidades, cuentaId, mes, mesHoy, hoy, lineas, errorLineas, sinCuenta, cobrosFudo, planIngreso,
 }: {
   cuentas: CuentaResumen[]
   errorCarga: string | null
@@ -61,10 +62,11 @@ export default function CuentasClient({
   errorLineas: string | null
   sinCuenta: PagoSinCuenta[]
   cobrosFudo: CobrosFudoEstado
+  planIngreso: CuentaPlanIngreso[]
 }) {
   const acceso = useAcceso()
   const gestiona = !!acceso && (acceso.esAdmin || puede(acceso, 'tesoreria.gestionar'))
-  const [modal, setModal] = useState<'mover' | 'ajustar' | null>(null)
+  const [modal, setModal] = useState<'mover' | 'ajustar' | 'ingreso' | null>(null)
   const cuenta = cuentaId ? cuentas.find(c => c.id === cuentaId) ?? null : null
 
   const acciones = (
@@ -78,6 +80,14 @@ export default function CuentasClient({
             className="presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2"
           >
             <IconArrowsExchange size={16} aria-hidden /> Transferir entre cuentas
+          </button>
+          {/* T6: aportes y préstamos entran desde afuera, con su cuenta del plan. */}
+          <button
+            type="button"
+            onClick={() => setModal('ingreso')}
+            className="presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2"
+          >
+            <IconCashPlus size={16} aria-hidden /> Registrar un ingreso
           </button>
           {/* 22-12 (Nico): agregar una cuenta sin buscar dónde se parametriza (si puede abrir Parámetros › Cuentas). */}
           {(acceso?.esAdmin || puedePantalla(acceso, 'cajas')) && <Link
@@ -113,6 +123,7 @@ export default function CuentasClient({
         <>
           <ModalMover open={modal === 'mover'} onClose={() => setModal(null)} cuentas={cuentas} hoy={hoy} origenSugerido={cuenta?.id ?? null} />
           <ModalAjuste open={modal === 'ajustar'} onClose={() => setModal(null)} cuentas={cuentas} hoy={hoy} cuentaSugerida={cuenta?.id ?? null} />
+          <ModalIngreso open={modal === 'ingreso'} onClose={() => setModal(null)} cuentas={cuentas} plan={planIngreso} hoy={hoy} cuentaSugerida={cuenta?.id ?? null} />
         </>
       )}
     </div>
