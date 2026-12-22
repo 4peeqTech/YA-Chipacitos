@@ -27,6 +27,8 @@ export default async function ProyeccionPage() {
     p_hasta: sumarDias(hoy, SEMANAS_PROYECCION * 7 - 1),
   })
 
+  if (error || !Array.isArray(data)) console.error('[tesoreria] no se pudo armar la proyección', { error, respuesta: typeof data })
+
   const filas = Array.isArray(data) ? (data as unknown as FilaJson[]) : []
   const fuentes: FuenteProyeccion[] = filas.map(r => ({
     tipo: r.tipo as TipoFuente,
