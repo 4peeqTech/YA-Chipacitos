@@ -147,8 +147,9 @@ export async function leerGastosFudo(sucursal: string): Promise<{ items: ItemFud
 // ---------------------------------------------------------------------------
 
 /**
- * Desde cuántos gastos una sucursal espera su turno para guardarse. La base repasa todos
- * los que manda Fudo y corta a los 8 s: con las grandes a la vez, no llegaban (22-12).
+ * Desde cuántos gastos una sucursal espera su turno para guardarse. La base corta a los 8 s y,
+ * cuando repasaba todos los gastos, con las grandes a la vez no llegaban (22-12). Desde T13
+ * saltea los que no cambiaron; el turno queda como protección.
  */
 const GASTOS_PARA_IR_DE_A_UNA = 500
 /** Pasado esto, la que espera turno queda para la próxima: Vercel corta todo a los 60 s (maxDuration). */

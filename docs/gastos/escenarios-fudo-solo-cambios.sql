@@ -57,7 +57,7 @@ create function pg_temp.foto(p_desde bigint) returns jsonb language sql as $$
                 select jsonb_build_object('t', tabla, 'a', accion, 'm', motivo, 'u', usuario, 'antes', antes - 'id' - 'gasto_id' - 'pago_id',
                                           'despues', despues - 'id' - 'gasto_id' - 'pago_id') f
                 from historial_cambios where id > p_desde) x),
-    'sync', (select jsonb_agg(to_jsonb(s) - 'id' - 'creado_en' order by s.resumen::text) from gastos_fudo_sync s where s.local = 'ZZ LOCAL'))
+    'sync', (select jsonb_agg(to_jsonb(s) - 'id' - 'creado_en' order by (to_jsonb(s) - 'id' - 'creado_en')::text) from gastos_fudo_sync s where s.local = 'ZZ LOCAL'))
 $$;
 
 -- Corre los pasos con una función y devuelve la foto; lo escrito se descarta. Un paso que empieza con
@@ -136,6 +136,10 @@ insert into _esc (caso, saltea, pasos) values
 ('se cambió el período en la app', null, array['sync pg_temp.base()', $$update gastos set periodo = '2019-03' where id = pg_temp.gid('A')$$, $$update gastos set periodo = '2019-03', fecha = '2019-03-01' where id = pg_temp.gid('B')$$, 'sync pg_temp.base()', 'sync pg_temp.base()']),
 ('se cargó un vencimiento en la app; y se borró uno de Fudo', 3, array['sync pg_temp.base()', $$update gastos set fecha_vencimiento = '2019-04-01' where id = pg_temp.gid('A')$$, $$update gastos set fecha_vencimiento = null where id = pg_temp.gid('D')$$, 'sync pg_temp.base()']),
 ('el vencimiento único no coincide', 3, array['sync pg_temp.base()', $$update gastos_vencimientos set fecha = '2019-05-01', importe = 1 where gasto_id = pg_temp.gid('A')$$, 'sync pg_temp.base()']),
+('el vencimiento único tiene otro importe', 3, array['sync pg_temp.base()', $$update gastos_vencimientos set importe = 1 where gasto_id = pg_temp.gid('A')$$, 'sync pg_temp.base()']),
+('el vencimiento único tiene otra fecha', 3, array['sync pg_temp.base()', $$update gastos_vencimientos set fecha = '2019-05-01' where gasto_id = pg_temp.gid('D')$$, 'sync pg_temp.base()']),
+('pagado de más en la app y sin la marca de revisar: se marca', 3, array['sync pg_temp.base()', 'select pg_temp.app()', $$select gastos_registrar_pago(pg_temp.gid('A'), '2019-02-15', 'Efectivo', 'ZZ Caja 1')$$, 'select pg_temp.cron()', $$sync pg_temp.base('{"A":{"monto":600}}')$$, $$update gastos set fudo_revisar = false where id = pg_temp.gid('A')$$, $$sync pg_temp.base('{"A":{"monto":600}}')$$]),
+('sin cuenta pero marcado como automático', 3, array['sync pg_temp.base()', $$update gastos set cuenta = null where id = pg_temp.gid('A')$$, $$update gastos set cuenta_automatica = true where id = pg_temp.gid('A')$$, 'sync pg_temp.base()']),
 ('dos vencimientos en la app: no se tocan', 4, array['sync pg_temp.base()', $$update gastos_vencimientos set importe = 400 where gasto_id = pg_temp.gid('A')$$, $$insert into gastos_vencimientos (gasto_id, nro, fecha, importe) values (pg_temp.gid('A'), 2, '2019-05-01', 600)$$, 'sync pg_temp.base()']),
 ('quedó anulado sin que Fudo lo cancele', 3, array['sync pg_temp.base()', $$update gastos set estado = 'Anulado', anulado_en = now(), anulado_motivo = 'zz' where id = pg_temp.gid('A')$$, 'sync pg_temp.base()']),
 ('el estado quedó mal', 3, array['sync pg_temp.base()', $$update gastos set estado = 'Pagado' where id = pg_temp.gid('C')$$, 'sync pg_temp.base()']),

@@ -4,8 +4,8 @@
 --   npx supabase db query --remote=fafckqysyvtlslfnpzrh -f docs/gastos/escenarios-f3.sql
 --
 -- Antes de aplicar la migración: "begin;" + 20261105120000_gastos_f3_fudo.sql +
--- este archivo sin su "begin;". Usa YA! CORDOBA (tiene Fudo pero sin datos
--- reales sincronizados) e ids de Fudo que empiezan con "zz".
+-- este archivo sin su "begin;". Usa YA! SAENZ PEÑA (el local con menos gastos
+-- de Fudo) e ids de Fudo que empiezan con "zz".
 -- Usuarios: qa-admin 37794588-426a-4699-85df-889b6b828e07, qa-local 93b4b0a1-a7c2-4932-a17e-9be77de9dc60.
 begin;
 create temp table _r (n serial, caso text, ok boolean, detalle text);
@@ -39,7 +39,7 @@ select pg_temp.como('37794588-426a-4699-85df-889b6b828e07');
 
 do $$
 declare
-  r jsonb; e text; g record; a uuid; L constant text := 'YA! CORDOBA';
+  r jsonb; e text; g record; a uuid; L constant text := 'YA! SAENZ PEÑA';
   pB jsonb := '[{"id":"zzp1","fecha":"2026-10-11","monto":500,"forma":"Efectivo"}]';
 begin
   -- 1. Primera lectura: A impago (Cta. Cte.), B pagado en efectivo, C cancelado
@@ -60,15 +60,17 @@ begin
 
   -- 6. Clasificar A en la app y pagarlo; Fudo después dice pagado: no se duplica
   select id into a from gastos where local = L and fudo_id = 'zzA';
-  perform gastos_guardar(a, '2026-10-10', L, 'PERSONAL', 'PERSONAL', null, 1000, 'Cta. Cte.', 'clasificado en la app', null, '2026-12-15');
-  perform gastos_registrar_pago(a, '2026-10-20', 'Transferencia', 'Cordoba');
+  perform gastos_guardar(p_id => a, p_fecha => '2026-10-10', p_local => L, p_monto => 1000, p_forma_pago => 'Cta. Cte.',
+    p_cuenta => (select min(codigo) from plan_cuentas where rubro_gasto = '5.2' and _gastos_cuenta_valida(codigo)),
+    p_observaciones => 'clasificado en la app', p_fecha_vencimiento => '2026-12-15', p_sin_proveedor_motivo => 'prueba');
+  perform gastos_registrar_pago(a, '2026-10-20', 'Efectivo', 'Saenz Peña');
   r := gastos_fudo_aplicar(L, jsonb_build_array(pg_temp.it('zzA', 1000, 'PAID', false, '[{"id":"zzp2","fecha":"2026-10-21","monto":1000,"forma":"Efectivo"}]', '2026-12-01'),
                                                 pg_temp.it('zzB', 500, 'PAID', false, pB)), true, 'script');
   select * into g from v_gastos where id = a;
   insert into _r (caso, ok, detalle) values ('6 pagado en la app: Fudo no agrega otro pago',
     g.pagos = 1 and g.pagado = 1000 and g.estado = 'Pagado', g.pagos || ' pagos / ' || g.pagado);
   insert into _r (caso, ok, detalle) values ('7 no pisa la clasificación, observaciones ni vencimiento de la app',
-    g.rubro = 'PERSONAL' and g.observaciones = 'clasificado en la app' and g.fecha_vencimiento = '2026-12-15', g.rubro || ' / ' || g.fecha_vencimiento);
+    g.rubro = '5.2' and g.observaciones = 'clasificado en la app' and g.fecha_vencimiento = '2026-12-15', g.rubro || ' / ' || g.fecha_vencimiento);
 
   -- 8. Fudo sube el monto de B: queda en parte pagado
   r := gastos_fudo_aplicar(L, jsonb_build_array(pg_temp.it('zzA', 1000, 'PAID'), pg_temp.it('zzB', 600, 'PAID', false, pB)), true, 'script');
@@ -102,7 +104,8 @@ begin
   insert into _r (caso, ok, detalle) values ('13 lectura completa: lo que no figura se anula', g.estado = 'Anulado' and g.fudo_estado = 'NO_FIGURA', g.estado);
 
   -- 14. Candados de la app sobre un gasto de Fudo
-  e := pg_temp.err(format('select gastos_guardar(%L, %L, %L, null, null, null, 1, %L)', a, '2026-10-10', L, 'x'));
+  e := pg_temp.err(format('select gastos_guardar(p_id => %L, p_fecha => %L, p_local => %L, p_cuenta => %L, p_monto => 1, p_forma_pago => %L, p_sin_proveedor_motivo => %L)',
+    a, '2026-10-10', L, (select cuenta from gastos where id = a), 'x', 'prueba'));
   insert into _r (caso, ok, detalle) values ('14 no se cambia el monto de un gasto de Fudo', e like 'Este gasto viene de Fudo%', e);
 
   -- 15. Vencimiento de Fudo entra si la app no tiene
@@ -129,7 +132,7 @@ select pg_temp.como('93b4b0a1-a7c2-4932-a17e-9be77de9dc60');
 do $$
 declare e text;
 begin
-  e := pg_temp.err($q$select gastos_fudo_aplicar('YA! CORDOBA', '[]'::jsonb)$q$);
+  e := pg_temp.err($q$select gastos_fudo_aplicar('YA! SAENZ PEÑA', '[]'::jsonb)$q$);
   insert into _r (caso, ok, detalle) values ('19 no admin: rechazado', e like 'Solo un administrador%', e);
 end $$;
 
@@ -141,7 +144,7 @@ set local role service_role;
 do $$
 declare r jsonb;
 begin
-  r := gastos_fudo_aplicar('YA! CORDOBA', jsonb_build_array(jsonb_build_object('fudo_id', 'zzF', 'fecha', '2026-10-01', 'monto', 10, 'estado', 'UNPAID', 'pagos', '[]'::jsonb)), false, 'cron');
+  r := gastos_fudo_aplicar('YA! SAENZ PEÑA', jsonb_build_array(jsonb_build_object('fudo_id', 'zzF', 'fecha', '2026-10-01', 'monto', 10, 'estado', 'UNPAID', 'pagos', '[]'::jsonb)), false, 'cron');
   insert into _r (caso, ok, detalle) values ('20 service role (cron): sincroniza', (r->>'nuevos')::int = 1, r::text);
 end $$;
 
