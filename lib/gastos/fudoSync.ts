@@ -168,7 +168,7 @@ function clienteSincronizacion(): Cliente {
  * Lee Fudo y aplica, sucursal por sucursal (en paralelo). Con `vencidoMinutos`
  * solo las que no se sincronizaron bien en esos minutos (al abrir la pantalla);
  * con `soloLocal`, solo esa (recién conectada en Conexión Fudo). `sinUsuario`
- * escribe con clienteSincronizacion: pedirlo solo después de comprobar que es admin.
+ * escribe con clienteSincronizacion: pedirlo solo después de comprobar el permiso.
  */
 export async function sincronizarFudo(
   supabase: Cliente,
@@ -201,7 +201,7 @@ export async function sincronizarFudo(
     } catch (e) {
       const mensaje = e instanceof SinCredenciales ? e.message
         : e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : 'No respondió'
-      await supabase.rpc('gastos_fudo_registrar_error', { p_local: local, p_origen: origen, p_error: mensaje })
+      await aplicarCon.rpc('gastos_fudo_registrar_error', { p_local: local, p_origen: origen, p_error: mensaje })
       return { local, ok: false, error: mensaje }
     }
   }))
