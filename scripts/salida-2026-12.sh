@@ -88,6 +88,8 @@ case "${1:-}" in
     supabase db query --remote="$PROD" --yes -f "$OUT/apertura-$hasta-$fin.sql" ;;
   cargas)
     desde="${2:?Falta desde qué día (AAAA-MM-DD)}"
+    # T8: ventas de los locales con Fudo por día y medio (la proyección promedia los últimos 28 días).
+    con_prod npx tsx scripts/fudo-cobros-carga.ts "$desde"
     con_prod npx tsx scripts/fudo-comprobantes-carga.ts "$desde"
     con_prod npx tsx scripts/posberry-locales-carga.ts "$desde" ;;
   *) sed -n '2,12p' "$0" ;;

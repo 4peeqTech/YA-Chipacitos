@@ -20,6 +20,8 @@ export interface MedioFudo {
   medio: string
   cuenta_id: string | null
   no_suma: boolean
+  /** T8: días que tarda en acreditarse (proyección de fondos). */
+  dias_acreditacion: number
   /** Lo cobrado en 60 días, solo de los sin mapear. */
   importe60: number | null
 }
@@ -96,6 +98,8 @@ function FilaMedio({ m, cuentas, gestiona }: { m: MedioFudo; cuentas: CuentaMedi
   const toast = useToast()
   const [pendiente, startTransition] = useTransition()
   const [valor, setValor] = useState(m.no_suma ? NO_SUMA : m.cuenta_id ?? '')
+  const [dias, setDias] = useState(String(m.dias_acreditacion ?? 0))
+  const [diasGuardados, setDiasGuardados] = useState(m.dias_acreditacion ?? 0)
   const sinMapear = !valor
   // Primero las cuentas del local.
   const opciones = [...cuentas].sort((a, b) => Number(b.unidad === m.local) - Number(a.unidad === m.local) || a.nombre.localeCompare(b.nombre))
@@ -108,6 +112,23 @@ function FilaMedio({ m, cuentas, gestiona }: { m: MedioFudo; cuentas: CuentaMedi
       if (!r.ok) { setValor(antes); toast.error(r.error); return }
       const c = cuentas.find(x => x.id === v)
       toast.success(v === NO_SUMA ? `${m.medio}: no suma en ninguna cuenta` : c ? `${m.medio} de ${m.local} → ${c.nombre}` : `${m.medio}: sin cuenta`)
+    })
+  }
+
+  // T8: los días se guardan al salir del campo (o con Enter), solo si cambiaron.
+  function guardarDias() {
+    const n = Number(dias)
+    if (dias.trim() === '' || !Number.isInteger(n) || n < 0 || n > 60) {
+      toast.error('Los días de acreditación van de 0 a 60.')
+      setDias(String(diasGuardados))
+      return
+    }
+    if (n === diasGuardados) return
+    startTransition(async () => {
+      const r = await guardarMedioFudo({ id: m.id, cuentaId: valor && valor !== NO_SUMA ? valor : null, noSuma: valor === NO_SUMA, diasAcreditacion: n })
+      if (!r.ok) { setDias(String(diasGuardados)); toast.error(r.error); return }
+      setDiasGuardados(n)
+      toast.success(n === 0 ? `${m.medio} de ${m.local}: entra el mismo día` : `${m.medio} de ${m.local}: se acredita a los ${n} ${n === 1 ? 'día' : 'días'}`)
     })
   }
 
@@ -128,9 +149,20 @@ function FilaMedio({ m, cuentas, gestiona }: { m: MedioFudo; cuentas: CuentaMedi
           <option value={NO_SUMA}>No suma a ninguna cuenta</option>
           {opciones.map(c => <option key={c.id} value={c.id}>{c.nombre} · {TIPOS_CUENTA[c.tipo as TipoCuenta] ?? c.tipo}{c.unidad ? ` · ${c.unidad}` : ''}</option>)}
         </select>
+        {valor && valor !== NO_SUMA && (
+          <label className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm text-muted">
+            Se acredita en
+            <input type="number" inputMode="numeric" min={0} max={60} step={1} value={dias}
+              onChange={e => setDias(e.target.value)} onBlur={guardarDias}
+              onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+              disabled={!gestiona || pendiente} aria-label={`Días de acreditación de ${m.medio} en ${m.local}`}
+              className={`${controlClass} min-h-11 w-20 text-right tabular-nums`} />
+            días
+          </label>
+        )}
       </div>
       <HistorialCambios tabla="cuentas_medios_fudo" registroId={m.id}
-        etiquetas={{ cuenta_id: 'Cuenta', no_suma: 'No suma' }}
+        etiquetas={{ cuenta_id: 'Cuenta', no_suma: 'No suma', dias_acreditacion: 'Días de acreditación' }}
         valores={{ cuenta_id: v => cuentas.find(c => c.id === v)?.nombre ?? 'otra cuenta' }} />
     </li>
   )

@@ -2492,6 +2492,7 @@ export type Database = {
         Row: {
           created_at: string
           cuenta_id: string | null
+          dias_acreditacion: number
           id: string
           local: string
           medio: string
@@ -2502,6 +2503,7 @@ export type Database = {
         Insert: {
           created_at?: string
           cuenta_id?: string | null
+          dias_acreditacion?: number
           id?: string
           local: string
           medio: string
@@ -2511,6 +2513,7 @@ export type Database = {
         Update: {
           created_at?: string
           cuenta_id?: string | null
+          dias_acreditacion?: number
           id?: string
           local?: string
           medio?: string
@@ -9240,7 +9243,12 @@ export type Database = {
         Returns: string
       }
       cuentas_medios_fudo_guardar: {
-        Args: { p_cuenta_id: string; p_id: string; p_no_suma: boolean }
+        Args: {
+          p_cuenta_id: string
+          p_dias_acreditacion?: number
+          p_id: string
+          p_no_suma: boolean
+        }
         Returns: undefined
       }
       cuentas_movimientos: {

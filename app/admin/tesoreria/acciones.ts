@@ -413,9 +413,13 @@ export async function altaRapidaCliente(entrada: { nombre: string; cuit: string 
   }
 }
 
-const MedioFudo = z.object({ id: z.uuid(), cuentaId: z.uuid().nullable(), noSuma: z.boolean() })
+const MedioFudo = z.object({
+  id: z.uuid(), cuentaId: z.uuid().nullable(), noSuma: z.boolean(),
+  /** T8: días que tarda en acreditarse (para la proyección). Sin él, no se toca. */
+  diasAcreditacion: z.number().int().min(0).max(60).optional(),
+})
 
-/** Parámetros › Medios de pago: a qué cuenta va un medio, o que no suma en ninguna. */
+/** Parámetros › Medios de pago: a qué cuenta va un medio (o que no suma en ninguna) y cuántos días tarda en acreditarse. */
 export async function guardarMedioFudo(entrada: z.input<typeof MedioFudo>): Promise<Resultado<null>> {
   const p = MedioFudo.safeParse(entrada)
   if (!p.success) return fallo(null, 'Elegí la cuenta o marcá que no suma.')
@@ -424,6 +428,7 @@ export async function guardarMedioFudo(entrada: z.input<typeof MedioFudo>): Prom
     const { error } = await supabase.rpc('cuentas_medios_fudo_guardar', {
       // Null saca la cuenta (los tipos generados no lo dicen, la función lo acepta).
       p_id: p.data.id, p_cuenta_id: p.data.cuentaId as string, p_no_suma: p.data.noSuma,
+      p_dias_acreditacion: p.data.diasAcreditacion,
     })
     refresh()
     if (error) return fallo(error, 'No se pudo guardar el medio.')

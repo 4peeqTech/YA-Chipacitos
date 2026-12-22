@@ -17,7 +17,7 @@ Sale `qa` entera a `main`: roles y permisos, Supervisión v2, Gastos v2 y Tesore
 | Claves de QA | Las 8 de Fudo, aceptadas por Fudo; las 3 de Posberry (mayorista, Goya, Ituzaingó), leídas bien |
 | Backup completo de prod | 95 tablas, 50 MB, 6 min (`scripts/salida-backup.sh <ref> --todas`) |
 
-No se pueden ensayar con rollback (escriben por la API, y las tablas son nuevas en prod): la primera sincronización de gastos de Fudo, las cargas de facturas de Fudo y de ventas de Posberry, y la apertura con datos reales. Los scripts son los mismos que ya cargaron la base de prueba.
+No se pueden ensayar con rollback (escriben por la API, y las tablas son nuevas en prod): la primera sincronización de gastos de Fudo, las cargas de ventas y facturas de Fudo y de ventas de Posberry, y la apertura con datos reales. Los scripts son los mismos que ya cargaron la base de prueba.
 
 ## Antes del día
 
@@ -60,12 +60,12 @@ scripts/salida-2026-12.sh gastos-fudo
 scripts/salida-2026-12.sh apertura 2026-12-27 --ensayo   # muestra locales y total
 scripts/salida-2026-12.sh apertura 2026-12-27
 
-# 8. Cargas: facturas de Fudo (IVA de los locales) y ventas de Goya e Ituzaingó
+# 8. Cargas: ventas de los locales con Fudo por medio (proyección), facturas de Fudo (IVA de los locales) y ventas de Goya e Ituzaingó
 scripts/salida-2026-12.sh cargas 2026-10-01
 ```
 
 9. **Revisar en prod** (como Admin, y con «Ver como» una persona de cada rol): el menú de cada uno; Gastos con los gastos de Fudo y el aviso de compras a la fábrica; Agenda sin compras internas; Liquidación semanal con la semana del 28-12; Posición de IVA de diciembre con las ventas de los locales; Integraciones con las conexiones probadas; Supervisión; un pedido de un local.
-10. **Calibración con Ceci** (Nico se lo presenta): razones sociales de cada unidad; cuentas de banco, Mercado Pago y cajas (también la de efectivo de cada local, Goya e Ituzaingó incluidos) con el saldo de ese día; a qué cuenta va cada medio de Fudo (Medios de pago); los pagos de lo vencido de la agenda. Sin cajas con saldo inicial, la Liquidación no deja liquidar un local.
+10. **Calibración con Ceci** (Nico se lo presenta): razones sociales de cada unidad; cuentas de banco, Mercado Pago y cajas (también la de efectivo de cada local, Goya e Ituzaingó incluidos) con el saldo de ese día; a qué cuenta va cada medio de Fudo y cuántos días tarda en acreditarse (Medios de pago); los pagos de lo vencido de la agenda. Sin cajas con saldo inicial, la Liquidación no deja liquidar un local.
 11. **Base de prueba:** borrar los datos de ejemplo «(guía)» (recién ese día).
 12. `ESTADO.md` y las memorias del proyecto, con lo que pasó.
 

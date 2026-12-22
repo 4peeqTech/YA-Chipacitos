@@ -142,7 +142,8 @@ export default function ProyeccionClient({
               Cómo se calcula
             </summary>
             <ul className="list-disc space-y-1.5 pb-4 pl-5 text-sm text-muted">
-              <li><b className="text-text">Entra:</b> los cheques de terceros en cartera el día que se pueden cobrar, y las ventas de los locales con Fudo: el promedio de los últimos {DIAS_FUDO} días ({formatearMoneda(p.fudo.semanal)} por semana), solo los medios de pago que suman a una cuenta.</li>
+              <li><b className="text-text">Entra:</b> los cheques de terceros en cartera el día que se pueden cobrar, y las ventas de los locales (Fudo, y Posberry en Goya e Ituzaingó): el promedio de los últimos {DIAS_FUDO} días de cada medio de pago ({formatearMoneda(p.fudo.semanal)} por semana), solo los medios que suman a una cuenta.</li>
+              <li>Cada medio entra a su cuenta los <b className="text-text">días de acreditación</b> que tenga en Parámetros › Medios de pago (por ejemplo, las tarjetas). Por eso las primeras semanas pueden traer menos ventas: lo que se vende hoy con un medio que tarda 3 días entra recién en 3 días. Lo vendido antes de hoy ya está en el saldo de la cuenta.</li>
               <li><b className="text-text">Sale:</b> los vencimientos de la agenda de pagos, los cheques propios que el banco todavía no debitó, los resúmenes de tarjeta y los gastos que se repiten que todavía no se generaron.</li>
               <li>El vencimiento de un resumen de tarjeta es aproximado: diez días después del cierre.</li>
               <li>Las notas de crédito de proveedores no se restan, y las ventas al contado del mayorista no se proyectan: la proyección prefiere quedarse corta.</li>

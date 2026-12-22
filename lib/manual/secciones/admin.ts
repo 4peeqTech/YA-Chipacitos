@@ -17,6 +17,7 @@ export const admin: SeccionManual = {
     { fecha: '2026-12-22', texto: 'En la **Liquidación semanal**, al liquidar elegís qué compras del local se pagan y la transferencia se completa con **Usar $…** (lo que falta menos el efectivo rendido). Se puede liquidar un local más de una vez por semana. El pago de una liquidación se anula desde la liquidación, no desde el gasto.' },
     { fecha: '2026-12-21', texto: 'El **Resumen por local** muestra las **ventas de la fábrica** (YA! FABRICA): todas las facturas del mayorista en Posberry, separadas en lo vendido **a clientes** y lo vendido **a los locales**. El total **Vendido** de arriba suma todo y aclara cuánto fue a los locales, porque eso después se vuelve a vender en cada local.' },
     { fecha: '2026-12-21', texto: 'En la **Agenda de pagos**, el total **A pagar** descuenta las notas de crédito, cada una solo hasta lo que se le debe a su mismo proveedor.' },
+    { fecha: '2026-12-22', texto: 'La **Proyección de fondos** promedia las ventas de cada local **por medio de pago**, y cada medio entra los **días de acreditación** que le pongas en **Parámetros › Medios de pago** (por ejemplo, las tarjetas). Por eso las primeras semanas pueden traer menos ventas.' },
     { fecha: '2026-12-22', texto: 'En **Gastos**, **Descargar Excel** baja la lista con los filtros que tengas puestos, todas las páginas juntas, lista para abrir en Excel.' },
     { fecha: '2026-12-22', texto: 'Nuevo en **Tesorería › Cuentas**: **Registrar un ingreso**, para los aportes del socio y los préstamos. Suma al saldo de la cuenta donde entra la plata, con su cuenta del plan (Capital y aportes, Préstamos), y no va al resultado. Se anula como los demás movimientos.' },
     { fecha: '2026-12-22', texto: 'Cada gasto tiene su **Historial de cambios**, abajo en la ficha: quién cambió la cuenta, el monto, la fecha, el mes, el local, el proveedor, el comprobante, la forma de pago o el estado, y cuándo. Lo que hace sola la sincronización figura como **Sincronización de Fudo**.' },
@@ -375,6 +376,7 @@ export const admin: SeccionManual = {
       titulo: 'Parámetros › Medios de pago',
       bloques: [
         { tipo: 'parrafo', texto: 'Por cada local, cada medio de pago de Fudo o de Posberry y la cuenta a la que entra lo que se cobra con él. Los medios aparecen solos la primera vez que se traen los cobros, con una cuenta propuesta: **Efectivo** a la caja del local, **Mercado Pago**, QR o transferencia a la cuenta de Mercado Pago del local (si tiene una sola), y las **tarjetas** y apps de delivery en **No suma a ninguna cuenta**.' },
+        { tipo: 'parrafo', texto: '**Se acredita en … días**: al lado de la cuenta, cuántos días tarda en entrar la plata de ese medio (por ejemplo, una tarjeta que acredita a las 48 horas: 2). Lo usa la **Proyección de fondos**: lo que se vende hoy con ese medio entra recién esos días después. Por defecto es 0 (entra el mismo día). Se guarda al salir del campo.' },
         {
           tipo: 'queHagoSi',
           casos: [

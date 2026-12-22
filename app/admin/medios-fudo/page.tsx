@@ -9,7 +9,7 @@ export const metadata = {
 export default async function MediosFudoPage() {
   const supabase = await createClientTipado()
   const [medios, cuentas, sinMapear, ultimas] = await Promise.all([
-    supabase.from('cuentas_medios_fudo').select('id, local, medio, cuenta_id, no_suma').order('local').order('medio'),
+    supabase.from('cuentas_medios_fudo').select('id, local, medio, cuenta_id, no_suma, dias_acreditacion').order('local').order('medio'),
     supabase.from('cajas').select('id, nombre, tipo, unidad, activo').neq('tipo', 'tarjeta').order('nombre'),
     supabase.rpc('cuentas_fudo_sin_mapear'),
     supabase.from('fudo_cobros_sync').select('local, creado_en, ok').eq('ok', true).order('creado_en', { ascending: false }).limit(200),
