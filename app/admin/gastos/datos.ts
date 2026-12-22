@@ -10,7 +10,7 @@ import {
 type Cliente = Awaited<ReturnType<typeof createClientTipado>>
 
 /** Los filtros de la lista como argumentos de gastos_listar / gastos_resumen. */
-function argsFiltros(f: Pick<FiltrosLista, 'desde' | 'hasta' | 'estado' | 'local' | 'q' | 'origen'> & { cuenta?: string }) {
+export function argsFiltros(f: Pick<FiltrosLista, 'desde' | 'hasta' | 'estado' | 'local' | 'q' | 'origen'> & { cuenta?: string }) {
   return {
     p_desde: f.desde || undefined,
     p_hasta: f.hasta || undefined,

@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState, useTransition } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import {
   IconAlertTriangle, IconBuildingStore, IconCalendarStats, IconChevronLeft, IconChevronRight, IconClock, IconCoin,
-  IconLock, IconPlus, IconReceipt, IconRefresh, IconRepeat, IconWallet,
+  IconFileSpreadsheet, IconLock, IconPlus, IconReceipt, IconRefresh, IconRepeat, IconWallet,
 } from '@tabler/icons-react'
 import Link from 'next/link'
 import PageHeader from '@/components/ui/PageHeader'
@@ -353,6 +353,14 @@ export default function GastosClient({
         acciones={
           <>
             <AyudaLink seccion="admin" ancla="gastos" />
+            {/* T7: la lista con los filtros de ahora (todas las páginas), para abrir en Excel. */}
+            <a
+              href={`/admin/gastos/exportar?${paramsDeFiltros({ ...filtros, pagina: 1 }, hoy)}`}
+              download
+              className="presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2"
+            >
+              <IconFileSpreadsheet size={16} aria-hidden /> Descargar Excel
+            </a>
             {veRecurrentes && (
               <Link
                 href="/admin/gastos/recurrentes"
