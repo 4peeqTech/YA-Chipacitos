@@ -299,7 +299,8 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
       return n
     })
   }
-  const error = vista.total <= 0 ? 'Cargá el efectivo rendido, la transferencia o los dos.'
+  const error = !compras && !errorCompras ? 'Esperá a que carguen las compras del local.'
+    : vista.total <= 0 ? 'Cargá el efectivo rendido, la transferencia o los dos.'
     : ef > 0 && (!efOrigen || !efDestino) ? 'Elegí de qué caja sale el efectivo y a cuál entra.'
     : tr > 0 && (!trOrigen || !trDestino) ? 'Elegí de qué cuenta sale la transferencia y a cuál entra.'
     : null
@@ -313,9 +314,9 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
         efectivo: ef, efectivoOrigen: ef > 0 ? efOrigen : null, efectivoDestino: ef > 0 ? efDestino : null,
         transferencia: tr, transferenciaOrigen: tr > 0 ? trOrigen : null, transferenciaDestino: tr > 0 ? trDestino : null,
         nota: nota.trim() || null,
-        // Con todas tildadas va null (la base paga todas, como antes): no choca con el tope de la lista.
-        // Siempre la lista que vio Ceci: así no se paga una compra que llegó con el modal abierto.
-        gastos: compras ? [...elegidas] : null,
+        // Siempre la lista que vio Ceci (no se paga una compra que llegó con el modal abierto). Si la lista
+        // vino cortada por el tope de filas de la base (1000) y están todas tildadas, va null: la base paga todas.
+        gastos: compras && !(todas && compras.length >= 1000) ? [...elegidas] : null,
       })
       if (!r.ok) { toast.error(r.error); return }
       toast.success(r.data.aFavor > 0.004 ? `${fila.local} liquidado · ${$(r.data.aFavor)} a favor`
@@ -403,7 +404,7 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
         <legend className="px-1 text-sm font-semibold text-text">Transferencia</legend>
         <Field label="Importe" ayuda={usaSugerida
           ? 'Es lo que falta pagar menos el efectivo: si cambiás las compras o el efectivo, se recalcula.'
-          : sugerida > 0 ? 'Si el local transfirió lo que falta pagar, tocá «Usar».' : undefined}>
+          : sugerida > 0 && Math.abs(tr - sugerida) > 0.004 ? 'Si el local transfirió lo que falta pagar, tocá «Usar».' : undefined}>
           <CampoImporte value={usaSugerida ? sugerida : transf} onChange={v => { setTransf(v); setUsaSugerida(false) }} ariaLabel="Transferencia" placeholder="0,00" />
         </Field>
         {sugerida > 0 && !usaSugerida && Math.abs(tr - sugerida) > 0.004 && (

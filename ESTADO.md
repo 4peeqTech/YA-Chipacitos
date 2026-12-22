@@ -31,6 +31,7 @@
 
 ## Hecho recientemente
 
+- 2026-12-22: Liquidación: no se puede liquidar mientras cargan las compras del local (antes se pagaban todas, también las que no se vieron), y si un local tiene más de 1000 compras pendientes con todas tildadas se pagan todas. Probado en la base de prueba que la transferencia se recalcula después de «Usar $…». En qa.
 - 2026-12-22: Re-prueba de la liquidación en la base de prueba, con arreglos: después de tocar «Usar $…» la transferencia se recalcula si cambian las compras elegidas o el efectivo (antes quedaba vieja y sobraba plata a favor del local), y se paga siempre la lista de compras que se vio en pantalla. En qa.
 - 2026-12-22: En la liquidación, la transferencia ya no se llena sola: Ceci la escribe o toca «Usar $…» con lo que falta pagar menos el efectivo rendido (decisión de Santiago del 22-12, después de que en la prueba se registrara una transferencia que nadie había escrito). En qa.
 - 2026-12-21: QA de la liquidación, los pedidos chicos y los gastos de Goya e Ituzaingó en la base de prueba, con arreglos: el local ya no puede cargar una compra interna ni anular un gasto que Administración ya editó, un local sin Mercado Pago ni banco puede liquidar sin borrar la transferencia sugerida, la lista de la liquidación muestra el día y la fecha de cada compra, y el formulario del local dice «Elegí el tipo de gasto…». En qa.
