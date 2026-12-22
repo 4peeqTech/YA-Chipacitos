@@ -7,6 +7,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/database.types'
 import { fudoGet, getFudoCredentials, getFudoToken, normalizeJsonApi, olvidarFudoToken } from '@/lib/fudo'
+import { crearTurno } from '@/lib/turno'
 
 type Cliente = SupabaseClient<Database>
 
@@ -145,6 +146,14 @@ export async function leerGastosFudo(sucursal: string): Promise<{ items: ItemFud
 // Sincronizar.
 // ---------------------------------------------------------------------------
 
+/**
+ * Desde cuántos gastos una sucursal espera su turno para guardarse. La base repasa todos
+ * los que manda Fudo y corta a los 8 s: con las grandes a la vez, no llegaban (22-12).
+ */
+const GASTOS_PARA_IR_DE_A_UNA = 500
+/** Pasado esto, la que espera turno queda para la próxima: Vercel corta todo a los 60 s (maxDuration). */
+const LIMITE_TURNO_MS = 40_000
+
 export interface ResultadoLocal {
   local: string
   ok: boolean
@@ -165,7 +174,8 @@ function clienteSincronizacion(): Cliente {
 }
 
 /**
- * Lee Fudo y aplica, sucursal por sucursal (en paralelo). Con `vencidoMinutos`
+ * Lee Fudo y aplica, sucursal por sucursal: en paralelo, salvo guardar las grandes,
+ * que va de a una (GASTOS_PARA_IR_DE_A_UNA). Con `vencidoMinutos`
  * solo las que no se sincronizaron bien en esos minutos (al abrir la pantalla);
  * con `soloLocal`, solo esa (recién conectada en Conexión Fudo). `sinUsuario`
  * escribe con clienteSincronizacion: pedirlo solo después de comprobar el permiso.
@@ -187,15 +197,17 @@ export async function sincronizarFudo(
   for (const u of ultimos ?? []) if (!ultimoIntento.has(u.local)) ultimoIntento.set(u.local, Date.parse(u.creado_en))
 
   const activos = (locales ?? []).filter(l => l.activo !== false && (!soloLocal || l.sucursal === soloLocal)).map(l => l.sucursal)
+  const turno = crearTurno(LIMITE_TURNO_MS)
   const resultados = await Promise.all(activos.map(async (local): Promise<ResultadoLocal> => {
     const ult = ultimoIntento.get(local)
     if (vencidoMinutos && ult && Date.now() - ult < vencidoMinutos * 60_000) return { local, ok: true, omitido: true }
     try {
       const { items, completo } = await leerGastosFudo(local)
-      const { data, error: e } = await aplicarCon.rpc('gastos_fudo_aplicar', {
+      const aplicar = async () => aplicarCon.rpc('gastos_fudo_aplicar', {
         p_local: local, p_items: items as unknown as Database['public']['Functions']['gastos_fudo_aplicar']['Args']['p_items'],
         p_completo: completo, p_origen: origen,
       })
+      const { data, error: e } = await (items.length >= GASTOS_PARA_IR_DE_A_UNA ? turno(aplicar) : aplicar())
       if (e) throw e
       return { local, ok: true, resumen: data as ResultadoLocal['resumen'] }
     } catch (e) {
