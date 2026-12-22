@@ -39,11 +39,15 @@ function valor(v: Json | undefined): string {
  * que dice la pantalla; las que no están se muestran con su nombre. `valores`
  * traduce el valor de una columna (un id a su nombre, una clave a su texto).
  */
-export default function HistorialCambios({ tabla, registroId, etiquetas = {}, valores = {} }: {
+export default function HistorialCambios({ tabla, registroId, etiquetas = {}, valores = {}, campos, sinUsuario = 'Sistema' }: {
   tabla: string
   registroId: string
   etiquetas?: Record<string, string>
   valores?: Record<string, (v: string) => string>
+  /** Si viene, solo se muestran estas columnas; un cambio que no toca ninguna no aparece. */
+  campos?: string[]
+  /** Cómo se nombra un cambio sin usuario (lo hizo una sincronización o el sistema). */
+  sinUsuario?: string
 }) {
   const supabase = useMemo(() => createClientTipado(), [])
   const [filas, setFilas] = useState<Fila[] | null>(null)
@@ -60,7 +64,8 @@ export default function HistorialCambios({ tabla, registroId, etiquetas = {}, va
       .order('en', { ascending: false })
       .limit(50)
     if (e) { setError('No pudimos traer el historial.'); return }
-    const lista = (data ?? []) as Fila[]
+    const lista = ((data ?? []) as Fila[]).filter(f => !campos || f.accion !== 'edicion'
+      || Object.keys((f.despues ?? {}) as Record<string, Json>).some(k => campos.includes(k)))
     const ids = [...new Set(lista.map(f => f.usuario).filter((x): x is string => !!x))]
     if (ids.length) {
       const { data: perfiles } = await supabase.from('profiles').select('id, nombre').in('id', ids)
@@ -70,7 +75,8 @@ export default function HistorialCambios({ tabla, registroId, etiquetas = {}, va
   }
 
   const nombreCampo = (k: string) => etiquetas[k] ?? k.replace(/_/g, ' ')
-  const mostrar = (k: string, v: Json | undefined) => (typeof v === 'string' && v && valores[k] ? valores[k](v) : valor(v))
+  const mostrar = (k: string, v: Json | undefined) =>
+    ((typeof v === 'string' && v) || typeof v === 'number') && valores[k] ? valores[k](String(v)) : valor(v)
 
   return (
     <details className="group rounded-xl border border-border" onToggle={e => { if ((e.target as HTMLDetailsElement).open) cargar() }}>
@@ -86,13 +92,14 @@ export default function HistorialCambios({ tabla, registroId, etiquetas = {}, va
             {filas.map(f => {
               const despues = (f.despues ?? {}) as Record<string, Json>
               const antes = (f.antes ?? {}) as Record<string, Json>
-              const claves = f.accion === 'alta' || f.accion === 'baja' ? [] : Object.keys(despues)
+              const claves = f.accion === 'alta' || f.accion === 'baja' ? []
+                : Object.keys(despues).filter(k => !campos || campos.includes(k))
               return (
                 <li key={f.id} className="space-y-1 py-2">
                   <p className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted">
                     <span className="font-semibold text-text">{ACCION[f.accion] ?? f.accion}</span>
                     <span>{formatearFechaHora(f.en)}</span>
-                    <span>{f.usuario ? nombres[f.usuario] ?? 'Usuario' : 'Sistema'}</span>
+                    <span>{f.usuario ? nombres[f.usuario] ?? 'Usuario' : sinUsuario}</span>
                   </p>
                   {claves.length > 0 && (
                     <ul className="space-y-0.5 text-xs">

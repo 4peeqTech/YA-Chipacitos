@@ -28,7 +28,7 @@ import {
   type AdjuntoFila, type CampoGasto, type FormGasto, type GastoVista, type PagoVista, type ProveedorGasto,
 } from '@/lib/gastos/modelo'
 import { soloClasifica } from '@/lib/gastos/clasificar'
-import { ajustarAlMonto, conDesglose, repartoParaGuardar, vencimientosSegunComprobante } from '@/lib/gastos/carga'
+import { TIPOS_COMPROBANTE, ajustarAlMonto, conDesglose, repartoParaGuardar, vencimientosSegunComprobante } from '@/lib/gastos/carga'
 import {
   agregarAdjuntoGasto, anularGasto, anularPagoGasto, confirmarCuentaGasto, detalleGasto, guardarGasto, posiblesDuplicados, quitarAdjuntoGasto,
   type PosibleDuplicado, type VencimientoSaldo,
@@ -40,6 +40,7 @@ import RegistrarPago from './RegistrarPago'
 import { cuentasParaForma } from '@/lib/gastos/formas'
 import type { CuentaPago, FormaPago } from '@/lib/gastos/pagos'
 import CampoCuenta from './CampoCuenta'
+import HistorialCambios from '@/components/ui/HistorialCambios'
 
 const botonPrimario = 'presionable min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-black hover:opacity-90 disabled:opacity-50'
 const botonSecundario = 'presionable min-h-11 inline-flex items-center justify-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2 disabled:opacity-50'
@@ -312,6 +313,16 @@ function SeccionAdjuntos({
     </Field>
   )
 }
+
+// T5 (cierre de Gastos): el historial del gasto muestra solo lo que cambia la plata o la clasificación.
+const CAMPOS_HISTORIAL = ['cuenta', 'monto', 'fecha', 'periodo', 'local', 'proveedor_id', 'estado', 'forma_pago',
+  'comprobante_tipo', 'comprobante_numero', 'fecha_vencimiento']
+const ETIQUETAS_HISTORIAL: Record<string, string> = {
+  cuenta: 'Cuenta', monto: 'Monto', fecha: 'Fecha', periodo: 'Período', local: 'Local', proveedor_id: 'Proveedor',
+  estado: 'Estado', forma_pago: 'Forma de pago', comprobante_tipo: 'Comprobante', comprobante_numero: 'Número',
+  fecha_vencimiento: 'Vence',
+}
+const COMPROBANTE_HISTORIAL: Record<string, string> = Object.fromEntries(TIPOS_COMPROBANTE.map(t => [t.valor, t.label]))
 
 export default function GastoForm({
   gasto,
@@ -955,6 +966,20 @@ export default function GastoForm({
       )}
 
       </fieldset>
+
+      {gasto && !esNuevo && (
+        <HistorialCambios tabla="gastos" registroId={gasto.id} etiquetas={ETIQUETAS_HISTORIAL} campos={CAMPOS_HISTORIAL}
+          sinUsuario={gasto.origen === 'fudo' ? 'Sincronización de Fudo' : 'Sistema'}
+          valores={{
+            cuenta: c => { const x = cuentas.find(y => y.codigo === c); return x ? `${c} ${x.nombre}` : c },
+            proveedor_id: id => proveedores.find(p => p.id === id)?.nombre ?? (id === gasto.proveedorId ? gasto.proveedor ?? 'Proveedor' : 'Otro proveedor'),
+            monto: m => formatearMonedaExacta(Number(m)),
+            fecha: f => formatearFecha(f),
+            fecha_vencimiento: f => formatearFecha(f),
+            periodo: p => /^\d{4}-\d{2}$/.test(p) ? nombreMesCorto(p) : p,
+            comprobante_tipo: t => COMPROBANTE_HISTORIAL[t] ?? t,
+          }} />
+      )}
 
       {/* Anular va al final del contenido y no en el pie fijo, lejos de Guardar. */}
       {sePuedeAnular && puedeAnularGasto && (
