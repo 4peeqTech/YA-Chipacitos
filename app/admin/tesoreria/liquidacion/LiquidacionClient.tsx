@@ -31,6 +31,8 @@ export interface FilaSemana {
   liquidado: number
   cuenta_efectivo: string | null
   cuenta_transferencia: string | null
+  /** T12: de `semana`, lo que se compara con Posberry (sin la churrería ni lo comprado a otro local). */
+  comparable: number
 }
 
 /** Una factura de Posberry de la semana de un local (liquidacion_posberry). */
@@ -71,7 +73,7 @@ const diaYFecha = (f: string) =>
 const botonPrim = 'presionable inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-bold text-black hover:opacity-90 disabled:opacity-40'
 const botonSec = 'presionable inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2 disabled:opacity-40'
 
-export default function LiquidacionClient({ desde, estaSemana, hoy, filas, historial, cuentas, posberry, errorCarga }: {
+export default function LiquidacionClient({ desde, estaSemana, hoy, filas, historial, cuentas, posberry, sinCompras, errorCarga }: {
   desde: string
   estaSemana: string
   hoy: string
@@ -80,6 +82,8 @@ export default function LiquidacionClient({ desde, estaSemana, hoy, filas, histo
   cuentas: CuentaResumen[]
   /** T10: por local vinculado, sus facturas de Posberry de la semana. null si no se pudieron traer. */
   posberry: Record<string, FacturaPosberry[]> | null
+  /** T12: locales con facturas de Posberry esa semana que no están en `filas`. */
+  sinCompras: { local: string; total: number }[]
   errorCarga: string | null
 }) {
   const acceso = useAcceso()
@@ -90,7 +94,7 @@ export default function LiquidacionClient({ desde, estaSemana, hoy, filas, histo
   const siguiente = desde < estaSemana ? sumarDias(desde, 7) : null
   const aPagar = filas.reduce((s, f) => s + f.a_pagar, 0)
   const liquidado = filas.reduce((s, f) => s + f.liquidado, 0)
-  const control = (f: FilaSemana) => posberry?.[f.local] ? controlPosberry(f.semana, posberry[f.local]) : null
+  const control = (f: FilaSemana) => posberry?.[f.local] ? controlPosberry(f.comparable, posberry[f.local]) : null
   const flecha = 'presionable flex size-11 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-surface2 hover:text-text'
 
   return (
@@ -154,7 +158,7 @@ export default function LiquidacionClient({ desde, estaSemana, hoy, filas, histo
                   {f.a_favor > 0 && <><dt className="text-muted">A favor</dt><dd className="text-right tabular-nums text-success">{$(f.a_favor)}</dd></>}
                   {f.liquidado > 0 && <><dt className="text-muted">Liquidado</dt><dd className="text-right tabular-nums text-text">{$(f.liquidado)}</dd></>}
                 </dl>
-                <Control c={control(f)} facturas={posberry?.[f.local] ?? []} sinDatos={!posberry} />
+                <Control c={control(f)} aparte={f.semana - f.comparable} facturas={posberry?.[f.local] ?? []} sinDatos={!posberry} />
                 {gestiona && (
                   <button type="button" onClick={() => setLiquidando(f)} className={`${botonPrim} w-full`}>Liquidar</button>
                 )}
@@ -202,10 +206,10 @@ export default function LiquidacionClient({ desde, estaSemana, hoy, filas, histo
                       </td>
                     )}
                   </tr>
-                  {(!c || c.avisar) && (
+                  {(!c || c.avisar || f.semana - f.comparable > 0.005) && (
                     <tr>
                       <td colSpan={gestiona ? 8 : 7} className="px-4 pb-3 pt-0">
-                        <Control c={c} facturas={posberry?.[f.local] ?? []} sinDatos={!posberry} />
+                        <Control c={c} aparte={f.semana - f.comparable} facturas={posberry?.[f.local] ?? []} sinDatos={!posberry} />
                       </td>
                     </tr>
                   )}
@@ -216,6 +220,8 @@ export default function LiquidacionClient({ desde, estaSemana, hoy, filas, histo
           </div>
         </section>
       )}
+
+      {sinCompras.length > 0 && <SinCompras locales={sinCompras} />}
 
       <Historial historial={historial} gestiona={gestiona} onAnular={setAnulando} />
 
@@ -232,7 +238,7 @@ export default function LiquidacionClient({ desde, estaSemana, hoy, filas, histo
 const pct = (n: number) => `${n.toLocaleString('es-AR', { maximumFractionDigits: 1 })} %`
 
 /** Fudo contra Posberry de la semana (T10). Es un aviso: no frena la liquidación. */
-function Control({ c, facturas, sinDatos }: { c: ControlPosberry | null; facturas: FacturaPosberry[]; sinDatos: boolean }) {
+function Control({ c, aparte, facturas, sinDatos }: { c: ControlPosberry | null; aparte: number; facturas: FacturaPosberry[]; sinDatos: boolean }) {
   if (sinDatos) return <p className="text-xs text-muted">No pudimos traer las facturas de Posberry para compararlas.</p>
   if (!c) return (
     <p className="text-xs text-muted">
@@ -241,9 +247,11 @@ function Control({ c, facturas, sinDatos }: { c: ControlPosberry | null; factura
       (la ficha de su «Suc. …») para compararlo.
     </p>
   )
+  const nota = aparte > 0.005 ? `Sin contar ${$(aparte)} de la churrería o de otros locales, que no están en Posberry.` : null
   if (!c.avisar) return (
-    <p className="flex items-center gap-1.5 text-xs text-muted">
-      <IconCheck size={14} className="shrink-0 text-success" aria-hidden /> Fudo: {$(c.fudo)} · Posberry: {$(c.posberry)}
+    <p className="flex items-start gap-1.5 text-xs text-muted">
+      <IconCheck size={14} className="mt-px shrink-0 text-success" aria-hidden />
+      <span>Fudo: {$(c.fudo)} · Posberry: {$(c.posberry)}{nota && <span className="block">{nota}</span>}</span>
     </p>
   )
   return (
@@ -262,6 +270,7 @@ function Control({ c, facturas, sinDatos }: { c: ControlPosberry | null; factura
       </summary>
       <div className="space-y-2 pb-2 text-xs">
         <p className="text-warning">Revisá las compras del local y las facturas de la fábrica antes de liquidar. Podés liquidar igual.</p>
+        {nota && <p className="text-muted">{nota}</p>}
         {facturas.length === 0 ? (
           <p className="text-muted">La fábrica no le facturó nada en Posberry esta semana.</p>
         ) : (
@@ -276,6 +285,28 @@ function Control({ c, facturas, sinDatos }: { c: ControlPosberry | null; factura
         )}
       </div>
     </details>
+  )
+}
+
+/** T12 (Nico): la fábrica les facturó, pero no cargaron nada en Fudo y por eso no están para liquidar. */
+function SinCompras({ locales }: { locales: { local: string; total: number }[] }) {
+  return (
+    <section aria-labelledby="sin-compras" className="max-w-3xl space-y-3 rounded-2xl border border-warning/40 bg-warning-bg p-4">
+      <h2 id="sin-compras" className="flex items-start gap-2 text-sm font-bold text-warning">
+        <IconAlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden /> Sin compras cargadas
+      </h2>
+      <p className="text-sm text-text">
+        La fábrica les facturó en Posberry esta semana, pero el local no cargó la compra. No se pueden liquidar hasta que la cargue.
+      </p>
+      <ul className="divide-y divide-border rounded-xl border border-border bg-surface text-sm">
+        {locales.map(l => (
+          <li key={l.local} className="flex items-baseline justify-between gap-3 px-3 py-2.5">
+            <span className="min-w-0 font-semibold text-text">{l.local}</span>
+            <span className="whitespace-nowrap tabular-nums text-text">{$(l.total)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

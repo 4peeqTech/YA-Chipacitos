@@ -97,3 +97,33 @@ export function controlPosberry(fudo: number, facturas: { total: number; es_nc: 
     avisar,
   }
 }
+
+// T12 (Nico, 22-12): qué se compara, qué locales faltan y el mismo control por mes.
+
+/** De lo que el local cargó, lo que tiene que estar en Posberry: ni los churros ni lo comprado a otro local. */
+export function comparableConPosberry(compras: { monto: number; origen: string }[]): number {
+  return centavos(compras.filter(c => c.origen === 'fabrica').reduce((s, c) => s + c.monto, 0))
+}
+
+type FacturaControl = { total: number; es_nc: boolean }
+
+/** Los locales a los que la fábrica les facturó y que no están en la liquidación porque no cargaron nada en Fudo. */
+export function localesSinCompras(enTabla: string[], posberry: Record<string, FacturaControl[]>, fabrica: string): { local: string; total: number }[] {
+  return Object.entries(posberry)
+    .filter(([local]) => local !== fabrica && !enTabla.includes(local))
+    .map(([local, facturas]) => ({ local, total: controlPosberry(0, facturas).posberry }))
+    .filter(l => l.total !== 0)
+    .sort((a, b) => b.total - a.total)
+}
+
+export interface ControlLocal extends ControlPosberry { local: string }
+export interface ControlMes { filas: ControlLocal[]; total: ControlPosberry }
+
+/** Venta del mayorista = compra de la sucursal, por el total de los comprobantes. Los que no cargaron nada también se ven. */
+export function controlCruzado(locales: string[], fudo: Record<string, number>, posberry: Record<string, FacturaControl[]>): ControlMes {
+  const filas = locales.map(local => ({ local, ...controlPosberry(fudo[local] ?? 0, posberry[local] ?? []) }))
+  return {
+    filas,
+    total: controlPosberry(filas.reduce((s, f) => s + f.fudo, 0), locales.flatMap(l => posberry[l] ?? [])),
+  }
+}
