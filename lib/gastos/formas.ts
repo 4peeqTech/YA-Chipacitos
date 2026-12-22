@@ -114,6 +114,14 @@ export function validarMovimiento(m: {
 /** T6: tipos del plan a los que puede ir un ingreso (aportes, préstamos): no van al resultado. */
 export const TIPOS_PLAN_INGRESO = ['Patrimonial · Pasivo', 'Patrimonio neto'] as const
 
+/**
+ * Las cuentas de esos tipos que son plata que entra: Capital y aportes y todo lo que
+ * cuelga de Préstamos (2.4.01). El resto (Retiros del socio, Sueldos a pagar…) no se ofrece.
+ */
+export function esCuentaDeIngreso(codigo: string): boolean {
+  return codigo === '3.2.01.01' || codigo.startsWith('2.4.01.')
+}
+
 /** Los mismos rechazos que ingresos_registrar (salvo fechas), para avisar antes de guardar. */
 export function validarIngreso(m: {
   destino: CuentaMov | null

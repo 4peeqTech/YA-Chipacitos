@@ -1,7 +1,7 @@
 import { createClientTipado } from '@/lib/supabase/server'
 import { hoyISOArgentina } from '@/lib/fechas'
 import CuentasClient from './CuentasClient'
-import { TIPOS_PLAN_INGRESO } from '@/lib/gastos/formas'
+import { TIPOS_PLAN_INGRESO, esCuentaDeIngreso } from '@/lib/gastos/formas'
 import type { CobrosFudoEstado, CuentaPlanIngreso, CuentaResumen, LineaCuenta, PagoSinCuenta } from './tipos'
 
 export const metadata = {
@@ -77,7 +77,7 @@ export default async function CuentasPage({
       errorCarga={resumen.error ? 'No pudimos traer las cuentas. Recargá la página.' : null}
       ordenUnidades={(unidades ?? []).map(u => u.sucursal)}
       cuentaId={cuentaId}
-      planIngreso={(planIngreso ?? []) as CuentaPlanIngreso[]}
+      planIngreso={((planIngreso ?? []) as CuentaPlanIngreso[]).filter(c => esCuentaDeIngreso(c.codigo))}
       mes={mes}
       mesHoy={mesHoy}
       hoy={hoy}
