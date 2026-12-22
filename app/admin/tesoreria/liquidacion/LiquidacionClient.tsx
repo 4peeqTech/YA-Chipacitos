@@ -256,9 +256,9 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
   const [efectivo, setEfectivo] = useState<number | null>(null)
   const [efOrigen, setEfOrigen] = useState(cajasLocal.find(c => c.id === fila.cuenta_efectivo)?.id ?? cajasLocal[0]?.id ?? '')
   const [efDestino, setEfDestino] = useState(porUnidad(cajasDestino, 'ADMINISTRACION') || cajasDestino[0]?.id || '')
+  // 22-12: la transferencia la escribe Ceci o la toma de «Usar $X»; nunca se llena sola
+  // (en el QA del 21-12 se registró una transferencia que nadie había escrito).
   const [transf, setTransf] = useState<number | null>(null)
-  // 22-12: la transferencia se sugiere sola hasta que Ceci la cambia.
-  const [trManual, setTrManual] = useState(false)
   // 22-12: qué compras paga (vienen todas tildadas; se pagan de la más vieja a la más nueva).
   const [compras, setCompras] = useState<CompraPendienteVista[] | null>(null)
   const [errorCompras, setErrorCompras] = useState<string | null>(null)
@@ -285,7 +285,7 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
   const aPagar = compras ? aPagarElegido(compras, elegidas, fila.a_favor) : fila.a_pagar
   // Sin Mercado Pago ni banco del local no hay de dónde transferir: no se sugiere (QA 21-12).
   const sugerida = bancosLocal.length > 0 ? transferenciaSugerida(aPagar, ef) : 0
-  const tr = trManual ? (transf ?? 0) : sugerida
+  const tr = transf ?? 0
   const vista = previsualizar({ aPagar, efectivo: ef, transferencia: tr })
   const todas = !!compras && compras.length > 0 && elegidas.size === compras.length
 
@@ -397,15 +397,13 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
 
       <fieldset className="space-y-3 rounded-xl border border-border p-3">
         <legend className="px-1 text-sm font-semibold text-text">Transferencia</legend>
-        <Field label="Importe" ayuda={trManual
-          ? (Math.abs(tr - sugerida) > 0.004 ? `La sugerida es ${$(sugerida)}.` : undefined)
-          : 'Se calcula sola: lo que falta pagar menos el efectivo rendido. La podés cambiar.'}>
-          <CampoImporte value={trManual ? transf : sugerida} onChange={v => { setTransf(v); setTrManual(true) }} ariaLabel="Transferencia" placeholder="0,00" />
+        <Field label="Importe" ayuda={sugerida > 0 ? 'Lo que falta pagar menos el efectivo rendido.' : undefined}>
+          <CampoImporte value={transf} onChange={setTransf} ariaLabel="Transferencia" placeholder="0,00" />
         </Field>
-        {trManual && Math.abs(tr - sugerida) > 0.004 && (
-          <button type="button" onClick={() => { setTrManual(false); setTransf(null) }}
+        {sugerida > 0 && Math.abs(tr - sugerida) > 0.004 && (
+          <button type="button" onClick={() => setTransf(sugerida)}
             className="presionable min-h-11 rounded-lg px-2 text-sm font-semibold text-text underline decoration-accent decoration-2 underline-offset-4">
-            Usar la sugerida ({$(sugerida)})
+            Usar {$(sugerida)}
           </button>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
