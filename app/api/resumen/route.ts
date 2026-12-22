@@ -1,110 +1,161 @@
 import { NextRequest, NextResponse } from 'next/server'
-import type { PostgrestError } from '@supabase/supabase-js'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, type PostgrestError } from '@supabase/supabase-js'
+import type { Database } from '@/lib/database.types'
+import { cargarAcceso } from '@/lib/permisos/servidor'
+import { puedePantalla } from '@/lib/permisos/acceso'
+import { recibeTotalesDelResumen } from '@/lib/gastos/resumenAcceso'
+import { createClientTipado } from '@/lib/supabase/server'
+import { hoyISOArgentina } from '@/lib/fechas'
 import { UNIDAD_MAYORISTA } from '@/lib/gastos/cuentaCorriente'
 import { traerTodo } from '@/lib/traerTodo'
-import { sumarVentasMayorista, type FacturaVentaResumen } from '@/lib/ventasMayorista'
-import { agruparGastos, tableroDeUnidad, type FilaCosto, type GastosUnidad } from '@/lib/gastos/estadoResultados'
+import { comprasALaFabrica, sumarVentasMayorista } from '@/lib/ventasMayorista'
+import { agruparGastos, tableroDeUnidad, type GastosUnidad } from '@/lib/gastos/estadoResultados'
+import { conComprasDePosberry, rangoDelMes, sumarIvaVentas, type FilaCostoGasto } from '@/lib/gastos/resumenMes'
+import { origenDeCompras } from '@/lib/tesoreria/comprasInternas'
+import { comparableConPosberry, controlCruzado } from '@/lib/tesoreria/liquidacion'
 
-// GET /api/resumen?desde=&hasta=
-// Los gastos de cada local en el período como estado de resultados (T9, 22-12): por
-// agrupación del Tablero, variables y fijos, y lo sin clasificar aparte. Las ventas
-// (17-11) salen de Fudo: la pantalla las pide local por local a /api/fudo/ventas. Las
-// de Goya e Ituzaingó, de Posberry; las del mayorista (21-12), de sus facturas, y van
-// en YA! FABRICA con lo vendido a los locales aparte.
+// GET /api/resumen?mes=AAAA-MM
+// Un mes de cada local como estado de resultados (T9, 22-12), sin IVA (T12). Las ventas de
+// los locales con Fudo las pide la pantalla a /api/fudo/ventas, local por local; acá va el
+// IVA de sus comprobantes para descontárselo. Goya e Ituzaingó cobran por Posberry y las del
+// mayorista salen de sus facturas. Las compras de cada local a la fábrica son esas mismas
+// facturas: reemplazan a las que el local cargó en Fudo, que quedan para el control cruzado.
+// La respuesta lleva solo totales por local: ni facturas ni clientes.
+
+/** Lee con la llave del servidor, sin los permisos de la base: solo después de recibeTotalesDelResumen. */
+const clienteServidor = () => createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+  auth: { persistSession: false, autoRefreshToken: false },
+})
+
 export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url)
-  const desde = searchParams.get('desde')
-  const hasta = searchParams.get('hasta')
+  const { acceso } = await cargarAcceso()
+  if (!acceso) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  if (!acceso.esAdmin && !puedePantalla(acceso, 'resumen')) return NextResponse.json({ error: 'No autorizado' }, { status: 403 })
 
-  const supabase = await createClient()
+  const mes = new URL(req.url).searchParams.get('mes') ?? ''
+  const rango = rangoDelMes(mes, hoyISOArgentina())
+  if (!rango) return NextResponse.json({ error: 'Elegí un mes que ya haya empezado.' }, { status: 400 })
+  const { desde, hasta } = rango
 
-  // G3: el gasto de cada unidad es su costo (sin IVA si es RI, repartido entre
-  // unidades, la NC resta). La vista ya deja afuera los anulados. De a 1000 filas:
-  // un mes puede tener más.
-  function gastosDelPeriodo() {
-    return traerTodo<FilaCosto, PostgrestError>((desdeFila, hastaFila) => {
-      let q = supabase.from('v_gastos_costo_unidad').select('unidad, cuenta, uso_gastos, costo').order('gasto_id')
+  const supabase = await createClientTipado()
+  const recibeTotales = recibeTotalesDelResumen(acceso)
+  // Las cuatro tablas que piden Tesorería o la cuenta corriente de clientes.
+  const plata = recibeTotales ? clienteServidor() : supabase
+
+  // De a 1000 filas: un mes puede tener más. Un gasto repartido son varias filas con el mismo
+  // gasto_id: sin ordenar también por unidad, al cambiar de página se podía repetir o saltear una.
+  const gastosDelMes = () => traerTodo<FilaCostoGasto, PostgrestError>((a, b) =>
+    supabase.from('v_gastos_costo_unidad').select('gasto_id, unidad, cuenta, uso_gastos, costo')
       // Por período (16-12): el mes al que se imputa cada gasto, no la fecha de la factura.
-      if (desde) q = q.gte('periodo', desde.slice(0, 7))
-      if (hasta) q = q.lte('periodo', hasta.slice(0, 7))
-      return q.range(desdeFila, hastaFila)
-    })
-  }
+      .eq('periodo', mes).order('gasto_id').order('unidad').range(a, b))
 
-  // Las ventas de los locales con Posberry (16-12) ya están guardadas por día y medio.
-  // Sin permiso de Tesorería la tabla no devuelve nada y el local se ve como sin ventas.
-  function ventasPosberry() {
-    return traerTodo((desdeFila, hastaFila) => {
-      let q = supabase.from('fudo_cobros_dia').select('local, medio, importe').eq('caja_fudo', 'Posberry').order('id')
-      if (desde) q = q.gte('fecha', desde)
-      if (hasta) q = q.lte('fecha', hasta)
-      return q.range(desdeFila, hastaFila)
-    })
-  }
+  // Las compras internas que cargó cada local, para saber de quién es cada una.
+  const comprasCargadas = () => traerTodo((a, b) =>
+    supabase.from('v_gastos_todos').select('id, local, fecha, monto, signo, fudo_proveedor, proveedor_nombre')
+      .eq('uso_gastos', 'compra_interna').neq('estado', 'Anulado').eq('en_espera', false)
+      .or(`periodo.eq.${mes},and(periodo.is.null,fecha.gte.${desde},fecha.lte.${hasta})`)
+      .order('id').range(a, b))
 
-  // Las ventas del mayorista (21-12): todas las facturas de venta de Posberry, que se importan
-  // para la cuenta corriente de clientes. Sin permiso de ver esa cuenta corriente la tabla no
-  // devuelve nada y la fábrica se ve como sin ventas.
-  function facturasMayorista() {
-    return traerTodo((desdeFila, hastaFila) => {
-      let q = supabase.from('facturas_venta').select('total, es_nc, anulada, clientes(es_sucursal)').eq('anulada', false).order('id')
-      if (desde) q = q.gte('fecha', desde)
-      if (hasta) q = q.lte('fecha', hasta)
-      return q.range(desdeFila, hastaFila)
-    })
-  }
+  const ventasPosberry = () => traerTodo((a, b) =>
+    plata.from('fudo_cobros_dia').select('local, medio, importe').eq('caja_fudo', 'Posberry')
+      .gte('fecha', desde).lte('fecha', hasta).order('id').range(a, b))
 
-  const [{ data: gastos, error: e1 }, { data: locales, error: e2 }, { data: cuentas, error: e3 }, { data: reglas, error: e4 }, { data: posberry, error: e5 }, { data: facturas, error: e6 }, admin, veCobros, veFacturas] = await Promise.all([
-    gastosDelPeriodo(),
+  const facturasMayorista = () => traerTodo((a, b) =>
+    plata.from('facturas_venta').select('fecha, tipo, neto, total, es_nc, anulada, clientes(local)').eq('anulada', false)
+      .gte('fecha', desde).lte('fecha', hasta).order('id').range(a, b))
+
+  const [rGastos, rCompras, rLocales, rCuentas, rReglas, rPosberry, rFacturas, rClientes, admin, leeCobros, leeFacturas] = await Promise.all([
+    gastosDelMes(),
+    comprasCargadas(),
     supabase.from('locales_config').select('sucursal, tiene_fudo, tipo, activo, orden').order('orden'),
     supabase.from('plan_cuentas').select('codigo, nombre, tablero_locales, tablero_fabrica'),
     supabase.from('tablero_comportamiento').select('tablero, agrupacion, comportamiento, orden'),
     ventasPosberry(),
     facturasMayorista(),
-    // Sin estos permisos las ventas de Posberry no se ven: no son 0, son «sin permiso».
+    plata.from('clientes').select('local').not('local', 'is', null),
+    // Sin estos permisos la base no devuelve filas ni error: no es 0, es «sin permiso».
     supabase.rpc('es_admin').then(r => r.data === true),
     supabase.rpc('_tesoreria_ver').then(r => r.data === true),
     supabase.rpc('_clientes_cc_ver').then(r => r.data === true),
   ])
-  // Si falla cualquiera, el error: con las ventas a medias el resultado daría mal sin avisar.
-  const fallo = e1 ?? e2 ?? e3 ?? e4 ?? e5 ?? e6
+  const veCobros = leeCobros || recibeTotales
+  const veFacturas = leeFacturas || recibeTotales
+  const locales = rLocales.data ?? []
+  // El IVA de cada local con Fudo, en paralelo: son miles de comprobantes por mes.
+  const conIva = locales.filter(l => l.tiene_fudo)
+  const rIva = await Promise.all(conIva.map(l => traerTodo((a, b) =>
+    plata.from('fudo_comprobantes').select('tipo, iva').eq('local', l.sucursal)
+      .gte('fecha', desde).lte('fecha', hasta).order('id').range(a, b))))
+
+  // Si falla cualquiera, el error: con datos a medias el resultado daría mal sin avisar.
+  const fallo = [rGastos, rCompras, rLocales, rCuentas, rReglas, rPosberry, rFacturas, rClientes, ...rIva].find(r => r.error)?.error
   if (fallo) {
-    console.error('[resumen] no se pudo armar el resumen por local', { desde, hasta, error: fallo })
+    console.error('[resumen] no se pudo armar el resumen por local', { mes, error: fallo })
     return NextResponse.json({ error: fallo.message }, { status: 500 })
   }
 
-  const mayorista = sumarVentasMayorista((facturas ?? []).map((f): FacturaVentaResumen => ({
-    total: Number(f.total), es_nc: !!f.es_nc, anulada: f.anulada,
-    es_sucursal: !!(Array.isArray(f.clientes) ? f.clientes[0] : f.clientes)?.es_sucursal,
-  })))
+  const ivaPorLocal = Object.fromEntries(conIva.map((l, i) => [l.sucursal, sumarIvaVentas(rIva[i].data ?? [])]))
+  const facturas = (rFacturas.data ?? []).map(f => ({
+    fecha: f.fecha, tipo: f.tipo, neto: Number(f.neto), total: Number(f.total), es_nc: !!f.es_nc, anulada: f.anulada, local: f.clientes?.local ?? null,
+  }))
+  const mayorista = sumarVentasMayorista(facturas, UNIDAD_MAYORISTA)
+  const compras = comprasALaFabrica(facturas, UNIDAD_MAYORISTA)
+  const vinculados = [...new Set((rClientes.data ?? []).flatMap(c => c.local && c.local !== UNIDAD_MAYORISTA ? [c.local] : []))]
+
+  const cargadas = (rCompras.data ?? []).map(g => ({
+    id: g.id ?? '', local: g.local, fecha: g.fecha ?? '', monto: Number(g.signo ?? 1) * Number(g.monto), proveedor: g.proveedor_nombre ?? g.fudo_proveedor,
+  }))
+  const origenes = origenDeCompras(cargadas, facturas)
+
   const porLocalPosberry: Record<string, Record<string, number>> = {}
-  for (const f of posberry ?? []) {
+  for (const f of rPosberry.data ?? []) {
     const m = (porLocalPosberry[f.local] ??= {})
     m[f.medio] = Math.round(((m[f.medio] ?? 0) + Number(f.importe)) * 100) / 100
   }
 
-  const tipoPorUnidad = Object.fromEntries((locales ?? []).map(l => [l.sucursal, l.tipo]))
-  const gastosPorLocal = agruparGastos(gastos ?? [], cuentas ?? [], reglas ?? [], tipoPorUnidad)
+  const tipoPorUnidad = Object.fromEntries(locales.map(l => [l.sucursal, l.tipo]))
+  const veTodo = admin || (veCobros && veFacturas)
+  // Sin permiso para las facturas quedan las compras de Fudo: tampoco ve las ventas, así que no hay resultado que inflar.
+  const filas = admin || veFacturas ? conComprasDePosberry(rGastos.data ?? [], origenes, compras, vinculados) : rGastos.data ?? []
+  const gastosPorLocal = agruparGastos(filas, rCuentas.data ?? [], rReglas.data ?? [], tipoPorUnidad)
   const vacio: GastosUnidad = { variables: [], fijos: [], sinClasificar: [], fuera: 0 }
 
   // Todos los locales activos (en su orden) y los que tengan gastos aunque ya no estén.
-  const activos = (locales ?? []).filter(l => l.activo)
+  const activos = locales.filter(l => l.activo)
   const conFudo = new Map(activos.map(l => [l.sucursal, l.tiene_fudo]))
   const nombres = [...activos.map(l => l.sucursal), ...Object.keys(gastosPorLocal).filter(l => !conFudo.has(l)).sort()]
 
-  const result = nombres.map(local => ({
-    local,
-    tieneFudo: conFudo.get(local) === true,
-    tablero: tableroDeUnidad(tipoPorUnidad[local]),
-    gastos: gastosPorLocal[local] ?? vacio,
-    ventasPosberry: porLocalPosberry[local]
-      ? { porMedio: porLocalPosberry[local], total: Math.round(Object.values(porLocalPosberry[local]).reduce((s, v) => s + v, 0) * 100) / 100 }
-      : null,
-    ventasMayorista: local === UNIDAD_MAYORISTA ? mayorista : null,
-    ventasSinPermiso: !admin && (local === UNIDAD_MAYORISTA ? !veFacturas
-      : conFudo.get(local) === false && tipoPorUnidad[local] === 'local' && !veCobros),
-  }))
+  const resultado = nombres.map(local => {
+    const esLocal = tipoPorUnidad[local] === 'local'
+    return {
+      local,
+      tieneFudo: conFudo.get(local) === true,
+      tablero: tableroDeUnidad(tipoPorUnidad[local]),
+      gastos: gastosPorLocal[local] ?? vacio,
+      ventasPosberry: porLocalPosberry[local]
+        ? { porMedio: recibeTotales ? {} : porLocalPosberry[local], total: Math.round(Object.values(porLocalPosberry[local]).reduce((s, v) => s + v, 0) * 100) / 100 }
+        : null,
+      ventasMayorista: local === UNIDAD_MAYORISTA ? mayorista : null,
+      /** El IVA de sus ventas; null si no hay comprobantes importados (van con lo cobrado y un aviso). */
+      iva: ivaPorLocal[local] ?? null,
+      ventasSinPermiso: !admin && (local === UNIDAD_MAYORISTA ? !veFacturas : esLocal && !veCobros),
+      /** De dónde salen sus compras a la fábrica: Posberry (con cuántas facturas) o, sin cliente vinculado, Fudo. */
+      compras: esLocal ? { vinculado: vinculados.includes(local), facturas: compras[local]?.facturas ?? 0 } : null,
+    }
+  })
 
-  return NextResponse.json(result)
+  // Control cruzado (Nico): lo que vendió el mayorista contra lo que cargó cada local, por el total del comprobante.
+  let control = null
+  if (veTodo) {
+    const locales = activos.filter(l => l.tipo === 'local').map(l => l.sucursal)
+    const fudo: Record<string, number> = {}
+    const posberry: Record<string, { total: number; es_nc: boolean }[]> = {}
+    for (const l of locales) {
+      fudo[l] = comparableConPosberry(cargadas.filter(c => c.local === l).map(c => ({ monto: c.monto, origen: origenes[c.id] })))
+      posberry[l] = facturas.filter(f => f.local === l)
+    }
+    control = controlCruzado(locales, fudo, posberry)
+  }
+
+  return NextResponse.json({ mes, ...rango, locales: resultado, control })
 }

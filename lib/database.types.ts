@@ -3763,6 +3763,51 @@ export type Database = {
           },
         ]
       }
+      fudo_comprobantes: {
+        Row: {
+          cae: string | null
+          fecha: string
+          fudo_id: string
+          id: string
+          importado_en: string
+          iva: number
+          local: string
+          neto: number
+          numero: string | null
+          punto_venta: number | null
+          tipo: string
+          total: number
+        }
+        Insert: {
+          cae?: string | null
+          fecha: string
+          fudo_id: string
+          id?: string
+          importado_en?: string
+          iva?: number
+          local: string
+          neto?: number
+          numero?: string | null
+          punto_venta?: number | null
+          tipo: string
+          total?: number
+        }
+        Update: {
+          cae?: string | null
+          fecha?: string
+          fudo_id?: string
+          id?: string
+          importado_en?: string
+          iva?: number
+          local?: string
+          neto?: number
+          numero?: string | null
+          punto_venta?: number | null
+          tipo?: string
+          total?: number
+        }
+        Relationships: []
+      }
       fudo_cobros_sync: {
         Row: {
           aviso_visto_en: string | null
