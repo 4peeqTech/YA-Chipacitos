@@ -6859,6 +6859,27 @@ export type Database = {
           },
         ]
       }
+      tablero_comportamiento: {
+        Row: {
+          agrupacion: string
+          comportamiento: string
+          orden: number
+          tablero: string
+        }
+        Insert: {
+          agrupacion: string
+          comportamiento: string
+          orden?: number
+          tablero: string
+        }
+        Update: {
+          agrupacion?: string
+          comportamiento?: string
+          orden?: number
+          tablero?: string
+        }
+        Relationships: []
+      }
       tarea_adjuntos: {
         Row: {
           autor_id: string | null
@@ -8570,6 +8591,7 @@ export type Database = {
     Functions: {
       _acceso_json: { Args: { p_persona: string }; Returns: Json }
       _clientes_cc_ver: { Args: Record<PropertyKey, never>; Returns: boolean }
+      _tesoreria_ver: { Args: Record<PropertyKey, never>; Returns: boolean }
       _cobros_aplicar: {
         Args: { p_aplicaciones: Json; p_cobro: string }
         Returns: undefined
