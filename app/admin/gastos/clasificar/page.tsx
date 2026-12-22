@@ -12,7 +12,7 @@ export default async function ClasificarPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  // La función pide es_admin(): otro rol recibe una lista vacía.
+  // La función pide la pantalla Clasificar (_gastos_clasificar): sin ella, la lista llega vacía.
   const [{ data, error }, cuentas] = await Promise.all([
     supabase.rpc('gastos_fudo_etiquetas'),
     consultarCuentasGastos(supabase),
