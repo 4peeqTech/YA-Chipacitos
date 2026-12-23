@@ -12,6 +12,7 @@ export const admin: SeccionManual = {
   actualizado: '2026-12-23',
   pendiente: 'Esta sección viene del manual anterior. Se revisa módulo por módulo en próximas entregas; Compras y Fábrica tienen sus propias secciones.',
   novedades: [
+    { fecha: '2026-12-23', texto: 'En **Parámetros › Cuentas** ya no se elige la razón social: es siempre la de la **unidad** de la cuenta, y se ve debajo al elegirla. Se asigna una sola vez en **Unidades y razones sociales**.' },
     { fecha: '2026-12-23', texto: 'En la computadora, el botón al lado del logo ahora **achica el menú** en vez de esconderlo: queda una barra angosta con un ícono por sección. Pasá el mouse o hacé clic en un ícono para ver sus pantallas y entrar directo. Para volver al menú completo, tocá el mismo botón, debajo del logo.' },
     { fecha: '2026-12-22', texto: 'El **Resumen por local** se mira **por mes** y va **sin IVA**: a las ventas se les saca solo el IVA que figura en las facturas. Las compras de cada local a la fábrica salen de lo que la fábrica le facturó en Posberry, aunque el local no las haya cargado. Al final está el **Control de compras a la fábrica**: lo que vendió el mayorista contra lo que cargó cada local.' },
     { fecha: '2026-12-22', texto: 'En la **Liquidación semanal**, lo comprado a la churrería se liquida igual pero ya no se compara con Posberry, y debajo de la tabla aparecen los locales a los que la fábrica les facturó y **no cargaron la compra**.' },
@@ -570,7 +571,7 @@ export const admin: SeccionManual = {
           items: [
             '**Proveedores** — alta y edición de proveedores vinculables a gastos.',
             '**APIs** — configuración de claves y conexiones externas (Posberry, Fudo, etc.).',
-            '**Cuentas** — cajas, bancos, Mercado Pago y tarjetas: tipo, unidad, razón social, banco y alias o CBU, y el **saldo inicial con su fecha**, desde donde se calcula el saldo en Tesorería. Una cuenta que ya no se usa se desactiva (no se borra).',
+            '**Cuentas** — cajas, bancos, Mercado Pago y tarjetas: tipo, unidad, banco y alias o CBU, y el **saldo inicial con su fecha**, desde donde se calcula el saldo en Tesorería. La razón social de la cuenta es la de su unidad. Una cuenta que ya no se usa se desactiva (no se borra).',
             '**Formas de pago** — cada una tiene un **tipo** (efectivo, transferencia, débito automático, cheque, tarjeta, cuenta corriente…) que dice qué cuenta lleva y si mueve su saldo. Una forma que ya se usó en pagos no se renombra ni se borra: se desactiva.',
             '**Unidades y razones sociales** — con qué CUIT factura cada unidad y si es responsable inscripta (sus gastos con Factura A suman sin IVA). Cada unidad tiene un tipo: solo las de tipo Local son sucursales; Fábrica, Depósito, Churrería y Administración reciben gastos pero no se eligen como sucursal.',
             '**Clientes** — a quién se le registra un cobro (Supermax, mayoristas). El CUIT es opcional; los que se dan de alta rápido quedan «a revisar».',

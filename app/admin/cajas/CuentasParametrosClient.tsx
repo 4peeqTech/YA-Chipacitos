@@ -22,7 +22,6 @@ export interface CuentaParam {
   activo: boolean | null
   tipo: string
   unidad: string | null
-  razon_social_id: string | null
   banco: string | null
   alias_cbu: string | null
   saldo_inicial: number | null
@@ -35,7 +34,6 @@ interface Form {
   nombre: string
   tipo: TipoCuenta
   unidad: string
-  razonSocialId: string
   banco: string
   aliasCbu: string
   /** Para una tarjeta, lo que se debe (se guarda en negativo). */
@@ -46,7 +44,7 @@ interface Form {
   diaCierre: string
 }
 
-const VACIO: Form = { id: null, nombre: '', tipo: 'efectivo', unidad: '', razonSocialId: '', banco: '', aliasCbu: '', saldo: null, fecha: '', activo: true, diaCierre: '' }
+const VACIO: Form = { id: null, nombre: '', tipo: 'efectivo', unidad: '', banco: '', aliasCbu: '', saldo: null, fecha: '', activo: true, diaCierre: '' }
 const conBanco = (t: string) => t === 'banco' || t === 'mercado_pago' || t === 'tarjeta' || t === 'otra'
 const fechaCorta = (f: string) => new Date(`${f}T12:00:00`).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
@@ -56,7 +54,6 @@ function desdeCuenta(c: CuentaParam): Form {
     nombre: c.nombre,
     tipo: (c.tipo as TipoCuenta) ?? 'efectivo',
     unidad: c.unidad ?? '',
-    razonSocialId: c.razon_social_id ?? '',
     banco: c.banco ?? '',
     aliasCbu: c.alias_cbu ?? '',
     saldo: c.saldo_inicial == null ? null : c.tipo === 'tarjeta' ? -c.saldo_inicial : c.saldo_inicial,
@@ -77,11 +74,11 @@ function saldoTexto(c: CuentaParam): string {
  * Parámetros › Cuentas (G4): cajas, bancos, Mercado Pago y tarjetas. El saldo
  * inicial con su fecha es el punto de partida del saldo que calcula Tesorería.
  */
-export default function CuentasParametrosClient({ cuentas, errorCarga, unidades, razones, hoy, nueva = false }: {
+export default function CuentasParametrosClient({ cuentas, errorCarga, unidades, hoy, nueva = false }: {
   cuentas: CuentaParam[]
   errorCarga: string | null
-  unidades: string[]
-  razones: { id: string; nombre: string }[]
+  /** La razón social de una cuenta es la de su unidad (Unidades y razones sociales). */
+  unidades: { nombre: string; activa: boolean; razonSocial: string | null }[]
   hoy: string
   nueva?: boolean
 }) {
@@ -100,6 +97,11 @@ export default function CuentasParametrosClient({ cuentas, errorCarga, unidades,
     : form.saldo != null && !form.fecha ? 'Poné la fecha del saldo inicial.'
     : form.saldo == null && form.fecha ? 'Poné el saldo inicial (o borrá la fecha).'
     : null
+
+  const razonSocial = unidades.find(u => u.nombre === form?.unidad)?.razonSocial
+  const ayudaUnidad = !form?.unidad ? 'De quién es la cuenta: el local, la fábrica o administración.'
+    : razonSocial ? `Razón social: ${razonSocial}.`
+    : 'Esta unidad no tiene razón social. Se asigna en Unidades y razones sociales.'
 
   // Una tarjeta guarda lo que se debe; el resto, lo que hay: al pasar de una a otra
   // el número cambia de sentido, así que se vuelve a pedir.
@@ -126,7 +128,6 @@ export default function CuentasParametrosClient({ cuentas, errorCarga, unidades,
         nombre: f.nombre.trim(),
         tipo: f.tipo,
         unidad: f.unidad || null,
-        razonSocialId: f.razonSocialId || null,
         banco: conBanco(f.tipo) ? f.banco.trim() || null : null,
         aliasCbu: conBanco(f.tipo) ? f.aliasCbu.trim() || null : null,
         saldoInicial: f.saldo == null ? null : f.tipo === 'tarjeta' ? -f.saldo : f.saldo,
@@ -213,17 +214,10 @@ export default function CuentasParametrosClient({ cuentas, errorCarga, unidades,
                   {(Object.keys(TIPOS_CUENTA) as TipoCuenta[]).map(t => <option key={t} value={t}>{TIPOS_CUENTA[t]}</option>)}
                 </select>
               </Field>
-              <Field label="Unidad" ayuda="De quién es la cuenta: el local, la fábrica o administración.">
+              <Field label="Unidad" ayuda={ayudaUnidad}>
                 <select className={controlClass} value={form.unidad} onChange={e => set('unidad', e.target.value)} aria-label="Unidad">
                   <option value="">Sin unidad</option>
-                  {unidades.map(u => <option key={u} value={u}>{u}</option>)}
-                  {form.unidad && !unidades.includes(form.unidad) && <option value={form.unidad}>{form.unidad}</option>}
-                </select>
-              </Field>
-              <Field label="Razón social">
-                <select className={controlClass} value={form.razonSocialId} onChange={e => set('razonSocialId', e.target.value)} aria-label="Razón social">
-                  <option value="">Sin razón social</option>
-                  {razones.map(r => <option key={r.id} value={r.id}>{r.nombre}</option>)}
+                  {unidades.filter(u => u.activa || u.nombre === form.unidad).map(u => <option key={u.nombre} value={u.nombre}>{u.nombre}</option>)}
                 </select>
               </Field>
               {conBanco(form.tipo) && (
