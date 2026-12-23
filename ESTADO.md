@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 2026-12-22
+Última actualización: 2026-12-23
 
 ## Próxima entrega
 
@@ -37,6 +37,7 @@
 
 ## Hecho recientemente
 
+- 2026-12-23: En la computadora, el menú achicado ya no desaparece: queda una barra angosta con un ícono por sección, que despliega sus pantallas. Está en la rama qa.
 - 2026-12-22: Respuestas de Nico sobre el Resumen por local y la liquidación (ticket T12 del plan de cierre). El Resumen se mira por mes (abre en el último cerrado o, si no hay, en el anterior; el mes en curso dice «parcial»), va sin IVA y aclara que no tiene en cuenta el stock. Las compras de cada local a la fábrica salen de las facturas de Posberry y reemplazan a las cargadas en Fudo; lo de la churrería se conserva. Al final hay un control por mes: lo que vendió el mayorista contra lo que cargó cada local. En la liquidación semanal, los churros ya no dan avisos falsos y se listan los locales con facturas de Posberry que no cargaron la compra. Sin migraciones.
 - 2026-12-22: Doble control de la liquidación semanal (ticket T10 del plan de cierre): cada local muestra, al lado de lo que cargó en Fudo como compra a la fábrica, lo que la fábrica le facturó en Posberry esa semana; si difieren en más de 1 % aparece un aviso con el detalle de facturas, sin bloquear. Cada cliente «Suc. …» quedó vinculado a su local por nombre (todos menos «Facultad (papa)»), y se cambia en la ficha del cliente en Tesorería › Clientes. La migración nueva (20261222210000) ya está en la base de prueba, con su reversión y 16 escenarios en verde, y sale con la salida. En qa.
 - 2026-12-22: El Resumen por local es un estado de resultados (ticket T9 del plan de cierre): por local y para todo el grupo, ventas menos costos variables da la contribución marginal (y su porcentaje), y menos gastos fijos da el resultado. Los gastos sin clasificar se muestran aparte y no se restan. Qué agrupación del tablero es variable, fija o queda fuera está en la tabla nueva tablero_comportamiento, cargada con la propuesta del plan; Nico la tiene que revisar (por ahora se cambia por nosotros, sin pantalla). Si un usuario no tiene permiso para ver las ventas de Posberry (fábrica, Goya, Ituzaingó), esas ventas se muestran como «sin permiso» en vez de cero. La migración nueva (20261222200000) ya está en la base de prueba, con su reversión, y sale con la salida. En qa.

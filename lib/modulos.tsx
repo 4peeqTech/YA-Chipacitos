@@ -5,7 +5,7 @@ import {
   Package, Link2, Users, Shield, ClipboardList, CreditCard, Factory,
   Truck, ShoppingBasket, ListTodo, Boxes, ReceiptText, BellRing, Building2, Handshake,
 } from 'lucide-react'
-import { IconLock, IconBooks, IconBuildingBank, IconCash, IconChartLine, IconReceiptTax, IconClipboardCheck, IconFileDollar, IconReceipt2, IconUsers, IconPlugConnected, IconRepeat, IconTags, IconTruckDelivery } from '@tabler/icons-react'
+import { IconAdjustmentsHorizontal, IconBuildingFactory2, IconBuildingWarehouse, IconShoppingCart, IconTruck, IconWallet, IconLock, IconBooks, IconBuildingBank, IconCash, IconChartLine, IconReceiptTax, IconClipboardCheck, IconFileDollar, IconReceipt2, IconUsers, IconPlugConnected, IconRepeat, IconTags, IconTruckDelivery } from '@tabler/icons-react'
 
 export interface Modulo {
   key: string
@@ -100,6 +100,18 @@ export const MODULOS: Modulo[] = [
 
   { key: 'tareas', label: 'Tareas', icon: <ListTodo size={16} />, href: '/tareas' },
 ]
+
+/** Ícono de cada `section` en el menú angosto. Una sección nueva suma el suyo acá. */
+export const ICONO_SECCION: Record<string, ReactNode> = {
+  'Gastos': <IconWallet size={20} />,
+  'Tesorería': <IconBuildingBank size={20} />,
+  'Mayorista': <IconBuildingWarehouse size={20} />,
+  'Integraciones': <IconPlugConnected size={20} />,
+  'Parámetros': <IconAdjustmentsHorizontal size={20} />,
+  'Proveedores': <IconTruck size={20} />,
+  'Compras': <IconShoppingCart size={20} />,
+  'Fábrica': <IconBuildingFactory2 size={20} />,
+}
 
 // Devuelve el módulo cuyo href coincide mejor con el pathname dado
 // (el más específico / más largo), igual que el criterio de "activo"

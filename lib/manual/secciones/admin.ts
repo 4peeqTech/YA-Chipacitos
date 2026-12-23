@@ -9,9 +9,10 @@ export const admin: SeccionManual = {
   roles: ['admin'],
   modulos: [],
   resumen: 'Gastos, ventas y conciliación, catálogo, usuarios, parámetros y tareas.',
-  actualizado: '2026-12-18',
+  actualizado: '2026-12-23',
   pendiente: 'Esta sección viene del manual anterior. Se revisa módulo por módulo en próximas entregas; Compras y Fábrica tienen sus propias secciones.',
   novedades: [
+    { fecha: '2026-12-23', texto: 'En la computadora, el botón al lado del logo ahora **achica el menú** en vez de esconderlo: queda una barra angosta con un ícono por sección. Pasá el mouse o hacé clic en un ícono para ver sus pantallas y entrar directo. Para volver al menú completo, tocá el mismo botón, debajo del logo.' },
     { fecha: '2026-12-22', texto: 'El **Resumen por local** se mira **por mes** y va **sin IVA**: a las ventas se les saca solo el IVA que figura en las facturas. Las compras de cada local a la fábrica salen de lo que la fábrica le facturó en Posberry, aunque el local no las haya cargado. Al final está el **Control de compras a la fábrica**: lo que vendió el mayorista contra lo que cargó cada local.' },
     { fecha: '2026-12-22', texto: 'En la **Liquidación semanal**, lo comprado a la churrería se liquida igual pero ya no se compara con Posberry, y debajo de la tabla aparecen los locales a los que la fábrica les facturó y **no cargaron la compra**.' },
     { fecha: '2026-12-22', texto: 'En la **Liquidación semanal**, cada local muestra también lo que la fábrica le facturó en **Posberry** esa semana. Si difiere en más de 1 % de lo que cargó en Fudo, aparece un aviso con las facturas (no frena la liquidación). El local de cada sucursal se elige en la ficha del cliente, en **Tesorería › Clientes**.' },
@@ -54,7 +55,7 @@ export const admin: SeccionManual = {
       ancla: 'vision-general',
       titulo: 'Visión general',
       bloques: [
-        { tipo: 'parrafo', texto: 'Como administrador tenés acceso completo a todos los módulos: pedidos, gastos, ventas Posberry, conciliación, catálogo, usuarios y configuración. El menú lateral agrupa los módulos por sección. En la computadora, el botón al lado del logo lo oculta; para volver a verlo, tocá el botón de arriba a la izquierda.' },
+        { tipo: 'parrafo', texto: 'Como administrador tenés acceso completo a todos los módulos: pedidos, gastos, ventas Posberry, conciliación, catálogo, usuarios y configuración. El menú lateral agrupa los módulos por sección. En la computadora, el botón al lado del logo lo achica a una barra de íconos: cada ícono despliega las pantallas de su sección, y el mismo botón vuelve al menú completo.' },
       ],
     },
     {

@@ -10,7 +10,8 @@ import { MODULOS } from '@/lib/modulos'
 import { pantallaDeGastosOculta } from '@/lib/gastosOculto'
 import { TicketWidget } from '@4peeqtech/ticket-widget'
 import { TICKET_WIDGET_CONFIG } from '@/lib/ticketWidget'
-import { BotonOcultarMenu } from './MenuLateral'
+import { BotonAnchoMenu, useMenuAngosto } from './MenuLateral'
+import MenuAngosto from './MenuAngosto'
 import LinkPendiente from './LinkPendiente'
 
 interface SidebarProps {
@@ -23,13 +24,13 @@ interface SidebarProps {
   contexto?: ReactNode
 }
 
-interface NavItem {
+export interface NavItem {
   href: string
   label: string
   icon: ReactNode
 }
 
-interface NavSection {
+export interface NavSection {
   label: string
   items: NavItem[]
 }
@@ -46,6 +47,7 @@ export default function Sidebar({ nombre, rolLabel = 'Admin', modulosPermitidos,
   const [ticketAbierto, setTicketAbierto] = useState(false)
   const [perfilAbierto, setPerfilAbierto] = useState(false)
   const [light, setLight] = useState(false)
+  const angosto = useMenuAngosto()
   const perfilRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -127,7 +129,17 @@ export default function Sidebar({ nombre, rolLabel = 'Admin', modulosPermitidos,
   }
 
   return (
-    <aside className="hidden lg:flex lg:group-data-[menu=oculto]/menu:hidden flex-col w-60 bg-surface border-r border-border h-[calc(100dvh-var(--alto-banner,0px))] fixed left-0 top-[var(--alto-banner,0px)] z-40">
+    <aside className={`hidden lg:flex flex-col ${angosto ? 'w-16' : 'w-60'} bg-surface border-r border-border h-[calc(100dvh-var(--alto-banner,0px))] fixed left-0 top-[var(--alto-banner,0px)] z-40`}>
+      {angosto ? (
+        <MenuAngosto
+          standaloneItems={standaloneItems}
+          sections={sections}
+          bottomItems={bottomStandaloneItems}
+          isItemActive={isItemActive}
+          contexto={contexto}
+          onReportar={() => setTicketAbierto(true)}
+        />
+      ) : (<>
       {/* Logo */}
       <div className="pl-5 pr-3 py-4 border-b border-border flex items-center gap-2.5">
         <Image src="/chipacitos-logo.png" alt="YA! Chipacitos" width={48} height={48} className="rounded-lg shrink-0" />
@@ -135,7 +147,7 @@ export default function Sidebar({ nombre, rolLabel = 'Admin', modulosPermitidos,
           <p className="font-['Syne'] font-bold text-accent text-sm leading-tight">YA! Chipacitos</p>
           <p className="text-muted text-3xs mt-0.5">Sistema de gestión</p>
         </div>
-        <BotonOcultarMenu />
+        <BotonAnchoMenu />
       </div>
       {contexto && <div className="px-4 py-3 border-b border-border">{contexto}</div>}
 
@@ -219,6 +231,7 @@ export default function Sidebar({ nombre, rolLabel = 'Admin', modulosPermitidos,
           Reportar un problema
         </button>
       </nav>
+      </>)}
 
       <TicketWidget
         isOpen={ticketAbierto}
@@ -234,7 +247,7 @@ export default function Sidebar({ nombre, rolLabel = 'Admin', modulosPermitidos,
       {/* User footer — un solo botón de perfil que despliega tema/logout hacia arriba */}
       <div ref={perfilRef} className="relative px-3 py-3 border-t border-border">
         {perfilAbierto && (
-          <div className="absolute bottom-full left-3 right-3 mb-2 bg-surface2 border border-border rounded-xl overflow-hidden shadow-[0_8px_24px_rgba(0,0,0,.4)]">
+          <div className={`absolute bottom-full left-3 ${angosto ? 'w-48' : 'right-3'} mb-2 bg-surface2 border border-border rounded-xl overflow-hidden shadow-[0_8px_24px_rgba(0,0,0,.4)]`}>
             <button
               onClick={() => { toggleTheme(); setPerfilAbierto(false) }}
               className="w-full flex items-center gap-3 px-3 py-2.5 text-xs font-medium text-muted hover:text-text hover:bg-border transition-colors"
@@ -253,16 +266,21 @@ export default function Sidebar({ nombre, rolLabel = 'Admin', modulosPermitidos,
         )}
         <button
           onClick={() => setPerfilAbierto(o => !o)}
-          className="w-full flex items-center gap-3 px-1 py-1 rounded-lg hover:bg-surface2 transition-colors"
+          aria-expanded={perfilAbierto}
+          aria-label={angosto ? `Tu cuenta: ${nombre}` : undefined}
+          title={angosto ? nombre : undefined}
+          className={`w-full flex items-center gap-3 py-1 rounded-lg hover:bg-surface2 transition-colors ${angosto ? 'justify-center' : 'px-1'}`}
         >
           <div className="w-8 h-8 bg-accent rounded-full flex items-center justify-center shrink-0">
             <span className="text-black text-xs font-bold">{nombre.charAt(0)}</span>
           </div>
+          {!angosto && (<>
           <div className="flex-1 min-w-0 text-left">
             <p className="text-text text-xs font-medium truncate">{nombre}</p>
             <p className="text-muted text-3xs">{rolLabel}</p>
           </div>
           <ChevronUp size={14} className={`text-faint shrink-0 transition-transform ${perfilAbierto ? '' : 'rotate-180'}`} />
+          </>)}
         </button>
       </div>
     </aside>
