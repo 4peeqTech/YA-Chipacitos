@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 2026-12-23
+Última actualización: 2026-12-26
 
 ## Próxima entrega
 
@@ -29,6 +29,7 @@
 - [ ] Organizar una reunión con Marcos para hablar del tema de fábrica y de las ideas sin planificar (catálogo distinto para los locales del interior y los de capital, y el registro de congelados de cada local). Sin fecha.
 - [ ] Cuenta corriente de los clientes mayoristas: está en la rama qa desde el 14-12 para que Ceci la pruebe con Nico el miércoles 16-12. Las facturas de venta y los clientes se traen solos de Posberry (Martín sigue facturando allá) y los cobros se registran en el sistema, eligiendo qué facturas cancelan. Las claves de Posberry se cargan desde Integraciones › Conexión Posberry (también se pueden conectar los locales que venden con Posberry, como Goya e Ituzaingó). Nico confirmó (15-12) que el mayorista cobra desde Fábrica: el cobro ya viene con esa unidad. Los cobros de octubre a diciembre que no están en Posberry los va a ver Nico con Ceci; si hace falta, Ceci los carga a mano cuando el sistema esté en producción, antes de cerrar esos meses. Falta: darle a Martín el permiso «Ver la cuenta corriente de los clientes» y pasar las dos migraciones a producción. Las sucursales vienen después, con la liquidación semanal.
 - [ ] Nomenclador de productos: hoy está vacío en producción. En qa, cada insumo de Compras ya apunta a un ítem del nomenclador (T4, 16-12). Sigue la carga de los insumos con la planilla de Marcos (T5) y después el costeo.
+- [ ] Pagos de Fudo corregidos (sin fecha, falta decisión de Santiago): si en Fudo cambian el importe de un pago que ya llegó al sistema, el sistema conservaría el importe viejo. Se vio leyendo el código en la prueba del 23-12 y todavía no se reprodujo. Es así desde antes.
 
 ## Bloqueos
 
@@ -36,6 +37,7 @@
 
 ## Hecho recientemente
 
+- 2026-12-26: Se probaron en la rama qa el menú angosto, Parámetros › Cuentas y el pago de un gasto de Fudo: funcionan. Se corrigieron tres detalles: la barra «Pagar» de Agenda de pagos y la barra de carga con el menú angosto, y Cuentas cuando no se pueden traer las unidades.
 - 2026-12-23: La sincronización de gastos de Fudo revisa solo los gastos que cambiaron (antes repasaba todos y podía pasar el límite de 8 segundos de la base). La migración `20261222230000_fudo_solo_cambios.sql` ya está aplicada en la base de prueba; en la salida a producción entra sola, porque el script toma todas las migraciones que falten. Las 8 sucursales sincronizaron bien en la prueba, en 5 a 8 segundos en total (antes, 10 a 14).
 - 2026-12-23: En Parámetros › Cuentas ya no se pide la razón social: cada cuenta usa la de su unidad, que se asigna una sola vez en «Unidades y razones sociales» (pedido de Santiago). Está en la rama qa.
 - 2026-12-23: En la computadora, el menú achicado ya no desaparece: queda una barra angosta con un ícono por sección, que despliega sus pantallas. Está en la rama qa.

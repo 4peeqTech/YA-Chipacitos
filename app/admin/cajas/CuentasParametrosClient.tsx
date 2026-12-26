@@ -98,8 +98,10 @@ export default function CuentasParametrosClient({ cuentas, errorCarga, unidades,
     : form.saldo == null && form.fecha ? 'Poné el saldo inicial (o borrá la fecha).'
     : null
 
-  const razonSocial = unidades.find(u => u.nombre === form?.unidad)?.razonSocial
+  const unidadElegida = unidades.find(u => u.nombre === form?.unidad)
+  const razonSocial = unidadElegida?.razonSocial
   const ayudaUnidad = !form?.unidad ? 'De quién es la cuenta: el local, la fábrica o administración.'
+    : !unidadElegida ? 'No pudimos traer los datos de esta unidad. Recargá la página.'
     : razonSocial ? `Razón social: ${razonSocial}.`
     : 'Esta unidad no tiene razón social. Se asigna en Unidades y razones sociales.'
 
@@ -217,6 +219,8 @@ export default function CuentasParametrosClient({ cuentas, errorCarga, unidades,
               <Field label="Unidad" ayuda={ayudaUnidad}>
                 <select className={controlClass} value={form.unidad} onChange={e => set('unidad', e.target.value)} aria-label="Unidad">
                   <option value="">Sin unidad</option>
+                  {/* Si la unidad no vino en la lista, se sigue viendo la que tiene la cuenta. */}
+                  {form.unidad && !unidadElegida && <option value={form.unidad}>{form.unidad}</option>}
                   {unidades.filter(u => u.activa || u.nombre === form.unidad).map(u => <option key={u.nombre} value={u.nombre}>{u.nombre}</option>)}
                 </select>
               </Field>

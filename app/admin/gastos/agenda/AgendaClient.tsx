@@ -209,7 +209,7 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
       )}
 
       {elegidas.length > 0 && (
-        <div className="fixed inset-x-0 bottom-[57px] z-30 border-t border-border bg-surface px-4 py-3 shadow-lg lg:bottom-0 lg:left-60">
+        <div className="fixed inset-x-0 bottom-[57px] z-30 border-t border-border bg-surface px-4 py-3 shadow-lg lg:bottom-0 lg:left-60 lg:group-data-[menu=angosto]/menu:left-16">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3">
             <div className="min-w-0 flex-1 basis-56 text-sm">
               <p className="font-semibold text-text">

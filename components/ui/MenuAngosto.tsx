@@ -2,8 +2,9 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { IconFolder, IconLifebuoy, IconSwitchHorizontal } from '@tabler/icons-react'
+import { avisarNavegacion } from '@/lib/carga'
 import { ICONO_SECCION } from '@/lib/modulos'
 import { BotonAnchoMenu } from './MenuLateral'
 import LinkPendiente from './LinkPendiente'
@@ -22,6 +23,15 @@ const claseIcono = (activo: boolean) =>
   `flex size-10 items-center justify-center rounded-xl transition-colors [&_svg]:size-5 ${
     activo ? 'bg-accent text-black' : 'text-muted hover:text-text hover:bg-surface2'
   }`
+
+/**
+ * El panel se cierra al elegir y se lleva a LinkPendiente, así que la barra de carga
+ * se pide aparte. No si ya se está en esa pantalla ni si se abre en otra pestaña.
+ */
+function avisarSiNavega(e: MouseEvent, href: string) {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || location.pathname === href) return
+  avisarNavegacion()
+}
 
 const clasePanel = 'bg-surface2 border border-border rounded-xl shadow-[0_8px_24px_rgba(0,0,0,.4)]'
 
@@ -57,7 +67,7 @@ export default function MenuAngosto({ standaloneItems, sections, bottomItems, is
               <ul className="space-y-0.5 px-1.5 pb-1.5">
                 {seccion.items.map(item => (
                   <li key={item.href}>
-                    <Link href={item.href} onClick={cerrar} aria-current={isItemActive(item.href) ? 'page' : undefined}
+                    <Link href={item.href} onClick={e => { avisarSiNavega(e, item.href); cerrar() }} aria-current={isItemActive(item.href) ? 'page' : undefined}
                       className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                         isItemActive(item.href) ? 'bg-accent text-black font-bold' : 'text-muted hover:text-text hover:bg-border'
                       }`}>
