@@ -71,6 +71,51 @@ function ordenar(items: ItemPago[]): ItemPago[] {
     || a.gastoId.localeCompare(b.gastoId))
 }
 
+/** Una cuota con saldo de un gasto (gastos_vencimientos_saldo / gastos_agenda). */
+export interface CuotaPendiente { nro: number; vence: string; saldo: number }
+
+/**
+ * R3: la base aplica lo pagado de la cuota más vieja a la más nueva, así que lo que se elige es
+ * cuántas, contando desde la más vieja. Siempre al menos una. Por gasto: `marcadas[gastoId]`.
+ */
+export function cuantasCuotas(item: { gastoId: string; cuotas?: CuotaPendiente[] }, marcadas: Record<string, number>): number {
+  return Math.min(Math.max(marcadas[item.gastoId] ?? 1, 1), item.cuotas?.length || 1)
+}
+
+/** El gasto está en cuotas, aunque ya le quede una sola por pagar. */
+export function estaPartido(item: { cuotas?: CuotaPendiente[] }): boolean {
+  return !!item.cuotas && (item.cuotas.length > 1 || (item.cuotas[0]?.nro ?? 1) > 1)
+}
+
+/** Los mismos gastos con el saldo de sus cuotas marcadas: es lo que se reparte y se paga. */
+export function conCuotas<T extends ItemPago & { cuotas?: CuotaPendiente[] }>(items: T[], marcadas: Record<string, number>): T[] {
+  return items.map(i => (i.esNc || !i.cuotas || i.cuotas.length < 2 ? i : {
+    ...i,
+    saldo: centavos(i.cuotas.slice(0, cuantasCuotas(i, marcadas)).reduce((s, c) => s + c.saldo, 0)),
+    vence: i.cuotas[0].vence,
+  }))
+}
+
+/** Las cuotas marcadas de todas las facturas, por vencimiento (un gasto sin cuotas es una sola). */
+export function cuotasAPagar(items: (ItemPago & { cuotas?: CuotaPendiente[] })[], marcadas: Record<string, number>): (CuotaPendiente & { gastoId: string })[] {
+  return items.filter(i => !i.esNc)
+    .flatMap(i => (i.cuotas && i.cuotas.length > 1 ? i.cuotas.slice(0, cuantasCuotas(i, marcadas)) : [{ nro: i.cuotas?.[0]?.nro ?? 1, vence: i.vence, saldo: i.saldo }])
+      .map(c => ({ gastoId: i.gastoId, nro: c.nro, vence: c.vence, saldo: c.saldo })))
+    .sort((a, b) => a.vence.localeCompare(b.vence) || a.gastoId.localeCompare(b.gastoId) || a.nro - b.nro)
+}
+
+export const claveVencimiento = (f: { gastoId: string; nro: number }) => `${f.gastoId}:${f.nro}`
+
+/** Tildar una cuota en la agenda tilda las anteriores del mismo gasto; destildarla saca las que siguen. */
+export function alternarVencimiento<T extends { gastoId: string; nro: number; vence: string }>(filas: T[], elegidas: Set<string>, f: T): Set<string> {
+  const cuotas = filas.filter(x => x.gastoId === f.gastoId).sort((a, b) => a.vence.localeCompare(b.vence) || a.nro - b.nro).map(claveVencimiento)
+  const i = cuotas.indexOf(claveVencimiento(f))
+  const n = new Set(elegidas)
+  if (n.has(cuotas[i])) cuotas.slice(i).forEach(c => n.delete(c))
+  else cuotas.slice(0, i + 1).forEach(c => n.add(c))
+  return n
+}
+
 /** Lo que hay que pagar por lo elegido: las facturas menos las notas de crédito. */
 export function totalAPagar(items: ItemPago[]): number {
   return centavos(items.reduce((s, i) => s + (i.esNc ? -i.saldo : i.saldo), 0))

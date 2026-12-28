@@ -13,8 +13,8 @@ import { useToast } from '@/components/ui/ProveedorUI'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
 import { mensajeError } from '@/lib/errores'
 import { TIPOS_CUENTA, cuentasParaForma, type TipoCuenta } from '@/lib/gastos/formas'
-import { repartir, totalAPagar, type CuentaPago, type FormaPago, type ItemPago } from '@/lib/gastos/pagos'
-import { resumenTerceros, tipoTexto, totalCheques, validarChequesPropios, type ChequeFila, type ChequeNuevo } from '@/lib/gastos/cheques'
+import { conCuotas, cuantasCuotas, cuotasAPagar, estaPartido, repartir, totalAPagar, type CuentaPago, type CuotaPendiente, type FormaPago, type ItemPago } from '@/lib/gastos/pagos'
+import { chequesPorCuota, resumenTerceros, tipoTexto, totalCheques, validarChequesPropios, type ChequeFila, type ChequeNuevo } from '@/lib/gastos/cheques'
 import { cuotasDeCompra, nombreMesCorto } from '@/lib/gastos/tarjeta'
 import { chequesEnCartera, registrarPago, saldoFavorProveedor } from './acciones'
 import { MAX_MB_ARCHIVO, TIPOS_ARCHIVO, subirArchivoGasto } from './archivos'
@@ -28,6 +28,10 @@ export interface ItemAPagar extends ItemPago {
   deFudo?: boolean
   /** Compra de un local a la fábrica: se paga con la liquidación semanal; a mano, solo si hace falta (20-12). */
   compraInterna?: boolean
+  /** R3: sus cuotas con saldo, de la más vieja a la más nueva. Con una o ninguna no hay nada para elegir. */
+  cuotas?: CuotaPendiente[]
+  /** Cuántas vienen marcadas, desde la más vieja (por defecto, la primera). */
+  marcadas?: number
 }
 
 interface Props {
@@ -60,11 +64,22 @@ export default function RegistrarPago(props: Props) {
   )
 }
 
-function Cuerpo({ proveedorId, items, cuentas, formas, formaInicial, cuentaInicial, hoy, onCerrar, onListo }: Props) {
+function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cuentaInicial, hoy, onCerrar, onListo }: Props) {
   const toast = useToast()
   const [pendiente, startTransition] = useTransition()
   const [saldoFavor, setSaldoFavor] = useState(0)
   const [usarFavor, setUsarFavor] = useState(true)
+  // R3: de cada gasto en cuotas se paga lo marcado; todo lo que sigue trabaja sobre ese saldo.
+  const [marcadas, setMarcadas] = useState<Record<string, number>>(() =>
+    Object.fromEntries(gastos.flatMap(i => (i.marcadas ? [[i.gastoId, i.marcadas]] : []))))
+  const items = conCuotas(gastos, marcadas)
+  const enCuotas = gastos.filter(i => !i.esNc && (i.cuotas?.length ?? 0) > 1)
+  /** Lo que queda del gasto en las cuotas sin marcar. */
+  const sinMarcar = (id: string) => {
+    const g = gastos.find(i => i.gastoId === id)
+    return (g?.cuotas ?? []).slice(g ? cuantasCuotas(g, marcadas) : 0).reduce((s, c) => s + c.saldo, 0)
+  }
+  const quedanCuotas = enCuotas.some(i => sinMarcar(i.gastoId) > 0)
   const total = totalAPagar(items)
 
   const opciones = formas.filter(f => !FUERA.has(f.tipo) && (f.tipo !== 'saldo_a_favor' || saldoFavor > 0))
@@ -92,7 +107,9 @@ function Cuerpo({ proveedorId, items, cuentas, formas, formaInicial, cuentaInici
   const [subiendo, setSubiendo] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const claves = useRef(1)
-  const [chequesNuevos, setChequesNuevos] = useState<ChequeEnForm[]>([])
+  // Mientras nadie toque fechas ni importes, los cheques salen de las cuotas; los números se guardan aparte.
+  const [numeros, setNumeros] = useState<string[]>([])
+  const [chequesEditados, setChequesEditados] = useState<ChequeEnForm[] | null>(null)
   const [cartera, setCartera] = useState<ChequeFila[] | null>(null)
   const [elegidos, setElegidos] = useState<Set<string>>(new Set())
   const [cuotas, setCuotas] = useState(1)
@@ -119,6 +136,12 @@ function Cuerpo({ proveedorId, items, cuentas, formas, formaInicial, cuentaInici
 
   const usar = esFavor ? Math.min(saldoFavor, total) : usarFavor ? Math.min(saldoFavor, total) : 0
   const aPagar = Math.max(Math.round((total - usar) * 100) / 100, 0)
+  // Un gasto sin partir va como siempre: un cheque por el total y la fecha se elige.
+  const porCuota = gastos.some(i => !i.esNc && estaPartido(i))
+  const chequesPropuestos = porCuota ? chequesPorCuota(cuotasAPagar(gastos, marcadas), aPagar, fecha)
+    : aPagar > 0 ? [{ fechaCobro: '', importe: aPagar }] : []
+  const chequesNuevos: ChequeEnForm[] = chequesEditados
+    ?? chequesPropuestos.map((c, i) => ({ ...c, clave: -1 - i, numero: numeros[i] ?? '' }))
   const elegidosCartera = (cartera ?? []).filter(c => c.id && elegidos.has(c.id))
   const terceros = resumenTerceros(elegidosCartera.map(c => Number(c.importe ?? 0)), aPagar)
   // Sin tocar, el importe es lo que falta después del saldo a favor. Con cheques, la suma de los cheques.
@@ -138,6 +161,29 @@ function Cuerpo({ proveedorId, items, cuentas, formas, formaInicial, cuentaInici
     : esTerceros && elegidosCartera.length === 0 ? 'Elegí los cheques de la cartera con los que pagás.'
     : null
 
+  function editarCheques(fn: (cs: ChequeEnForm[]) => ChequeEnForm[]) {
+    setChequesEditados(fn(chequesNuevos))
+    setManual(null)
+  }
+  function ponerNumero(clave: number, numero: string) {
+    if (chequesEditados) setChequesEditados(chequesEditados.map(c => (c.clave === clave ? { ...c, numero } : c)))
+    else setNumeros(chequesNuevos.map(c => (c.clave === clave ? numero : c.numero)))
+  }
+  /** Vuelve a armar los cheques desde las cuotas, sin perder los números ya escritos. */
+  function rearmarCheques() {
+    if (chequesEditados) setNumeros(chequesEditados.map(c => c.numero))
+    setChequesEditados(null)
+    setManual(null)
+  }
+  function marcarCuotas(gastoId: string, n: number) {
+    setMarcadas(m => ({ ...m, [gastoId]: n }))
+    setImporteTocado(false)
+    rearmarCheques()
+  }
+
+  const topeTexto = quedanCuotas
+    ? `lo marcado (${formatearMonedaExacta(aPagar)}). Marcá otra cuota o bajá el importe.`
+    : `lo que falta pagar (${formatearMonedaExacta(aPagar)}).`
   const error =
     !forma ? 'Elegí la forma de pago.'
     : llevaCuenta && !cuenta ? (esPropio ? 'Elegí de qué banco son los cheques.' : 'Elegí de qué cuenta sale la plata.')
@@ -145,7 +191,7 @@ function Cuerpo({ proveedorId, items, cuentas, formas, formaInicial, cuentaInici
     : errorCheques
     ?? (!esFavor && !(importeEfectivo > 0) ? 'El importe tiene que ser mayor que cero.'
     : !manual && !esTerceros && auto.sobra > 0.004
-      ? (esPropio ? `Los cheques suman más de lo que falta pagar (${formatearMonedaExacta(aPagar)}).` : `El importe supera lo que falta pagar (${formatearMonedaExacta(aPagar)}).`)
+      ? (esPropio ? `Los cheques suman más que ${topeTexto}` : `El importe supera ${topeTexto}`)
     : manual && aplicaciones.some(a => !items.find(i => i.gastoId === a.gastoId)?.esNc && (a.monto < 0 || a.queda < -0.004))
       ? 'A cada gasto se le aplica de cero hasta lo que le falta.'
     : manual && esTerceros && sumaAplicada > disponible + 0.004
@@ -219,16 +265,46 @@ function Cuerpo({ proveedorId, items, cuentas, formas, formaInicial, cuentaInici
           </span>
         </p>
       )}
+      {enCuotas.length > 0 && (
+        <section aria-label="Qué cuotas pagás" className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-accent-fg">Qué cuotas pagás</p>
+            <button type="button" className="presionable min-h-11 text-xs font-semibold underline underline-offset-4"
+              onClick={() => { for (const g of enCuotas) marcarCuotas(g.gastoId, quedanCuotas ? g.cuotas!.length : 1) }}>
+              {quedanCuotas ? 'Todas' : enCuotas.length > 1 ? 'Solo la primera de cada una' : 'Solo la primera'}
+            </button>
+          </div>
+          {enCuotas.map(g => {
+            const n = cuantasCuotas(g, marcadas)
+            return (
+              <div key={g.gastoId} className="space-y-1">
+                {gastos.length > 1 && <p className="text-sm font-medium text-text">{g.titulo}</p>}
+                <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+                  {g.cuotas!.map((c, i) => (
+                    <li key={c.nro}>
+                      <label className={`flex min-h-11 items-center gap-3 px-3 py-2 ${i === 0 ? '' : 'cursor-pointer hover:bg-surface2'}`}>
+                        <input type="checkbox" className="size-5 shrink-0 accent-accent" checked={i < n} disabled={i === 0}
+                          onChange={e => marcarCuotas(g.gastoId, e.target.checked ? i + 1 : i)} />
+                        <span className="min-w-0 flex-1 text-sm text-text">
+                          Cuota {c.nro} <span className="text-muted">· {c.vence < hoy ? 'venció' : 'vence'} el {formatearFecha(c.vence)}</span>
+                        </span>
+                        <span className="shrink-0 text-sm font-semibold tabular-nums text-text">{formatearMonedaExacta(c.saldo)}</span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )
+          })}
+          <p className="text-xs text-muted">Se pagan de la más vieja a la más nueva: al marcar una, se marcan las anteriores.</p>
+        </section>
+      )}
       <Field label="Forma de pago" obligatorio>
         <ChipGroup
           opciones={opciones.map(f => ({ value: f.nombre, label: f.nombre }))}
           value={forma}
           onChange={f => {
             setForma(f); setCuentaId(''); setManual(null)
-            const t = formas.find(x => x.nombre === f)?.tipo
-            if ((t === 'cheque_propio' || t === 'echeq_propio') && chequesNuevos.length === 0) {
-              setChequesNuevos([{ clave: claves.current++, numero: '', fechaCobro: '', importe: aPagar || null }])
-            }
           }}
         />
       </Field>
@@ -304,26 +380,32 @@ function Cuerpo({ proveedorId, items, cuentas, formas, formaInicial, cuentaInici
       {esPropio && (
         <section aria-label="Cheques que entregás" className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-wider text-accent-fg">Cheques que entregás</p>
+          {porCuota && !chequesEditados && chequesNuevos.length > 0 && (
+            <p className="text-sm text-muted">
+              {chequesNuevos.length === 1 ? 'Un cheque con la fecha y el importe de la cuota: falta el número.'
+                : `Un cheque por cuota, con su fecha y su importe: falta el número de cada uno.`}
+            </p>
+          )}
           <ul className="space-y-2">
             {chequesNuevos.map((c, i) => (
               <li key={c.clave} className="relative grid gap-3 rounded-xl border border-border p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
                 <Field label={`N° del ${tipoTexto(tipoForma === 'echeq_propio' ? 'echeq_propio' : 'propio')}`} obligatorio>
                   <input value={c.numero} maxLength={40} inputMode="numeric" aria-label={`Número del cheque ${i + 1}`}
-                    onChange={e => setChequesNuevos(cs => cs.map(x => x.clave === c.clave ? { ...x, numero: e.target.value } : x))}
+                    onChange={e => ponerNumero(c.clave, e.target.value)}
                     className={`${controlClass} min-h-11 ${intento && !c.numero.trim() ? 'border-brand-red' : ''}`} />
                 </Field>
                 <Field label="Se cobra el" obligatorio>
                   <DatePicker value={c.fechaCobro} min={fecha || undefined} ariaLabel={`Fecha de cobro del cheque ${i + 1}`}
-                    onChange={v => setChequesNuevos(cs => cs.map(x => x.clave === c.clave ? { ...x, fechaCobro: v } : x))}
+                    onChange={v => editarCheques(cs => cs.map(x => x.clave === c.clave ? { ...x, fechaCobro: v } : x))}
                     className={`${controlClass} min-h-11 ${intento && !c.fechaCobro ? 'border-brand-red' : ''}`} />
                 </Field>
                 <Field label="Importe" obligatorio>
                   <CampoImporte value={c.importe} ariaLabel={`Importe del cheque ${i + 1}`}
-                    onChange={v => { setChequesNuevos(cs => cs.map(x => x.clave === c.clave ? { ...x, importe: v } : x)); setManual(null) }}
+                    onChange={v => editarCheques(cs => cs.map(x => x.clave === c.clave ? { ...x, importe: v } : x))}
                     className={`${controlClass} min-h-11 text-right font-semibold tabular-nums`} />
                 </Field>
                 {chequesNuevos.length > 1 && (
-                  <button type="button" onClick={() => { setChequesNuevos(cs => cs.filter(x => x.clave !== c.clave)); setManual(null) }}
+                  <button type="button" onClick={() => editarCheques(cs => cs.filter(x => x.clave !== c.clave))}
                     aria-label={`Quitar el cheque ${i + 1}`}
                     className="presionable absolute right-1 top-1 flex size-11 items-center justify-center rounded-xl text-muted hover:bg-surface2 hover:text-brand-red sm:static">
                     <IconX size={16} aria-hidden />
@@ -334,10 +416,15 @@ function Cuerpo({ proveedorId, items, cuentas, formas, formaInicial, cuentaInici
           </ul>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button type="button"
-              onClick={() => setChequesNuevos(cs => [...cs, { clave: claves.current++, numero: '', fechaCobro: '', importe: Math.max(Math.round((aPagar - totalCheques(cs)) * 100) / 100, 0) || null }])}
+              onClick={() => editarCheques(cs => [...cs, { clave: claves.current++, numero: '', fechaCobro: '', importe: Math.max(Math.round((aPagar - totalCheques(cs)) * 100) / 100, 0) || null }])}
               className="presionable min-h-11 inline-flex items-center gap-1.5 text-sm font-semibold underline underline-offset-4">
               <IconPlus size={15} aria-hidden /> Agregar otro cheque
             </button>
+            {chequesEditados && porCuota && (
+              <button type="button" onClick={rearmarCheques} className="presionable min-h-11 text-sm font-semibold underline underline-offset-4">
+                Volver a un cheque por cuota
+              </button>
+            )}
             <p className="text-sm text-muted">
               En cheques: <span className="font-semibold tabular-nums text-text">{formatearMonedaExacta(importeEfectivo)}</span>
               {importeEfectivo < aPagar - 0.004 && <span className="text-warning"> · faltan {formatearMonedaExacta(aPagar - importeEfectivo)}: quedan pendientes</span>}
@@ -391,6 +478,9 @@ function Cuerpo({ proveedorId, items, cuentas, formas, formaInicial, cuentaInici
                   : <><span className="block text-xs text-muted">Diferencia</span><span className="font-semibold text-success">Justo</span></>}
             </p>
           </div>
+          {terceros.aFavor > 0 && quedanCuotas && (
+            <p className="text-sm text-warning">Quedan cuotas sin marcar: marcá la siguiente y lo que sobra se usa ahí en vez de quedar a favor.</p>
+          )}
         </section>
       )}
 
@@ -408,6 +498,7 @@ function Cuerpo({ proveedorId, items, cuentas, formas, formaInicial, cuentaInici
         <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
           {aplicaciones.map(a => {
             const it = nombreDe(a.gastoId)!
+            const otras = sinMarcar(a.gastoId)
             return (
               <li key={a.gastoId} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
                 <div className="min-w-0 flex-1 basis-48">
@@ -417,8 +508,8 @@ function Cuerpo({ proveedorId, items, cuentas, formas, formaInicial, cuentaInici
                     {it.esNc ? ' · nota de crédito: se usa entera'
                       : ` · vence ${formatearFecha(it.vence)} · `}
                     {!it.esNc && (a.queda <= 0.004
-                      ? <span className="text-success">queda pagado</span>
-                      : a.monto > 0 ? <span className="text-warning">queda en parte: faltan {formatearMonedaExacta(a.queda)}</span>
+                      ? otras > 0.004 ? <span>quedan {formatearMonedaExacta(otras)} en las otras cuotas</span> : <span className="text-success">queda pagado</span>
+                      : a.monto > 0 ? <span className="text-warning">queda en parte: faltan {formatearMonedaExacta(a.queda + otras)}</span>
                       : <span>no le llega</span>)}
                   </p>
                 </div>

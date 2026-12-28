@@ -1035,6 +1035,7 @@ export default function GastoForm({
             local: gasto.local,
             deFudo,
             compraInterna: gasto.usoGastos === 'compra_interna',
+            cuotas: detalle?.vencimientos.filter(v => v.saldo > 0).map(v => ({ nro: v.nro, vence: v.fecha, saldo: v.saldo })),
           }]}
           cuentas={pagoCatalogos.cuentas}
           formas={pagoCatalogos.formas}
