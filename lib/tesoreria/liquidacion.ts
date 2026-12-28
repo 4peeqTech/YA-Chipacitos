@@ -42,6 +42,11 @@ export function aPagarElegido(compras: CompraPendiente[], elegidas: Set<string>,
   return centavos(Math.max(elegido - Math.max(aFavor, 0), 0))
 }
 
+/** 23-12 (Ceci): las compras hechas entre dos fechas, con los dos extremos incluidos. */
+export function comprasEntre(compras: CompraPendiente[], desde: string, hasta: string): Set<string> {
+  return new Set(compras.filter(c => c.fecha >= desde && c.fecha <= hasta).map(c => c.gastoId))
+}
+
 /**
  * 22-12 (Nico): la transferencia que completa lo que no cubre el efectivo rendido.
  * Sin Mercado Pago ni banco del local no hay de dónde transferir: 0 (QA 21-12).

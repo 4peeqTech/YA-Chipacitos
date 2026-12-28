@@ -9,8 +9,8 @@ import { Puntos } from '@/components/ui/Cargando'
 import { Field, controlClass } from '@/components/ui/Field'
 import { useToast } from '@/components/ui/ProveedorUI'
 import { formatearMonedaExacta } from '@/lib/formato'
-import { TIPOS_CUENTA, type TipoCuenta } from '@/lib/gastos/formas'
 import { ajustarSaldo, saldoAFecha } from '../acciones'
+import OpcionesCuenta, { AvisoSinSaldoInicial } from './OpcionesCuenta'
 import { cuentaOperable, type CuentaResumen } from './tipos'
 
 interface Props {
@@ -89,18 +89,14 @@ function Cuerpo({ onClose, cuentas, hoy, cuentaSugerida }: Props) {
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Cuenta" obligatorio>
             <select className={controlClass} value={cuenta} onChange={e => { setCuenta(e.target.value); setReal(null) }} aria-label="Cuenta">
-              <option value="">Elegí una cuenta</option>
-              {operables.map(x => (
-                <option key={x.id} value={x.id}>
-                  {x.nombre} · {TIPOS_CUENTA[x.tipo as TipoCuenta] ?? x.tipo}{x.unidad ? ` · ${x.unidad}` : ''}
-                </option>
-              ))}
+              <OpcionesCuenta cuentas={cuentas} />
             </select>
           </Field>
           <Field label="Fecha del conteo" obligatorio>
             <DatePicker value={fecha} onChange={setFecha} max={hoy} min={c?.saldo_inicial_fecha ?? undefined} ariaLabel="Fecha del conteo" />
           </Field>
           <AvisoMesCerrado fecha={fecha} className="sm:col-span-2" />
+          <div className="empty:hidden sm:col-span-2"><AvisoSinSaldoInicial cuentas={cuentas} /></div>
           <div>
             <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-accent-fg">Según el sistema</p>
             <p className="flex min-h-10 items-center text-lg font-semibold tabular-nums text-text">

@@ -43,6 +43,7 @@
 
 ## Hecho recientemente
 
+- 2026-12-28: Cinco arreglos de pantalla que pidió Ceci el 23-12: buscador en el filtro de cuenta de Gastos, agregar un banco sin salir del pago, cuentas sin saldo inicial apagadas y con el motivo, elegir por fechas las compras de la liquidación semanal, y Clientes en una tabla por antigüedad de la deuda. No necesitó migración. Está en la rama aparte bloque2/ceci-r2-r5: no sale el martes 29.
 - 2026-12-28: Pagar un gasto por cuota: se eligen las cuotas, de la más vieja a la más nueva, y con cheque propio se arma un cheque por cuota con su fecha y su importe, así Ceci solo pone los números. Se probó que la proyección cuenta cada importe una sola vez. No necesitó migración. Está en la rama aparte bloque2/ceci-r2-r5: no sale el martes 29.
 - 2026-12-28: Partir un gasto en cuotas sin calculadora: completar una cuota con lo que falta, escribir porcentajes o armar cuotas iguales cada tantos días. Está en la rama aparte bloque2/ceci-r2-r5: no sale el martes 29.
 - 2026-12-28: En Proveedores hay una pestaña nueva, Vincular Fudo, que junta los nombres que llegan de Fudo y no coinciden con ningún proveedor, con el número de pendientes a la vista. Ahí se elige qué proveedor es, se da de alta o se marca que no es uno, y al guardar se puede deshacer.

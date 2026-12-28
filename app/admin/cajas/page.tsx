@@ -1,6 +1,7 @@
 import { createClientTipado } from '@/lib/supabase/server'
 import { hoyISOArgentina } from '@/lib/fechas'
-import CuentasParametrosClient, { type CuentaParam } from './CuentasParametrosClient'
+import CuentasParametrosClient from './CuentasParametrosClient'
+import type { CuentaParam } from './ModalCuenta'
 
 export const metadata = { title: 'Cuentas | YA! Chipacitos' }
 

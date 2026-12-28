@@ -19,6 +19,7 @@ import EmptyState from '@/components/ui/EmptyState'
 import EstadoGasto from './EstadoGasto'
 import DataTable, { type Columna } from '@/components/ui/DataTable'
 import SearchInput from '@/components/ui/SearchInput'
+import SelectBuscador, { type OpcionSelect } from '@/components/ui/SelectBuscador'
 import DateRangePicker from '@/components/ui/DateRangePicker'
 import ClearFiltersButton from '@/components/ui/ClearFiltersButton'
 import { ChipGroup } from '@/components/ui/Chip'
@@ -33,7 +34,7 @@ import {
   POR_PAGINA, armarGastos, hayFiltros, mesDe, paramsDeFiltros,
   type FiltroEstadoGasto, type FiltrosLista, type GastoFila, type GastoVista, type OrigenGasto, type ProveedorGasto, type ResumenGastos,
 } from '@/lib/gastos/modelo'
-import type { CuentaPlan } from '@/lib/gastos/plan'
+import { buscarCuentas, sinAcentos, type CuentaPlan } from '@/lib/gastos/plan'
 import { useActualizarFudo } from './useActualizarFudo'
 import GastoForm from './GastoForm'
 
@@ -103,8 +104,11 @@ function LineaFudo({ fudo, actualizando, alDiaEn, respondieron, onActualizar }: 
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 
-/** Opciones del filtro por cuenta: los rubros de gasto del plan, lo que no es gasto y lo sin clasificar. */
-function opcionesCuenta(cuentas: CuentaPlan[]): { value: string; label: string }[] {
+/**
+ * Opciones del filtro por cuenta: los rubros enteros, lo que no es gasto, lo sin clasificar y
+ * cada cuenta suelta (23-12, Ceci: buscar «luz» o «alquiler» en vez de recorrer los rubros).
+ */
+function opcionesCuenta(cuentas: CuentaPlan[]): OpcionSelect[] {
   const rubros = new Map<string, string>()
   for (const c of cuentas) {
     if (c.usoGastos !== 'gasto') continue
@@ -112,12 +116,30 @@ function opcionesCuenta(cuentas: CuentaPlan[]): { value: string; label: string }
     if (!rubros.has(rubro)) rubros.set(rubro, c.rubroGasto ?? rubro)
   }
   return [
-    { value: '', label: 'Todas las cuentas' },
-    ...[...rubros].map(([value, label]) => ({ value, label })),
-    { value: 'internas', label: 'Compras internas (a la fábrica)' },
-    { value: 'credito_fiscal', label: 'Solo crédito fiscal' },
-    { value: 'otros', label: 'No son gasto (retiros, bienes de uso…)' },
-    { value: 'sin', label: 'Sin clasificar' },
+    ...[...rubros].map(([value, label]) => ({ value, label, grupo: 'Rubros enteros' })),
+    ...[
+      { value: 'internas', label: 'Compras internas (a la fábrica)' },
+      { value: 'credito_fiscal', label: 'Solo crédito fiscal' },
+      { value: 'otros', label: 'No son gasto (retiros, bienes de uso…)' },
+      { value: 'sin', label: 'Sin clasificar' },
+    ].map(o => ({ ...o, grupo: 'Otros' })),
+    ...cuentas.map(c => ({
+      value: c.codigo,
+      label: c.nombre,
+      detalle: c.codigo,
+      grupo: `Cuentas · ${c.rubroGasto ?? 'otras'}`,
+    })),
+  ]
+}
+
+/** Busca sin acentos: primero los rubros y filtros que coinciden, después las cuentas (con sus sinónimos). */
+function filtrarCuentas(cuentas: CuentaPlan[], opciones: OpcionSelect[], q: string): OpcionSelect[] {
+  const palabras = sinAcentos(q).split(/\s+/).filter(Boolean)
+  const codigos = new Set(cuentas.map(c => c.codigo))
+  const porValor = new Map(opciones.map(o => [o.value, o]))
+  return [
+    ...opciones.filter(o => !codigos.has(o.value) && palabras.every(p => sinAcentos(o.label).includes(p))),
+    ...buscarCuentas(cuentas, q).map(c => porValor.get(c.codigo)).filter((o): o is OpcionSelect => o != null),
   ]
 }
 
@@ -203,7 +225,12 @@ export default function GastosClient({
   // Todo sale de las props: los filtros cambian la URL y las acciones llaman a
   // refresh(); en los dos casos el servidor vuelve a armar la página.
   const gastos = useMemo(() => armarGastos(filas, pedidoDeFactura), [filas, pedidoDeFactura])
-  const filtroCuenta = useMemo(() => opcionesCuenta(cuentas), [cuentas])
+  const filtroCuenta = useMemo(() => {
+    const lista = opcionesCuenta(cuentas)
+    // Un link puede traer una cuenta que ya no se usa: se sigue viendo cuál es.
+    if (filtros.cuenta && !lista.some(o => o.value === filtros.cuenta)) lista.unshift({ value: filtros.cuenta, label: filtros.cuenta, grupo: 'Elegida' })
+    return lista
+  }, [cuentas, filtros.cuenta])
   const suelto = useMemo(() => (gastoSuelto ? armarGastos([gastoSuelto], pedidoDeFactura)[0] ?? null : null), [gastoSuelto, pedidoDeFactura])
 
   function ir(cambios: Partial<FiltrosLista>) {
@@ -505,15 +532,16 @@ export default function GastosClient({
           >
             {ORIGENES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
-          <select
-            aria-label="Filtrar por cuenta"
+          <SelectBuscador
+            ariaLabel="Filtrar por cuenta"
             value={filtros.cuenta}
-            onChange={e => ir({ cuenta: e.target.value })}
-            className={`${controlClass} min-h-11 w-full sm:w-60`}
-          >
-            {filtroCuenta.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-            {filtros.cuenta && !filtroCuenta.some(o => o.value === filtros.cuenta) && <option value={filtros.cuenta}>{filtros.cuenta}</option>}
-          </select>
+            onChange={cuenta => ir({ cuenta })}
+            opciones={filtroCuenta}
+            filtrar={(opciones, q) => filtrarCuentas(cuentas, opciones, q)}
+            placeholderVacio="Todas las cuentas"
+            altoLista="max-h-72"
+            className="w-full sm:w-60 [&>button]:min-h-11"
+          />
           <SearchInput value={busqueda} onChange={setBusqueda} placeholder="Buscar proveedor, factura o pedido" className="w-full sm:w-72" />
           <ClearFiltersButton visible={!todoSinFiltros} onClick={limpiar} />
           {navegando && <span className="inline-flex items-center gap-2 text-sm text-muted" aria-live="polite"><Puntos /> Buscando</span>}

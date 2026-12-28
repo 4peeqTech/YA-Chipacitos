@@ -9,8 +9,9 @@ import { ChipGroup } from '@/components/ui/Chip'
 import { Field, controlClass } from '@/components/ui/Field'
 import { useToast } from '@/components/ui/ProveedorUI'
 import { formatearMonedaExacta } from '@/lib/formato'
-import { TIPOS_CUENTA, TIPOS_MOVIMIENTO, validarMovimiento, type TipoCuenta, type TipoMovimiento } from '@/lib/gastos/formas'
+import { TIPOS_MOVIMIENTO, validarMovimiento, type TipoMovimiento } from '@/lib/gastos/formas'
 import { registrarMovimiento } from '../acciones'
+import OpcionesCuenta, { AvisoSinSaldoInicial } from './OpcionesCuenta'
 import { cuentaOperable, type CuentaResumen } from './tipos'
 
 type Tipo = Exclude<TipoMovimiento, 'pago_tarjeta'>
@@ -21,19 +22,6 @@ const LADOS: Record<Tipo, { sale: (t: string) => boolean; entra: (t: string) => 
   transferencia: { sale: () => true, entra: () => true },
   deposito: { sale: t => t === 'efectivo', entra: t => t !== 'efectivo' },
   extraccion: { sale: t => t !== 'efectivo', entra: t => t === 'efectivo' },
-}
-
-function Opciones({ cuentas }: { cuentas: CuentaResumen[] }) {
-  return (
-    <>
-      <option value="">Elegí una cuenta</option>
-      {cuentas.map(c => (
-        <option key={c.id} value={c.id}>
-          {c.nombre} · {TIPOS_CUENTA[c.tipo as TipoCuenta] ?? c.tipo}{c.unidad ? ` · ${c.unidad}` : ''}
-        </option>
-      ))}
-    </>
-  )
 }
 
 interface Props {
@@ -67,8 +55,8 @@ function Cuerpo({ onClose, cuentas, hoy, origenSugerido }: Props) {
   const [motivo, setMotivo] = useState('')
   const [intento, setIntento] = useState(false)
 
-  const salen = operables.filter(c => LADOS[tipo].sale(c.tipo))
-  const entran = operables.filter(c => LADOS[tipo].entra(c.tipo))
+  const salen = cuentas.filter(c => LADOS[tipo].sale(c.tipo))
+  const entran = cuentas.filter(c => LADOS[tipo].entra(c.tipo))
 
   // Si el tipo nuevo deja afuera la cuenta elegida, se vacía.
   function cambiarTipo(t: Tipo) {
@@ -106,12 +94,12 @@ function Cuerpo({ onClose, cuentas, hoy, origenSugerido }: Props) {
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Sale de" obligatorio>
             <select className={controlClass} value={origen} onChange={e => setOrigen(e.target.value)} aria-label="Sale de">
-              <Opciones cuentas={salen} />
+              <OpcionesCuenta cuentas={salen} />
             </select>
           </Field>
           <Field label="Entra en" obligatorio>
             <select className={controlClass} value={destino} onChange={e => setDestino(e.target.value)} aria-label="Entra en">
-              <Opciones cuentas={entran} />
+              <OpcionesCuenta cuentas={entran} />
             </select>
           </Field>
           <Field label="Importe" obligatorio>
@@ -136,8 +124,9 @@ function Cuerpo({ onClose, cuentas, hoy, origenSugerido }: Props) {
         )}
         {intento && error && <p role="alert" className="text-sm font-medium text-brand-red">{error}</p>}
         {operables.length < 2 && (
-          <p className="text-sm text-warning">Para transferir entre cuentas hacen falta dos cuentas con saldo inicial. Cargalo en Parámetros › Cuentas.</p>
+          <p className="text-sm text-warning">Para transferir entre cuentas hacen falta dos cuentas con saldo inicial.</p>
         )}
+        <AvisoSinSaldoInicial cuentas={[...salen, ...entran]} />
 
         <div className="flex gap-2">
           <button type="button" onClick={cerrar} className="presionable min-h-11 flex-1 rounded-xl border border-border text-sm font-semibold text-text hover:bg-surface2">

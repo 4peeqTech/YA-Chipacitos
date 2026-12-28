@@ -9,13 +9,17 @@ import CampoImporte from '@/components/ui/CampoImporte'
 import { ChipGroup } from '@/components/ui/Chip'
 import { Puntos } from '@/components/ui/Cargando'
 import { Field, controlClass } from '@/components/ui/Field'
+import { useAcceso } from '@/components/ui/AccesoModulos'
 import { useToast } from '@/components/ui/ProveedorUI'
+import { puede } from '@/lib/permisos/acceso'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
 import { mensajeError } from '@/lib/errores'
-import { TIPOS_CUENTA, cuentasParaForma, type TipoCuenta } from '@/lib/gastos/formas'
+import { TIPOS_CUENTA, cuentaQuePide, cuentasParaForma, type TipoCuenta } from '@/lib/gastos/formas'
 import { conCuotas, cuantasCuotas, cuotasAPagar, estaPartido, repartir, totalAPagar, type CuentaPago, type CuotaPendiente, type FormaPago, type ItemPago } from '@/lib/gastos/pagos'
 import { chequesPorCuota, resumenTerceros, tipoTexto, totalCheques, validarChequesPropios, type ChequeFila, type ChequeNuevo } from '@/lib/gastos/cheques'
 import { cuotasDeCompra, nombreMesCorto } from '@/lib/gastos/tarjeta'
+import ModalCuenta, { type UnidadCuenta } from '../cajas/ModalCuenta'
+import { unidadesParaCuenta } from '../tesoreria/acciones'
 import { chequesEnCartera, registrarPago, saldoFavorProveedor } from './acciones'
 import { MAX_MB_ARCHIVO, TIPOS_ARCHIVO, subirArchivoGasto } from './archivos'
 
@@ -57,15 +61,38 @@ type ChequeEnForm = ChequeNuevo & { clave: number }
 
 /** El cuerpo se monta al abrir (Modal no dibuja nada cerrado): arranca limpio cada vez. */
 export default function RegistrarPago(props: Props) {
+  const toast = useToast()
+  // 23-12 (Ceci): si el banco no está, se agrega acá mismo sin perder lo cargado en el pago.
+  const [alta, setAlta] = useState<{ tipos: TipoCuenta[]; alGuardar: (id: string) => void } | null>(null)
+  const [unidades, setUnidades] = useState<UnidadCuenta[] | null>(null)
+
+  function agregarCuenta(tipos: TipoCuenta[], alGuardar: (id: string) => void) {
+    setAlta({ tipos, alGuardar })
+    if (unidades) return
+    unidadesParaCuenta().then(r => {
+      // Sin las unidades la cuenta se puede crear igual («Sin unidad»); se avisa.
+      setUnidades(r.ok ? r.data : [])
+      if (!r.ok) toast.error(r.error)
+    })
+  }
+
   return (
-    <Modal open={props.open} onClose={props.onCerrar} title={`Pagar a ${props.proveedor}`} size="lg" pantallaCompletaMobile>
-      <Cuerpo {...props} />
-    </Modal>
+    <>
+      <Modal open={props.open} onClose={props.onCerrar} title={`Pagar a ${props.proveedor}`} size="lg" pantallaCompletaMobile>
+        <Cuerpo {...props} onAgregarCuenta={agregarCuenta} />
+      </Modal>
+      <ModalCuenta open={props.open && !!alta} onClose={() => setAlta(null)} cuenta={null} unidades={unidades} hoy={props.hoy}
+        tipos={alta?.tipos} onGuardada={alta?.alGuardar} />
+    </>
   )
 }
 
-function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cuentaInicial, hoy, onCerrar, onListo }: Props) {
+function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cuentaInicial, hoy, onCerrar, onListo, onAgregarCuenta }: Props & {
+  onAgregarCuenta: (tipos: TipoCuenta[], alGuardar: (id: string) => void) => void
+}) {
   const toast = useToast()
+  const acceso = useAcceso()
+  const gestionaCuentas = !!acceso && (acceso.esAdmin || puede(acceso, 'tesoreria.gestionar'))
   const [pendiente, startTransition] = useTransition()
   const [saldoFavor, setSaldoFavor] = useState(0)
   const [usarFavor, setUsarFavor] = useState(true)
@@ -93,6 +120,7 @@ function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cue
   const esTerceros = tipoForma === 'cheque_terceros'
   const esTarjeta = tipoForma === 'tarjeta'
   const llevaCuenta = !esFavor && !esTerceros
+  const tiposForma = tipoForma ? cuentaQuePide(tipoForma) : null
   const cuentasForma = tipoForma ? cuentasParaForma(tipoForma, cuentas) : []
   const [cuentaId, setCuentaId] = useState(cuentaInicial ?? '')
   const cuenta = cuentasForma.find(c => c.id === cuentaId) ?? (cuentasForma.length === 1 ? cuentasForma[0] : null)
@@ -323,6 +351,12 @@ function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cue
                 <option key={c.id} value={c.id}>{c.nombre} · {TIPOS_CUENTA[c.tipo as TipoCuenta] ?? c.tipo}{c.unidad ? ` · ${c.unidad}` : ''}</option>
               ))}
             </select>
+            {gestionaCuentas && tiposForma && (
+              <button type="button" onClick={() => onAgregarCuenta(tiposForma, setCuentaId)}
+                className="presionable inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-text underline decoration-accent decoration-2 underline-offset-4">
+                <IconPlus size={15} aria-hidden /> Agregar cuenta
+              </button>
+            )}
           </Field>
         )}
         <Field label="Fecha del pago" obligatorio>

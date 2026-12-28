@@ -1,24 +1,25 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { Fragment, useEffect, useState, useTransition } from 'react'
+import { Fragment, useEffect, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { IconAlertTriangle, IconCash, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
 import PageHeader from '@/components/ui/PageHeader'
 import AyudaLink from '@/components/ui/AyudaLink'
 import Modal from '@/components/ui/Modal'
 import DatePicker from '@/components/ui/DatePicker'
+import DateRangePicker from '@/components/ui/DateRangePicker'
 import CampoImporte from '@/components/ui/CampoImporte'
 import { Field, controlClass } from '@/components/ui/Field'
 import { useAcceso } from '@/components/ui/AccesoModulos'
 import { useToast } from '@/components/ui/ProveedorUI'
 import { puede } from '@/lib/permisos/acceso'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
-import { TIPOS_CUENTA, type TipoCuenta } from '@/lib/gastos/formas'
-import { aPagarElegido, controlPosberry, previsualizar, sumarDias, textoSemana, transferenciaSugerida, type ControlPosberry } from '@/lib/tesoreria/liquidacion'
+import { aPagarElegido, comprasEntre, controlPosberry, previsualizar, sumarDias, textoSemana, transferenciaSugerida, type ControlPosberry } from '@/lib/tesoreria/liquidacion'
 import { comprobanteTexto } from '@/lib/gastos/cuentaCorriente'
 import AvisoMesCerrado from '../../gastos/AvisoMesCerrado'
 import { anularLiquidacion, comprasPendientesLiquidacion, registrarLiquidacion, type CompraPendienteVista } from '../acciones'
+import OpcionesCuenta, { AvisoSinSaldoInicial } from '../cuentas/OpcionesCuenta'
 import { cuentaOperable, type CuentaResumen } from '../cuentas/tipos'
 
 /** Un renglón de liquidacion_semana. */
@@ -343,19 +344,6 @@ function Historial({ historial, gestiona, onAnular }: { historial: FilaLiquidaci
   )
 }
 
-function Opciones({ cuentas, vacia }: { cuentas: CuentaResumen[]; vacia: string }) {
-  return (
-    <>
-      <option value="">{vacia}</option>
-      {cuentas.map(c => (
-        <option key={c.id} value={c.id}>
-          {c.nombre} · {TIPOS_CUENTA[c.tipo as TipoCuenta] ?? c.tipo}{c.unidad ? ` · ${c.unidad}` : ''}
-        </option>
-      ))}
-    </>
-  )
-}
-
 function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSemana; desde: string; hoy: string; cuentas: CuentaResumen[]; onClose: () => void }) {
   const toast = useToast()
   const router = useRouter()
@@ -367,6 +355,8 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
   const bancosLocal = delLocal.filter(c => c.tipo !== 'efectivo')
   const cajasDestino = otras.filter(c => c.tipo === 'efectivo')
   const bancosDestino = otras.filter(c => c.tipo !== 'efectivo')
+  // En los desplegables se suman, apagadas, las que todavía no tienen saldo inicial.
+  const enLista = (delLocal: boolean, efectivo: boolean) => cuentas.filter(c => (c.unidad === fila.local) === delLocal && (c.tipo === 'efectivo') === efectivo)
   // Por defecto: el efectivo a la caja de Administración (se lo rinden a Ceci) y la transferencia al banco de la fábrica.
   const porUnidad = (lista: CuentaResumen[], unidad: string) => lista.find(c => (c.unidad ?? '').toUpperCase().includes(unidad))?.id ?? ''
 
@@ -383,6 +373,9 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
   const [compras, setCompras] = useState<CompraPendienteVista[] | null>(null)
   const [errorCompras, setErrorCompras] = useState<string | null>(null)
   const [elegidas, setElegidas] = useState<Set<string>>(new Set())
+  // 23-12 (Ceci): elegir las compras de unas fechas en vez de destildar una por una.
+  const [rango, setRango] = useState({ desde: '', hasta: '' })
+  const lista = useRef<HTMLUListElement>(null)
   const [trOrigen, setTrOrigen] = useState(bancosLocal.find(c => c.id === fila.cuenta_transferencia)?.id ?? bancosLocal[0]?.id ?? '')
   const [trDestino, setTrDestino] = useState(porUnidad(bancosDestino, 'FABRICA') || bancosDestino[0]?.id || '')
   const [fecha, setFecha] = useState(hoy)
@@ -409,7 +402,21 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
   const vista = previsualizar({ aPagar, efectivo: ef, transferencia: tr })
   const todas = !!compras && compras.length > 0 && elegidas.size === compras.length
 
+  // La lista tiene su propio scroll: al elegir por fechas se lleva a la primera tildada.
+  useEffect(() => {
+    const ul = lista.current
+    const primera = rango.desde ? ul?.querySelector('input:checked')?.closest('li') : null
+    if (ul && primera) ul.scrollTop = primera.offsetTop
+  }, [rango])
+
+  function elegirPorFechas(d: string, h: string) {
+    if (!compras) return
+    setRango({ desde: d, hasta: h })
+    setElegidas(d && h ? comprasEntre(compras, d, h) : new Set(compras.map(c => c.gastoId)))
+  }
+
   function alternar(id: string) {
+    setRango({ desde: '', hasta: '' })
     setElegidas(prev => {
       const n = new Set(prev)
       if (n.has(id)) n.delete(id); else n.add(id)
@@ -463,13 +470,28 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
-              <span>Se pagan de la más vieja a la más nueva. Destildá las que no paga.</span>
-              <button type="button" onClick={() => setElegidas(todas ? new Set() : new Set(compras.map(c => c.gastoId)))}
+              <span>Se pagan de la más vieja a la más nueva. Destildá las que no paga o elegilas por fecha.</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <DateRangePicker desde={rango.desde} hasta={rango.hasta} onChange={elegirPorFechas} max={hoy} atajos={false}
+                placeholder="Elegir por fechas" ariaLabel="Elegir las compras por fechas" />
+              <button type="button" onClick={() => elegirPorFechas(desde, sumarDias(desde, 6))}
+                className="presionable min-h-11 rounded-lg px-2 text-sm font-semibold text-text underline decoration-accent decoration-2 underline-offset-4">
+                Solo la semana {textoSemana(desde)}
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+              <span role="status">
+                {rango.desde && elegidas.size === 0
+                  ? <span className="font-medium text-warning">No hay compras por pagar en esas fechas.</span>
+                  : <><b className="tabular-nums text-text">{elegidas.size}</b> de {compras.length} {compras.length === 1 ? 'elegida' : 'elegidas'}</>}
+              </span>
+              <button type="button" onClick={() => { setRango({ desde: '', hasta: '' }); setElegidas(todas ? new Set() : new Set(compras.map(c => c.gastoId))) }}
                 className="presionable min-h-11 rounded-lg px-2 font-semibold text-text underline decoration-accent decoration-2 underline-offset-4">
                 {todas ? 'Ninguna' : 'Todas'}
               </button>
             </div>
-            <ul className="max-h-72 divide-y divide-border overflow-y-auto rounded-lg border border-border">
+            <ul ref={lista} className="relative max-h-72 divide-y divide-border overflow-y-auto rounded-lg border border-border">
               {compras.map(c => (
                 <li key={c.gastoId}>
                   <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-surface2">
@@ -506,12 +528,12 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Sale de">
             <select className={`${controlClass} min-h-11`} value={efOrigen} onChange={e => setEfOrigen(e.target.value)} aria-label="Caja de la que sale el efectivo">
-              <Opciones cuentas={cajasLocal} vacia={`Una caja de ${fila.local}`} />
+              <OpcionesCuenta cuentas={enLista(true, true)} vacia={`Una caja de ${fila.local}`} />
             </select>
           </Field>
           <Field label="Entra en">
             <select className={`${controlClass} min-h-11`} value={efDestino} onChange={e => setEfDestino(e.target.value)} aria-label="Caja en la que entra el efectivo">
-              <Opciones cuentas={cajasDestino} vacia="Elegí una caja" />
+              <OpcionesCuenta cuentas={enLista(false, true)} vacia="Elegí una caja" />
             </select>
           </Field>
         </div>
@@ -533,16 +555,19 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Sale de">
             <select className={`${controlClass} min-h-11`} value={trOrigen} onChange={e => setTrOrigen(e.target.value)} aria-label="Cuenta de la que sale la transferencia">
-              <Opciones cuentas={bancosLocal} vacia={`Mercado Pago o banco de ${fila.local}`} />
+              <OpcionesCuenta cuentas={enLista(true, false)} vacia={`Mercado Pago o banco de ${fila.local}`} />
             </select>
           </Field>
           <Field label="Entra en">
             <select className={`${controlClass} min-h-11`} value={trDestino} onChange={e => setTrDestino(e.target.value)} aria-label="Cuenta en la que entra la transferencia">
-              <Opciones cuentas={bancosDestino} vacia="Elegí una cuenta" />
+              <OpcionesCuenta cuentas={enLista(false, false)} vacia="Elegí una cuenta" />
             </select>
           </Field>
         </div>
       </fieldset>
+
+      {/* Sin ninguna cuenta del local lista, el aviso de arriba ya dice dónde cargarlo. */}
+      {delLocal.length > 0 && <AvisoSinSaldoInicial cuentas={cuentas} />}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Fecha">

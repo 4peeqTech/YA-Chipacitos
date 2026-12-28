@@ -70,6 +70,11 @@ export function cuentaOperable(c: CuentaResumen): boolean {
   return c.activo && c.saldo_inicial != null && c.tipo !== 'tarjeta'
 }
 
+/** Se podría usar igual que las de arriba, pero todavía no le cargaron el saldo inicial. */
+export function faltaSaldoInicial(c: CuentaResumen): boolean {
+  return c.activo && c.saldo_inicial == null && c.tipo !== 'tarjeta'
+}
+
 /** T6: cuenta del plan a la que puede ir un ingreso (Pasivo o Patrimonio neto, imputable). */
 export interface CuentaPlanIngreso {
   codigo: string
