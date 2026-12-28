@@ -119,7 +119,7 @@ const RegistrarPago = z.object({
   comprobanteUrl: z.string().trim().min(1).max(500).nullable(),
   nota: z.string().trim().max(300).nullable(),
   /** Sin montos, la base reparte sola (NC primero, después de lo que vence antes). */
-  aplicaciones: z.array(z.object({ gastoId: z.uuid(), monto: z.number().nullable() })).min(1).max(200),
+  aplicaciones: z.array(z.object({ gastoId: z.uuid(), monto: z.number().nullable() })).min(1).max(1000),
   /** G6: con «Cheque» o «E-Cheq», los cheques nuevos (el importe es su suma). */
   cheques: z.array(z.object({ numero: z.string().trim().min(1).max(40), fechaCobro: z.iso.date(), importe: z.number().positive() })).max(50).optional(),
   /** G6: con «Cheque de terceros», los de la cartera (el importe es su suma). */

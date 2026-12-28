@@ -74,7 +74,10 @@ export default function RegistrarPago(props: Props) {
   const toast = useToast()
   // 28-12: guardado el pago, la ventana queda abierta con lo que canceló.
   const [hecho, setHecho] = useState<PagoHecho | null>(null)
+  // Mientras se guarda no se cierra: el pago quedaría hecho sin que nadie lo vea, y se podría pagar dos veces.
+  const guardando = useRef(false)
   function cerrar() {
+    if (guardando.current) return
     setHecho(null)
     props.onCerrar()
   }
@@ -101,7 +104,7 @@ export default function RegistrarPago(props: Props) {
     <>
       <Modal open={props.open} onClose={cerrar} title={hecho ? 'Pago registrado' : `Pagar a ${props.proveedor}`} size="lg" pantallaCompletaMobile>
         {hecho ? <PagoRegistrado pago={hecho} hoy={props.hoy} onListo={cerrar} />
-          : <Cuerpo {...props} onCerrar={cerrar} cuentas={cuentas} onAgregarCuenta={agregarCuenta} onHecho={setHecho} />}
+          : <Cuerpo {...props} onCerrar={cerrar} cuentas={cuentas} onAgregarCuenta={agregarCuenta} onHecho={setHecho} onGuardando={v => { guardando.current = v }} />}
       </Modal>
       <ModalCuenta open={props.open && !!alta} onClose={() => setAlta(null)} cuenta={null} unidades={unidades} hoy={props.hoy}
         tipos={alta?.tipos} onGuardada={c => {
@@ -114,7 +117,8 @@ export default function RegistrarPago(props: Props) {
   )
 }
 
-function Cuerpo({ proveedor, proveedorId, items: gastos, porProveedor = false, cuentas, formas, formaInicial, cuentaInicial, debe, hoy, onCerrar, onListo, onAgregarCuenta, onHecho }: Props & {
+function Cuerpo({ proveedor, proveedorId, items: gastos, porProveedor = false, cuentas, formas, formaInicial, cuentaInicial, debe, hoy, onCerrar, onListo, onAgregarCuenta, onHecho, onGuardando }: Props & {
+  onGuardando: (v: boolean) => void
   onHecho: (pago: PagoHecho) => void
   onAgregarCuenta: (tipos: TipoCuenta[], alGuardar: (id: string) => void) => void
 }) {
@@ -316,6 +320,7 @@ function Cuerpo({ proveedor, proveedorId, items: gastos, porProveedor = false, c
   async function confirmar() {
     setIntento(true)
     if (error) return
+    onGuardando(true)
     let comprobanteUrl: string | null = null
     if (archivo) {
       setSubiendo(true)
@@ -324,6 +329,7 @@ function Cuerpo({ proveedor, proveedorId, items: gastos, porProveedor = false, c
       } catch (e) {
         toast.error(mensajeError(e, 'No se pudo subir el comprobante. Probá de nuevo o registrá el pago sin él.'))
         setSubiendo(false)
+        onGuardando(false)
         return
       }
       setSubiendo(false)
@@ -342,7 +348,7 @@ function Cuerpo({ proveedor, proveedorId, items: gastos, porProveedor = false, c
         ...(esPropio ? { cheques: chequesNuevos.map(c => ({ numero: c.numero.trim(), fechaCobro: c.fechaCobro, importe: c.importe ?? 0 })) } : {}),
         ...(esTerceros ? { chequeIds: elegidosCartera.map(c => c.id!) } : {}),
         ...(esTarjeta ? { cuotas } : {}),
-      })
+      }).finally(() => onGuardando(false))
       if (!r.ok) { toast.error(r.error); return }
       onListo?.()
       onHecho({
