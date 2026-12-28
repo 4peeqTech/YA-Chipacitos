@@ -1,7 +1,8 @@
 -- Vuelve atrás 20261230120000_gastos_recurrentes_vence_dia.sql (R4).
 -- Los gastos creados con la forma nueva quedan como están. Los «desde» y «hasta» que la conversión corrió de mes
 -- no vuelven solos.
--- Una plantilla guardada con la pantalla nueva que vence el mes siguiente vuelve como «día 31 + N días»: vence igual.
+-- Una plantilla guardada con la pantalla nueva que vence el mes siguiente vuelve como «día 31 + N días»: vence igual,
+-- salvo que ese mes siguiente sea más corto que N (el 31 de febrero pasaba al 28 y vuelve como 3 de marzo).
 -- Se corre junto con volver la pantalla anterior.
 CREATE OR REPLACE FUNCTION public.gastos_generar_recurrentes(p_hasta date DEFAULT NULL::date)
  RETURNS jsonb

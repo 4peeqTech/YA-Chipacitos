@@ -2,7 +2,7 @@
 -- R4 (reunión con Ceci, 23-12-2026): los gastos que se repiten se crean siempre
 -- con fecha del día 1 y solo se elige qué día vencen, de ese mes o del siguiente.
 --
--- NO SALE EL 29-12. Se aplica junto con la pantalla nueva de «Que se repiten»: la
+-- Se aplica junto con la pantalla nueva de «Que se repiten»: la
 -- pantalla anterior no puede guardar con esta función, ni la nueva con la anterior.
 -- Entre una cosa y la otra solo falla guardar una plantilla, con error y sin escribir.
 --
