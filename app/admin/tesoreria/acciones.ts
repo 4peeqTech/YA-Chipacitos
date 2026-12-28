@@ -55,6 +55,18 @@ export async function guardarCuenta(entrada: z.input<typeof Cuenta>): Promise<Re
   }
 }
 
+/** Las unidades para el alta de una cuenta desde un pago (en Parámetros › Cuentas las trae la página). */
+export async function unidadesParaCuenta(): Promise<Resultado<{ nombre: string; activa: boolean; razonSocial: string | null }[]>> {
+  try {
+    const supabase = await createClientTipado()
+    const { data, error } = await supabase.from('locales_config').select('sucursal, activo, orden, razones_sociales(nombre)').order('orden')
+    if (error) return fallo(error, 'No pudimos traer las unidades.')
+    return ok((data ?? []).map(u => ({ nombre: u.sucursal, activa: u.activo !== false, razonSocial: u.razones_sociales?.nombre ?? null })))
+  } catch (e) {
+    return fallo(e, 'No pudimos traer las unidades.')
+  }
+}
+
 const Movimiento = z.object({
   fecha: Fecha,
   origen: z.uuid(),

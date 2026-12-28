@@ -4794,6 +4794,8 @@ export type Database = {
           observaciones: string | null
           proveedor_id: string | null
           updated_at: string
+          vence_dia: number
+          vence_mes_siguiente: boolean
         }
         ComputedFields: never
         Insert: {
@@ -4815,6 +4817,8 @@ export type Database = {
           observaciones?: string | null
           proveedor_id?: string | null
           updated_at?: string
+          vence_dia: number
+          vence_mes_siguiente?: boolean
         }
         Update: {
           activo?: boolean
@@ -4835,6 +4839,8 @@ export type Database = {
           observaciones?: string | null
           proveedor_id?: string | null
           updated_at?: string
+          vence_dia?: number
+          vence_mes_siguiente?: boolean
         }
         Relationships: [
           {
@@ -8653,6 +8659,8 @@ export type Database = {
           ultimo_monto: number | null
           ultimo_periodo: string | null
           updated_at: string | null
+          vence_dia: number | null
+          vence_mes_siguiente: boolean | null
         }
         Relationships: [
           {
@@ -9856,8 +9864,6 @@ export type Database = {
         Args: {
           p_cuenta?: string
           p_desde?: string
-          p_dia_del_mes?: number
-          p_dias_para_vencer?: number
           p_forma_pago?: string
           p_hasta?: string
           p_id?: string
@@ -9867,6 +9873,8 @@ export type Database = {
           p_nombre?: string
           p_observaciones?: string
           p_proveedor_id?: string
+          p_vence_dia?: number
+          p_vence_mes_siguiente?: boolean
         }
         Returns: string
       }

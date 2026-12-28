@@ -8,8 +8,9 @@ import CampoImporte from '@/components/ui/CampoImporte'
 import { Field, controlClass } from '@/components/ui/Field'
 import { useToast } from '@/components/ui/ProveedorUI'
 import { formatearMonedaExacta } from '@/lib/formato'
-import { TIPOS_CUENTA, validarIngreso, type TipoCuenta } from '@/lib/gastos/formas'
+import { validarIngreso } from '@/lib/gastos/formas'
 import { registrarIngreso } from '../acciones'
+import OpcionesCuenta, { AvisoSinSaldoInicial } from './OpcionesCuenta'
 import { cuentaOperable, type CuentaPlanIngreso, type CuentaResumen } from './tipos'
 
 interface Props {
@@ -70,12 +71,7 @@ function Cuerpo({ onClose, cuentas, plan, hoy, cuentaSugerida }: Props) {
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Entra en" obligatorio>
           <select className={controlClass} value={destino} onChange={e => setDestino(e.target.value)} aria-label="Cuenta donde entra">
-            <option value="">Elegí una cuenta</option>
-            {operables.map(x => (
-              <option key={x.id} value={x.id}>
-                {x.nombre} · {TIPOS_CUENTA[x.tipo as TipoCuenta] ?? x.tipo}{x.unidad ? ` · ${x.unidad}` : ''}
-              </option>
-            ))}
+            <OpcionesCuenta cuentas={cuentas} />
           </select>
         </Field>
         <Field label="De dónde viene" obligatorio ayuda="La cuenta del plan: Capital y aportes para un aporte del socio, Préstamos para un préstamo.">
@@ -94,6 +90,7 @@ function Cuerpo({ onClose, cuentas, plan, hoy, cuentaSugerida }: Props) {
         </Field>
         <AvisoMesCerrado fecha={fecha} className="sm:col-span-2" />
       </div>
+      <AvisoSinSaldoInicial cuentas={cuentas} />
 
       <Field label="Nota" ayuda="Opcional. Por ejemplo: «aporte del socio para pagar sueldos» o «préstamo del Banco Nación, 12 cuotas».">
         <input className={controlClass} value={nota} onChange={e => setNota(e.target.value)} maxLength={300} aria-label="Nota" />

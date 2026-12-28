@@ -9,6 +9,7 @@ import AyudaLink from '@/components/ui/AyudaLink'
 import KpiCard from '@/components/ui/KpiCard'
 import EmptyState from '@/components/ui/EmptyState'
 import SearchInput from '@/components/ui/SearchInput'
+import DataTable, { type Columna } from '@/components/ui/DataTable'
 import Modal from '@/components/ui/Modal'
 import { ChipGroup } from '@/components/ui/Chip'
 import { Puntos } from '@/components/ui/Cargando'
@@ -193,9 +194,8 @@ export default function ClientesClient({ clientes, errorCarga, posberry, ficha, 
           titulo={clientes.length === 0 ? 'Todavía no hay clientes' : busqueda ? 'No hay clientes con esa búsqueda' : 'Ningún cliente debe nada'}
           descripcion={clientes.length === 0 ? 'Se traen solos de Posberry: tocá «Actualizar».' : undefined} />
       ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
-          {visibles.map(c => <FilaCliente key={c.id} c={c} />)}
-        </ul>
+        // Al cambiar el filtro se vuelve al orden de ese filtro (el que se eligió tocando una columna se olvida).
+        <ListaClientes key={filtro} clientes={visibles} onAbrir={id => router.push(`/admin/tesoreria/clientes?cliente=${id}`, { scroll: false })} />
       )}
 
       {filtro === 'sucursales' && (
@@ -210,37 +210,90 @@ export default function ClientesClient({ clientes, errorCarga, posberry, ficha, 
   )
 }
 
-function FilaCliente({ c }: { c: ClienteCC }) {
-  const saldo = n(c.saldo)
-  const excede = c.limite_credito != null && saldo > n(c.limite_credito)
-  const tramos: [string, number][] = [['0-15', n(c.d0_15)], ['16-30', n(c.d16_30)], ['31-60', n(c.d31_60)], ['+60', n(c.d61)]]
+const TRAMOS: { titulo: string; de: (c: ClienteCC) => number; viejo: boolean }[] = [
+  { titulo: '0 a 15', de: c => n(c.d0_15), viejo: false },
+  { titulo: '16 a 30', de: c => n(c.d16_30), viejo: false },
+  { titulo: '31 a 60', de: c => n(c.d31_60), viejo: true },
+  { titulo: 'Más de 60', de: c => n(c.d61), viejo: true },
+]
+const hay = (v: number) => Math.abs(v) >= 0.01
+
+function DatosCliente({ c }: { c: ClienteCC }) {
   return (
-    <li>
-      <Link href={`/admin/tesoreria/clientes?cliente=${c.id}`} scroll={false}
-        className="flex min-h-14 flex-col gap-2 px-4 py-3 hover:bg-surface2 sm:flex-row sm:items-center sm:gap-4">
-        <div className="min-w-0 flex-1">
-          <p className="break-words font-semibold text-text">{c.nombre}</p>
-          <p className="text-xs text-muted">
-            {[c.cuit, c.codigo ? `código ${c.codigo}` : null, c.ultima_factura ? `última factura ${formatearFecha(c.ultima_factura)}` : null, c.ultimo_cobro ? `último cobro ${formatearFecha(c.ultimo_cobro)}` : null].filter(Boolean).join(' · ') || 'Sin movimientos'}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-1.5 sm:justify-end">
-          {tramos.filter(([, v]) => Math.abs(v) >= 0.01).map(([t, v]) => (
-            <span key={t} className={`rounded-lg px-2 py-1 text-xs tabular-nums ${t === '+60' || t === '31-60' ? 'bg-warning-bg text-warning' : 'bg-surface2 text-muted'}`}>
-              {t} días: {formatearMonedaExacta(v)}
-            </span>
-          ))}
-          {n(c.a_cuenta) >= 0.01 && <span className="rounded-lg bg-info-bg px-2 py-1 text-xs tabular-nums text-info">a cuenta {formatearMonedaExacta(n(c.a_cuenta))}</span>}
-          {c.con_aviso > 0 && <span className="inline-flex items-center gap-1 rounded-lg bg-danger-bg px-2 py-1 text-xs text-danger"><IconAlertTriangle size={13} aria-hidden /> revisar</span>}
-        </div>
-        <div className="shrink-0 sm:w-40 sm:text-right">
-          <p className={`text-lg font-semibold tabular-nums ${saldo < 0 ? 'text-success' : 'text-text'}`}>{formatearMonedaExacta(saldo)}</p>
-          {excede
-            ? <p className="text-xs font-medium text-danger">pasó el límite de {formatearMonedaExacta(n(c.limite_credito))}</p>
-            : saldo < 0 ? <p className="text-xs text-muted">a favor del cliente</p> : null}
-        </div>
-      </Link>
-    </li>
+    <>
+      <p className="break-words font-semibold text-text">
+        {c.nombre}
+        {c.con_aviso > 0 && <span className="ml-2 inline-flex items-center gap-1 rounded-lg bg-danger-bg px-2 py-0.5 align-middle text-xs font-normal text-danger"><IconAlertTriangle size={13} aria-hidden /> revisar</span>}
+      </p>
+      <p className="text-xs text-muted">
+        {[c.cuit, c.codigo ? `código ${c.codigo}` : null, c.ultima_factura ? `última factura ${formatearFecha(c.ultima_factura)}` : null, c.ultimo_cobro ? `último cobro ${formatearFecha(c.ultimo_cobro)}` : null].filter(Boolean).join(' · ') || 'Sin movimientos'}
+      </p>
+    </>
+  )
+}
+
+function SaldoCliente({ c }: { c: ClienteCC }) {
+  const saldo = n(c.saldo)
+  return (
+    <>
+      <p className={`whitespace-nowrap font-semibold tabular-nums ${saldo < 0 ? 'text-success' : 'text-text'}`}>{formatearMonedaExacta(saldo)}</p>
+      {c.limite_credito != null && saldo > n(c.limite_credito)
+        ? <p className="text-xs font-medium text-danger">pasó el límite de {formatearMonedaExacta(n(c.limite_credito))}</p>
+        : saldo < 0 ? <p className="text-xs text-muted">a favor del cliente</p> : null}
+    </>
+  )
+}
+
+/** 23-12 (Ceci): cuánto debe cada uno y desde cuándo, en columnas. En el celular, una tarjeta por cliente. */
+function ListaClientes({ clientes, onAbrir }: { clientes: ClienteCC[]; onAbrir: (id: string) => void }) {
+  const total = (de: (c: ClienteCC) => number) => <span className="whitespace-nowrap tabular-nums text-text">{formatearMonedaExacta(clientes.reduce((s, c) => s + de(c), 0))}</span>
+  const importe = (v: number, clase: string) => hay(v)
+    ? <span className={`whitespace-nowrap tabular-nums ${clase}`}>{formatearMonedaExacta(v)}</span>
+    : <span className="text-muted" aria-label="nada">–</span>
+  const columnas: Columna<ClienteCC>[] = [
+    { key: 'cliente', header: 'Cliente', render: c => <DatosCliente c={c} />, ordenar: c => c.nombre.toLowerCase(), pie: `${clientes.length} ${clientes.length === 1 ? 'cliente' : 'clientes'}`, className: 'min-w-52' },
+    ...TRAMOS.map((t): Columna<ClienteCC> => ({
+      key: t.titulo, header: <span className="whitespace-nowrap">{t.titulo} días</span>, alinear: 'right',
+      render: c => importe(t.de(c), t.viejo ? 'font-medium text-warning' : 'text-text'), ordenar: t.de, pie: total(t.de),
+    })),
+    { key: 'a_cuenta', header: <span className="whitespace-nowrap">A cuenta</span>, alinear: 'right', render: c => importe(n(c.a_cuenta), 'text-info'), ordenar: c => n(c.a_cuenta), pie: total(c => n(c.a_cuenta)) },
+    { key: 'saldo', header: 'Saldo', alinear: 'right', render: c => <SaldoCliente c={c} />, ordenar: c => n(c.saldo), pie: total(c => n(c.saldo)) },
+  ]
+  return (
+    // La tabla va recién cuando entra entera: depende del ancho que deja el menú lateral, no del de la pantalla.
+    <div className="@container">
+      <div className="hidden @min-[985px]:block">
+        <DataTable filas={clientes} columnas={columnas} filaKey={c => c.id} onFilaClick={c => onAbrir(c.id)} />
+      </div>
+      <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface @min-[985px]:hidden">
+        {clientes.map(c => (
+          <li key={c.id}>
+            <Link href={`/admin/tesoreria/clientes?cliente=${c.id}`} scroll={false} className="block space-y-2 px-4 py-3 hover:bg-surface2">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1"><DatosCliente c={c} /></div>
+                <div className="max-w-[45%] text-right"><SaldoCliente c={c} /></div>
+              </div>
+              {(TRAMOS.some(t => hay(t.de(c))) || hay(n(c.a_cuenta))) && (
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-3">
+                  {TRAMOS.filter(t => hay(t.de(c))).map(t => (
+                    <div key={t.titulo} className="flex flex-wrap justify-between gap-x-2">
+                      <dt className="text-muted">{t.titulo} días</dt>
+                      <dd className={`tabular-nums ${t.viejo ? 'font-medium text-warning' : 'text-text'}`}>{formatearMonedaExacta(t.de(c))}</dd>
+                    </div>
+                  ))}
+                  {hay(n(c.a_cuenta)) && (
+                    <div className="flex flex-wrap justify-between gap-x-2">
+                      <dt className="text-muted">A cuenta</dt>
+                      <dd className="tabular-nums text-info">{formatearMonedaExacta(n(c.a_cuenta))}</dd>
+                    </div>
+                  )}
+                </dl>
+              )}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -472,7 +525,7 @@ function ModalAplicar({ cobro, pendientes, onClose }: { cobro: CobroFicha; pendi
           Cobro del {formatearFecha(cobro.fecha)} ({cobro.forma}): quedan <span className="font-semibold tabular-nums">{formatearMonedaExacta(libre)}</span> sin aplicar.
         </p>
         <SeleccionFacturas facturas={pendientes} elegidas={elegidas} onCambiar={setElegidas} importe={libre} />
-        <div className="sticky bottom-0 -mx-4 grid grid-cols-2 gap-2 border-t border-border bg-surface px-4 py-3 sm:static sm:mx-0 sm:flex sm:justify-end sm:bg-transparent sm:px-0 sm:pb-0">
+        <div className="sticky -bottom-4 -mx-4 -mb-4 grid grid-cols-2 gap-2 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:flex sm:justify-end sm:bg-transparent sm:px-0 sm:pb-0">
           <button type="button" onClick={onClose} disabled={pendiente} className={`${boton} border border-border text-text hover:bg-surface2`}>Cancelar</button>
           <button type="button" onClick={guardar} disabled={pendiente} className={`${boton} bg-accent text-black hover:opacity-90 disabled:opacity-50`}>
             {pendiente ? <Puntos /> : null} Aplicar

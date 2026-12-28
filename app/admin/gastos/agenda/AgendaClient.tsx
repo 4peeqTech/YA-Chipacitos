@@ -17,18 +17,18 @@ import { ACCIONES } from '@/lib/permisos/catalogo'
 import { useToast } from '@/components/ui/ProveedorUI'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
 import { sumarDias } from '@/lib/fechas'
-import { aPagarAgenda, mismoProveedorPorGasto, totalAPagar, type AgendaFila, type CuentaPago, type FormaPago } from '@/lib/gastos/pagos'
+import { aPagarAgenda, alternarVencimiento, claveVencimiento as clave, deudoresDeAgenda, filasDeProveedor, mismoProveedorPorGasto, totalAPagar, type AgendaFila, type CuentaPago, type Deudor, type FormaPago } from '@/lib/gastos/pagos'
 import { useActualizarFudo } from '../useActualizarFudo'
 import type { EstadoFudo } from '../GastosClient'
 import RegistrarPago, { type ItemAPagar } from '../RegistrarPago'
+import ElegirProveedor from './ElegirProveedor'
 import ResumenesTarjeta, { type CuentaOrigen, type ResumenTarjeta } from './ResumenesTarjeta'
 
 const POR_GRUPO = 50
-const clave = (f: AgendaFila) => `${f.gastoId}:${f.nro}`
 const sinTildes = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-/** Lo elegido, de a un gasto: suma los vencimientos elegidos de cada uno. */
-function aItems(filas: AgendaFila[]): ItemAPagar[] {
+/** Lo elegido, de a un gasto: suma los vencimientos elegidos y lleva todas sus cuotas con saldo, para sumar otra al pagar. */
+function aItems(filas: AgendaFila[], todas: AgendaFila[]): ItemAPagar[] {
   const por = new Map<string, ItemAPagar>()
   for (const f of filas) {
     const it = por.get(f.gastoId)
@@ -39,12 +39,16 @@ function aItems(filas: AgendaFila[]): ItemAPagar[] {
     } else {
       por.set(f.gastoId, {
         gastoId: f.gastoId, esNc: f.esNc, saldo, vence: f.vence, fecha: f.fecha,
-        titulo: [f.comprobante, f.titulo].filter(Boolean).join(' · ') || f.proveedor,
-        detalle: null, local: f.local, deFudo: f.origen === 'fudo',
+        titulo: f.titulo || f.proveedor, comprobante: f.comprobante, local: f.local, deFudo: f.origen === 'fudo',
       })
     }
   }
-  return [...por.values()]
+  return [...por.values()].map(it => {
+    const cuotas = todas.filter(f => f.gastoId === it.gastoId).sort((a, b) => a.vence.localeCompare(b.vence) || a.nro - b.nro)
+    if (it.esNc) return it
+    const ultima = cuotas.findLastIndex(c => filas.some(f => clave(f) === clave(c)))
+    return { ...it, cuotas: cuotas.map(c => ({ nro: c.nro, vence: c.vence, saldo: c.importe })), marcadas: ultima + 1 }
+  })
 }
 
 export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo, resumenes, origenes }: {
@@ -67,7 +71,8 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
   const [busqueda, setBusqueda] = useState('')
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [verMas, setVerMas] = useState<Record<string, number>>({})
-  const [pagando, setPagando] = useState<{ items: ItemAPagar[]; proveedor: string; proveedorId: string | null; forma: string | null; cuentaId: string | null } | null>(null)
+  const [pagando, setPagando] = useState<{ items: ItemAPagar[]; proveedor: string; proveedorId: string | null; forma: string | null; cuentaId: string | null; porProveedor?: boolean; debe?: number } | null>(null)
+  const [eligiendo, setEligiendo] = useState(false)
 
   const semana = sumarDias(hoy, 7)
   const proveedores = [...new Map(filas.map(f => [f.proveedorId ?? `sin:${f.proveedor}`, f.proveedor])).entries()].sort((a, b) => a[1].localeCompare(b[1]))
@@ -95,30 +100,42 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
   ]
 
   const elegidas = filas.filter(f => sel.has(clave(f)))
-  const itemsSel = aItems(elegidas)
+  const itemsSel = aItems(elegidas, filas)
   const provSel = mismoProveedorPorGasto(elegidas)
   const soloNc = elegidas.length > 0 && elegidas.every(f => f.esNc)
   const unGastoSinProv = elegidas.some(f => f.proveedorId == null) && new Set(elegidas.map(f => f.gastoId)).size > 1
 
   function alternar(f: AgendaFila) {
-    setSel(s => {
-      const n = new Set(s)
-      if (n.has(clave(f))) n.delete(clave(f)); else n.add(clave(f))
-      return n
-    })
+    setSel(s => alternarVencimiento(filas, s, f))
   }
 
   function pagarElegidos() {
     if (!provSel || soloNc) return
     const f0 = elegidas[0]
-    setPagando({ items: itemsSel, proveedor: f0.proveedor, proveedorId: f0.proveedorId, forma: f0.formaPago, cuentaId: null })
+    setPagando({ items: itemsSel, proveedor: f0.proveedor, proveedorId: f0.proveedorId, forma: f0.formaPago, cuentaId: null, debe: debeA(f0.proveedorId) })
+  }
+
+  // R6: se elige a quién y cuánto; el pago se reparte solo, de lo que vence antes a lo que vence después.
+  const deudores = deudoresDeAgenda(filas)
+  /** Todo lo que se le debe a ese proveedor, no solo lo elegido. */
+  const debeA = (id: string | null) => deudores.find(d => d.proveedorId === id)?.debe
+  function pagarAProveedor(d: Deudor) {
+    const suyas = filasDeProveedor(filas, d.proveedorId)
+    const primera = suyas.filter(f => !f.esNc).sort((a, b) => a.vence.localeCompare(b.vence))[0]
+    setEligiendo(false)
+    setPagando({ items: aItems(suyas, suyas), proveedor: d.proveedor, proveedorId: d.proveedorId, forma: primera.formaPago, cuentaId: null, porProveedor: true, debe: d.debe })
   }
 
   function confirmarDebito(f: AgendaFila) {
+    // El banco debitó esa cuota: se propone su importe, sin sumarle las anteriores (por eso va sin las cuotas).
     // La forma es la de débito automático (el gasto del mes pudo generarse con otra).
     const debito = formas.find(x => x.tipo === 'debito_automatico')?.nombre ?? f.formaPago
-    setPagando({ items: aItems([f]), proveedor: f.proveedor, proveedorId: f.proveedorId, forma: debito, cuentaId: f.debitoCuentaId })
+    const otrasCuotas = filas.filter(x => x.gastoId === f.gastoId && x.nro !== f.nro).reduce((s, x) => s + x.importe, 0)
+    setPagando({ items: aItems([f], []).map(i => ({ ...i, otrasCuotas })), proveedor: f.proveedor, proveedorId: f.proveedorId, forma: debito, cuentaId: f.debitoCuentaId, debe: debeA(f.proveedorId) })
   }
+
+  const vencimientosDe = new Map<string, number>()
+  for (const f of filas) vencimientosDe.set(f.gastoId, (vencimientosDe.get(f.gastoId) ?? 0) + 1)
 
   const sinConexion = fudo.activo ? fudo.locales.filter(l => l.ultimoError && !respondieron.includes(l.local)) : []
 
@@ -127,8 +144,24 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
       <PageHeader
         icono={IconCalendarDue}
         titulo="Agenda de pagos"
-        descripcion="Lo que hay que pagar, por vencimiento. Elegí uno o varios del mismo proveedor y pagalos juntos."
-        acciones={<AyudaLink seccion="admin" ancla="gastos-agenda" />}
+        descripcion="Lo que hay que pagar, por vencimiento. Tildá los que vas a pagar, o elegí un proveedor y poné cuánto."
+        acciones={
+          <>
+            <AyudaLink seccion="admin" ancla="gastos-agenda" />
+            {deudores.length > 0 && (
+              <button type="button"
+                onClick={() => {
+                  // Con el filtro de proveedor puesto ya se sabe a quién.
+                  const d = deudores.find(x => x.proveedorId === proveedor)
+                  if (d) pagarAProveedor(d)
+                  else setEligiendo(true)
+                }}
+                className="presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-semibold text-black hover:opacity-90">
+                <IconCash size={16} aria-hidden /> Pagar a un proveedor
+              </button>
+            )}
+          </>
+        }
       />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -193,7 +226,7 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
                 </h2>
                 <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
                   {fs.slice(0, n).map(f => (
-                    <FilaAgenda key={clave(f)} f={f} hoy={hoy} elegida={sel.has(clave(f))} onElegir={() => alternar(f)} onConfirmarDebito={() => confirmarDebito(f)} />
+                    <FilaAgenda key={clave(f)} f={f} enCuotas={f.nro > 1 || (vencimientosDe.get(f.gastoId) ?? 0) > 1} hoy={hoy} elegida={sel.has(clave(f))} onElegir={() => alternar(f)} onConfirmarDebito={() => confirmarDebito(f)} />
                   ))}
                 </ul>
                 {fs.length > n && (
@@ -219,6 +252,7 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
                 {unGastoSinProv ? 'Un gasto sin proveedor se paga solo. Si viene de Fudo, vinculalo en Clasificar Fudo › Proveedores.'
                   : !provSel ? 'Un pago es de un solo proveedor: elegí vencimientos de uno solo.'
                   : soloNc ? 'Una nota de crédito sola no se paga: elegí también una factura.'
+                  : itemsSel.some(i => (i.cuotas?.length ?? 0) > 1) ? `${elegidas[0].proveedor} · las cuotas se pagan de la más vieja a la más nueva`
                   : elegidas[0].proveedor}
               </p>
             </div>
@@ -236,9 +270,13 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
         </div>
       )}
 
+      <ElegirProveedor open={eligiendo} deudores={deudores} haySinProveedor={deudas.some(f => !f.proveedorId)}
+        onCerrar={() => setEligiendo(false)} onElegir={pagarAProveedor} />
+
       {pagando && (
         <RegistrarPago
           open
+          porProveedor={pagando.porProveedor}
           proveedor={pagando.proveedor}
           proveedorId={pagando.proveedorId}
           items={pagando.items}
@@ -246,6 +284,7 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
           formas={formas}
           formaInicial={pagando.forma}
           cuentaInicial={pagando.cuentaId}
+          debe={pagando.debe}
           hoy={hoy}
           onCerrar={() => setPagando(null)}
           onListo={() => setSel(new Set())}
@@ -255,8 +294,10 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
   )
 }
 
-function FilaAgenda({ f, hoy, elegida, onElegir, onConfirmarDebito }: {
+function FilaAgenda({ f, enCuotas, hoy, elegida, onElegir, onConfirmarDebito }: {
   f: AgendaFila
+  /** El gasto está partido: se dice qué cuota es. */
+  enCuotas: boolean
   hoy: string
   elegida: boolean
   onElegir: () => void
@@ -266,11 +307,12 @@ function FilaAgenda({ f, hoy, elegida, onElegir, onConfirmarDebito }: {
   return (
     <li className={`flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 ${elegida ? 'bg-accent-bg' : ''}`}>
       <label className="flex min-h-11 min-w-0 flex-1 basis-56 cursor-pointer items-center gap-3">
-        <input type="checkbox" checked={elegida} onChange={onElegir} className="h-5 w-5 shrink-0" aria-label={`Elegir ${f.proveedor} ${f.comprobante ?? ''} ${formatearMonedaExacta(f.importe)}`} />
+        <input type="checkbox" checked={elegida} onChange={onElegir} className="h-5 w-5 shrink-0" aria-label={`Elegir ${f.proveedor} ${f.comprobante ?? ''} ${enCuotas ? `cuota ${f.nro} ` : ''}${formatearMonedaExacta(f.importe)}`} />
         <span className="min-w-0">
           <span className="block text-sm font-medium text-text">{f.proveedor}</span>
           <span className="block text-xs text-muted">
             {[f.comprobante, f.titulo].filter(Boolean).join(' · ')}{f.comprobante || f.titulo ? ' · ' : ''}{f.local}
+            {enCuotas && ` · cuota ${f.nro}`}
             {!f.esNc && <> · {vencida ? 'venció' : 'vence'} el {formatearFecha(f.vence)}</>}
             {f.estado === 'Parcial' && <span className="text-warning"> · pagado en parte</span>}
             {f.origen === 'fudo' && ' · Fudo'}

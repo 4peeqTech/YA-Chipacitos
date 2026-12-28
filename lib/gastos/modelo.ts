@@ -145,9 +145,9 @@ export interface FormRecurrente {
   monto: number | null
   montoVariable: boolean
   formaPago: string
-  diaDelMes: number | null
-  /** null = sin vencimiento. */
-  diasParaVencer: number | null
+  /** 1 a 31: el gasto se crea el día 1 y vence este día. */
+  venceDia: number | null
+  venceMesSiguiente: boolean
   desde: string
   /** '' = sin fin. */
   hasta: string
@@ -159,13 +159,13 @@ export function formRecurrenteInicial(r: RecurrenteFila | null, hoy: string, for
     return {
       nombre: r.nombre ?? '', local: r.local ?? '', cuenta: r.cuenta ?? '',
       proveedorId: r.proveedor_id ?? '', monto: r.monto == null ? null : Number(r.monto), montoVariable: r.monto_variable ?? false,
-      formaPago: r.forma_pago ?? '', diaDelMes: r.dia_del_mes, diasParaVencer: r.dias_para_vencer,
+      formaPago: r.forma_pago ?? '', venceDia: r.vence_dia, venceMesSiguiente: r.vence_mes_siguiente ?? false,
       desde: r.desde ?? hoy, hasta: r.hasta ?? '', observaciones: r.observaciones ?? '',
     }
   }
   return {
     nombre: '', local: '', cuenta: '', proveedorId: '', monto: null, montoVariable: false, formaPago,
-    diaDelMes: Number(hoy.slice(8, 10)) || 1, diasParaVencer: null, desde: hoy, hasta: '', observaciones: '',
+    venceDia: null, venceMesSiguiente: false, desde: hoy, hasta: '', observaciones: '',
   }
 }
 
@@ -178,22 +178,13 @@ export function validarRecurrente(f: FormRecurrente): { campo: CampoRecurrente; 
   if (!f.proveedorId) return { campo: 'proveedorId', mensaje: 'Elegí el proveedor (si no está, dalo de alta).' }
   if (f.monto == null || f.monto <= 0) return { campo: 'monto', mensaje: 'Cargá el monto: tiene que ser mayor a $ 0.' }
   if (!f.formaPago) return { campo: 'formaPago', mensaje: 'Elegí la forma de pago.' }
-  if (f.diaDelMes == null || f.diaDelMes < 1 || f.diaDelMes > 31 || !Number.isInteger(f.diaDelMes)) {
-    return { campo: 'diaDelMes', mensaje: 'El día del mes va del 1 al 31.' }
-  }
-  if (f.diasParaVencer != null && (f.diasParaVencer < 0 || f.diasParaVencer > 120 || !Number.isInteger(f.diasParaVencer))) {
-    return { campo: 'diasParaVencer', mensaje: 'Los días para vencer van de 0 a 120.' }
+  if (f.venceDia == null) return { campo: 'venceDia', mensaje: 'Poné qué día vence.' }
+  if (f.venceDia < 1 || f.venceDia > 31 || !Number.isInteger(f.venceDia)) {
+    return { campo: 'venceDia', mensaje: 'El día en que vence va del 1 al 31.' }
   }
   if (!f.desde) return { campo: 'desde', mensaje: 'Elegí desde cuándo se repite.' }
   if (f.hasta && f.hasta < f.desde) return { campo: 'hasta', mensaje: 'La fecha de fin no puede ser antes del inicio.' }
   return null
-}
-
-/** "el 10 de cada mes", "el último día de cada mes" (el 31). */
-export function textoDia(dia: number | null): string {
-  if (!dia) return '—'
-  if (dia >= 31) return 'el último día de cada mes'
-  return dia > 28 ? `el ${dia} de cada mes (o el último, si el mes es más corto)` : `el ${dia} de cada mes`
 }
 
 /** `pedidoDeFactura` (factura → pedido) sirve para linkear el pedido; v_gastos solo trae su número. */

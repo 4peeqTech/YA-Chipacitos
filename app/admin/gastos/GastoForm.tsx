@@ -20,7 +20,7 @@ import { puede } from '@/lib/permisos/acceso'
 import { ACCIONES } from '@/lib/permisos/catalogo'
 import { formatearFecha, formatearFechaHora, formatearMonedaExacta } from '@/lib/formato'
 import { nombreMesCorto } from '@/lib/gastos/tarjeta'
-import { hoyISO } from '@/lib/fechas'
+import { hoyISO, hoyISOArgentina } from '@/lib/fechas'
 import { mensajeError } from '@/lib/errores'
 import type { CuentaPlan } from '@/lib/gastos/plan'
 import {
@@ -30,15 +30,15 @@ import {
 import { soloClasifica } from '@/lib/gastos/clasificar'
 import { TIPOS_COMPROBANTE, ajustarAlMonto, conDesglose, repartoParaGuardar, vencimientosSegunComprobante } from '@/lib/gastos/carga'
 import {
-  agregarAdjuntoGasto, anularGasto, anularPagoGasto, confirmarCuentaGasto, detalleGasto, guardarGasto, posiblesDuplicados, quitarAdjuntoGasto,
-  type PosibleDuplicado, type VencimientoSaldo,
+  agregarAdjuntoGasto, anularGasto, anularPagoGasto, confirmarCuentaGasto, detalleGasto, gastosDelPago, guardarGasto, posiblesDuplicados, quitarAdjuntoGasto,
+  type GastoDelPago, type PosibleDuplicado, type VencimientoSaldo,
 } from './acciones'
 import { CampoPeriodo, CampoProveedor, SeccionComprobante, SeccionReparto, SeccionVencimientos } from './CamposCarga'
 import EstadoGasto from './EstadoGasto'
 import { MAX_MB_ARCHIVO, TIPOS_ARCHIVO, abrirArchivoGasto, borrarArchivoGasto, subirArchivoGasto } from './archivos'
 import RegistrarPago from './RegistrarPago'
 import { cuentasParaForma } from '@/lib/gastos/formas'
-import type { CuentaPago, FormaPago } from '@/lib/gastos/pagos'
+import { comprobanteCorto, type CuentaPago, type FormaPago } from '@/lib/gastos/pagos'
 import CampoCuenta from './CampoCuenta'
 import HistorialCambios from '@/components/ui/HistorialCambios'
 
@@ -85,7 +85,48 @@ function CuotasPago({ cuotas, caja }: { cuotas: NonNullable<PagoVista['cuotas']>
   )
 }
 
-function FilaPago({ pago, ocupado, puedeAnular, onAnular }: { pago: PagoVista; ocupado: boolean; puedeAnular: boolean; onAnular: (motivo: string) => void }) {
+/** 28-12: el resto de lo que canceló un pago de varios gastos. Se trae al abrirlo. */
+function GastosDelPago({ pago, gastoId }: { pago: PagoVista; gastoId: string }) {
+  const [abierto, setAbierto] = useState(false)
+  const [gastos, setGastos] = useState<GastoDelPago[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  async function alternar() {
+    setAbierto(!abierto)
+    if (abierto || gastos) return
+    setError(null)
+    const r = await gastosDelPago(pago.id)
+    if (r.ok) setGastos(r.data)
+    else setError(r.error)
+  }
+  return (
+    <div className="text-xs text-muted">
+      <p>Parte de un pago de {formatearMonedaExacta(pago.importePago)} que cubre {pago.gastosDelPago} comprobantes</p>
+      <button type="button" onClick={() => void alternar()} aria-expanded={abierto}
+        className="presionable min-h-11 font-semibold text-text underline underline-offset-4">
+        {abierto ? 'Ocultar qué canceló ese pago' : 'Ver qué canceló ese pago'}
+      </button>
+      {abierto && (error ? <p role="alert" className="text-brand-red">{error}</p>
+        : !gastos ? <p className="flex min-h-11 items-center"><Puntos /></p>
+        : (
+          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+            {gastos.map(g => (
+              <li key={g.gastoId} className="flex items-start justify-between gap-3 px-3 py-2">
+                <div className="min-w-0">
+                  <p className="line-clamp-2 break-words text-sm font-medium text-text">{g.nombre}</p>
+                  <p>{[g.detalle, g.gastoId === gastoId && 'este gasto'].filter(Boolean).join(' · ')}</p>
+                </div>
+                <p className={`shrink-0 text-sm font-semibold tabular-nums ${g.monto < 0 ? 'text-success' : 'text-text'}`}>
+                  {g.monto < 0 ? '−' : ''}{formatearMonedaExacta(Math.abs(g.monto))}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ))}
+    </div>
+  )
+}
+
+function FilaPago({ pago, gastoId, ocupado, puedeAnular, onAnular }: { pago: PagoVista; gastoId: string; ocupado: boolean; puedeAnular: boolean; onAnular: (motivo: string) => void }) {
   const [anulando, setAnulando] = useState(false)
   const [motivo, setMotivo] = useState('')
   const anulado = pago.anulado
@@ -103,7 +144,7 @@ function FilaPago({ pago, ocupado, puedeAnular, onAnular }: { pago: PagoVista; o
             {[pago.formaPago, pago.caja && `desde ${pago.caja}`, pago.origen === 'fudo' ? 'desde Fudo' : pago.registradoPor && `por ${pago.registradoPor}`].filter(Boolean).join(' · ')}
           </p>
           {pago.gastosDelPago > 1 && (
-            <p className="text-xs text-muted">Parte de un pago de {formatearMonedaExacta(pago.importePago)} que cubre {pago.gastosDelPago} gastos</p>
+            <GastosDelPago pago={pago} gastoId={gastoId} />
           )}
           {pago.rechazo && (
             <p className="text-xs text-brand-red">
@@ -197,6 +238,10 @@ function SeccionPagos({
   // 20-12: un comprobante solo para el crédito fiscal tampoco se paga.
   const soloIva = gasto.usoGastos === 'solo_iva'
   const sePuedePagar = gasto.saldo > 0 && gasto.estado !== 'Anulado' && !esNC && !soloIva
+  // En cuotas, la fecha que importa es la de la primera sin pagar: la del gasto es siempre la de la cuota 1.
+  const proxima = proximoVencimiento(vencimientos ?? undefined)
+  const vence = proxima ?? gasto.fechaVencimiento
+  const vencido = gasto.vencido && (!proxima || proxima < hoyISOArgentina())
   // G9: uno de Fudo en espera no se paga hasta elegir el mes (la base también lo rechaza).
   const enEspera = gasto.espera?.tipo === 'gasto'
   return (
@@ -216,9 +261,9 @@ function SeccionPagos({
                 : gasto.pagado > 0
                   ? <>Pagado <span className="tabular-nums">{formatearMonedaExacta(gasto.pagado)}</span> de <span className="tabular-nums">{formatearMonedaExacta(gasto.monto)}</span> · falta <span className="font-semibold tabular-nums text-text">{formatearMonedaExacta(gasto.saldo)}</span></>
                   : <>Falta pagar <span className="font-semibold tabular-nums text-text">{formatearMonedaExacta(gasto.saldo)}</span></>}
-            {gasto.fechaVencimiento && sePuedePagar && (
-              <span className={gasto.vencido ? 'font-semibold text-warning' : ''}>
-                {' · '}{gasto.vencido ? 'venció' : 'vence'} el {formatearFecha(gasto.fechaVencimiento)}
+            {vence && sePuedePagar && (
+              <span className={vencido ? 'font-semibold text-warning' : ''}>
+                {' · '}{vencido ? 'venció' : 'vence'} el {formatearFecha(vence)}
               </span>
             )}
           </p>
@@ -250,7 +295,7 @@ function SeccionPagos({
         <p className="flex items-center gap-2 border-t border-border px-4 py-3 text-sm text-muted"><Puntos /> Trayendo los pagos</p>
       ) : pagos && pagos.length > 0 && (
         <ul className="divide-y divide-border border-t border-border bg-surface" aria-label="Historial de pagos">
-          {pagos.map(p => <FilaPago key={p.clave} pago={p} ocupado={ocupado} puedeAnular={puedeAnular} onAnular={motivo => onAnular(p.id, motivo)} />)}
+          {pagos.map(p => <FilaPago key={p.clave} pago={p} gastoId={gasto.id} ocupado={ocupado} puedeAnular={puedeAnular} onAnular={motivo => onAnular(p.id, motivo)} />)}
         </ul>
       )}
     </section>
@@ -329,6 +374,7 @@ export default function GastoForm({
   proveedores,
   formasPago,
   pagoCatalogos,
+  onPagando,
   hoy,
   locales,
   cuentas,
@@ -345,6 +391,8 @@ export default function GastoForm({
   formasPago: string[]
   /** G5: para Registrar pago y «Ya está pagado». */
   pagoCatalogos: { cuentas: CuentaPago[]; formas: FormaPago[] }
+  /** Mientras se paga: el gasto como estaba, para que la ficha no se cierre si sale de la lista. */
+  onPagando?: (gasto: GastoVista | null) => void
   hoy: string
   /** Activos (locales_config); el del gasto se muestra aunque esté inactivo. */
   locales: string[]
@@ -613,7 +661,7 @@ export default function GastoForm({
           cargando={cargandoDetalle}
           ocupado={ocupado}
           conCambios={conCambios}
-          onPagar={puedePagar ? () => setPagando(true) : undefined}
+          onPagar={puedePagar ? () => { setPagando(true); onPagando?.(gasto) } : undefined}
           puedeAnular={puedePagar || puedeAnularGasto}
           onAnular={anularPago}
         />
@@ -1007,7 +1055,7 @@ export default function GastoForm({
         )
       )}
 
-      <div className="sticky bottom-0 -mx-4 border-t border-border bg-surface px-4 py-3 sm:static sm:mx-0 sm:flex sm:items-center sm:bg-transparent sm:px-0 sm:pb-0">
+      <div className="sticky -bottom-4 -mx-4 -mb-4 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:flex sm:items-center sm:bg-transparent sm:px-0 sm:pb-0">
         <div className="grid grid-cols-2 gap-2 sm:ml-auto sm:flex">
           <button type="button" onClick={onCancelar} disabled={ocupado} className={botonSecundario}>
             {!soloLectura && (esNuevo || conCambios) ? 'Cancelar' : 'Cerrar'}
@@ -1030,17 +1078,19 @@ export default function GastoForm({
             saldo: gasto.saldo,
             vence: proximoVencimiento(detalle?.vencimientos) ?? gasto.fechaVencimiento ?? gasto.fecha,
             fecha: gasto.fecha,
-            titulo: gasto.titulo,
-            detalle: gasto.subtitulo || null,
+            titulo: gasto.cuentaNombre || gasto.titulo,
+            descripcion: gasto.fudo?.descripcion || gasto.observaciones || null,
+            comprobante: comprobanteCorto(gasto.comprobante?.tipo ?? null, gasto.comprobante?.numero ?? null),
             local: gasto.local,
             deFudo,
             compraInterna: gasto.usoGastos === 'compra_interna',
+            cuotas: detalle?.vencimientos.filter(v => v.saldo > 0).map(v => ({ nro: v.nro, vence: v.fecha, saldo: v.saldo })),
           }]}
           cuentas={pagoCatalogos.cuentas}
           formas={pagoCatalogos.formas}
           formaInicial={gasto.formaPago}
           hoy={hoy}
-          onCerrar={() => setPagando(false)}
+          onCerrar={() => { setPagando(false); onPagando?.(null) }}
           onListo={() => { void cargarDetalle() }}
         />
       )}

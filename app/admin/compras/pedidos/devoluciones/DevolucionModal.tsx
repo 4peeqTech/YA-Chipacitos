@@ -559,7 +559,7 @@ function Formulario({
       )}
 
       {/* Pie: impacto en vivo + acciones. Sticky, así en el celular el botón siempre se ve. */}
-      <div className="sticky bottom-0 z-10 -mx-4 -mb-4 border-t border-border bg-surface px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:-mb-6 sm:px-6">
+      <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 border-t border-border bg-surface px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6">
         {frasesImpacto.length > 0 && (
           <ul aria-live="polite" className="mb-3 max-h-28 space-y-0.5 overflow-y-auto text-xs sm:text-sm">
             {frasesImpacto.map(f => (

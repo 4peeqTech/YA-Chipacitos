@@ -187,7 +187,7 @@ begin
 
   -- 8. Gastos que se repiten.
   for r in select * from jsonb_to_recordset(d->'recurrentes') x(nombre text, local text, proveedor text, monto numeric, monto_variable boolean,
-             forma_pago text, dia_del_mes int2, dias_para_vencer int2, desde date, hasta date, observaciones text, cuenta text, cuenta_debito text) loop
+             forma_pago text, dia_del_mes int2, dias_para_vencer int2, vence_dia int2, vence_mes_siguiente boolean, desde date, hasta date, observaciones text, cuenta text, cuenta_debito text) loop
     continue when exists (select 1 from gastos_recurrentes g where g.nombre = r.nombre and g.local = r.local);
     p := pg_temp.proveedor_prod(r.proveedor, false);
     if r.proveedor is not null and p.n <> 1 then
@@ -201,8 +201,8 @@ begin
     -- Arranca este mes: con la fecha de QA, producción crearía como deuda los meses que ya pasaron.
     r.desde := greatest(r.desde, date_trunc('month', now() at time zone 'America/Argentina/Buenos_Aires')::date);
     continue when r.hasta < r.desde;
-    insert into gastos_recurrentes (nombre, local, proveedor_id, monto, monto_variable, forma_pago, dia_del_mes, dias_para_vencer, desde, hasta, observaciones, cuenta, cuenta_debito_id)
-    values (r.nombre, r.local, p.id, r.monto, r.monto_variable, r.forma_pago, r.dia_del_mes, r.dias_para_vencer, r.desde, r.hasta, r.observaciones, r.cuenta,
+    insert into gastos_recurrentes (nombre, local, proveedor_id, monto, monto_variable, forma_pago, dia_del_mes, dias_para_vencer, vence_dia, vence_mes_siguiente, desde, hasta, observaciones, cuenta, cuenta_debito_id)
+    values (r.nombre, r.local, p.id, r.monto, r.monto_variable, r.forma_pago, r.dia_del_mes, r.dias_para_vencer, r.vence_dia, r.vence_mes_siguiente, r.desde, r.hasta, r.observaciones, r.cuenta,
             pg_temp.caja_prod(r.cuenta_debito));
     insert into config_cambios (que, detalle) values ('Gasto que se repite', r.nombre || ' · ' || r.local || ' · desde ' || to_char(r.desde, 'DD-MM-YYYY'));
   end loop;

@@ -68,7 +68,7 @@ export const ETIQUETA_USO: Record<UsoGastos, string> = {
   solo_iva: 'Solo crédito fiscal',
 }
 
-const sinAcentos = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+export const sinAcentos = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
 /** Cuentas imputables que se eligen en Gastos, en el orden del plan. */
 export function cuentasDeGastos(plan: CuentaPlan[]): CuentaPlan[] {
