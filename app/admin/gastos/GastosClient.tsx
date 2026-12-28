@@ -231,6 +231,8 @@ export default function GastosClient({
     if (filtros.cuenta && !lista.some(o => o.value === filtros.cuenta)) lista.unshift({ value: filtros.cuenta, label: filtros.cuenta, grupo: 'Elegida' })
     return lista
   }, [cuentas, filtros.cuenta])
+  // Pagado entero, un gasto puede salir de la lista por el filtro: se guarda mientras se ve qué canceló el pago.
+  const [pagandoGasto, setPagandoGasto] = useState<GastoVista | null>(null)
   const suelto = useMemo(() => (gastoSuelto ? armarGastos([gastoSuelto], pedidoDeFactura)[0] ?? null : null), [gastoSuelto, pedidoDeFactura])
 
   function ir(cambios: Partial<FiltrosLista>) {
@@ -284,7 +286,7 @@ export default function GastosClient({
   const periodoKpi = filtros.estado === 'espera' && filtros.desde && filtros.hasta ? ` · ${etiquetaDeRango(filtros.desde, filtros.hasta)}` : ''
 
   const gastoAbierto = abierto && abierto !== 'nuevo'
-    ? gastos.find(g => g.id === abierto.id) ?? (suelto?.id === abierto.id ? suelto : null)
+    ? gastos.find(g => g.id === abierto.id) ?? (suelto?.id === abierto.id ? suelto : null) ?? (pagandoGasto?.id === abierto.id ? pagandoGasto : null)
     : null
   const modalAbierto = abierto === 'nuevo' || gastoAbierto != null
 
@@ -609,6 +611,7 @@ export default function GastosClient({
             proveedores={proveedores}
             formasPago={formasPago}
             pagoCatalogos={pagoCatalogos}
+            onPagando={setPagandoGasto}
             hoy={hoy}
             locales={localesCarga}
             cuentas={cuentas}

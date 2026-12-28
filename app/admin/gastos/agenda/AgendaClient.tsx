@@ -39,8 +39,7 @@ function aItems(filas: AgendaFila[], todas: AgendaFila[]): ItemAPagar[] {
     } else {
       por.set(f.gastoId, {
         gastoId: f.gastoId, esNc: f.esNc, saldo, vence: f.vence, fecha: f.fecha,
-        titulo: [f.comprobante, f.titulo].filter(Boolean).join(' · ') || f.proveedor,
-        detalle: null, local: f.local, deFudo: f.origen === 'fudo',
+        titulo: f.titulo || f.proveedor, comprobante: f.comprobante, local: f.local, deFudo: f.origen === 'fudo',
       })
     }
   }
@@ -72,7 +71,7 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
   const [busqueda, setBusqueda] = useState('')
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [verMas, setVerMas] = useState<Record<string, number>>({})
-  const [pagando, setPagando] = useState<{ items: ItemAPagar[]; proveedor: string; proveedorId: string | null; forma: string | null; cuentaId: string | null; porProveedor?: boolean } | null>(null)
+  const [pagando, setPagando] = useState<{ items: ItemAPagar[]; proveedor: string; proveedorId: string | null; forma: string | null; cuentaId: string | null; porProveedor?: boolean; debe?: number } | null>(null)
   const [eligiendo, setEligiendo] = useState(false)
 
   const semana = sumarDias(hoy, 7)
@@ -113,16 +112,18 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
   function pagarElegidos() {
     if (!provSel || soloNc) return
     const f0 = elegidas[0]
-    setPagando({ items: itemsSel, proveedor: f0.proveedor, proveedorId: f0.proveedorId, forma: f0.formaPago, cuentaId: null })
+    setPagando({ items: itemsSel, proveedor: f0.proveedor, proveedorId: f0.proveedorId, forma: f0.formaPago, cuentaId: null, debe: debeA(f0.proveedorId) })
   }
 
   // R6: se elige a quién y cuánto; el pago se reparte solo, de lo que vence antes a lo que vence después.
   const deudores = deudoresDeAgenda(filas)
+  /** Todo lo que se le debe a ese proveedor, no solo lo elegido. */
+  const debeA = (id: string | null) => deudores.find(d => d.proveedorId === id)?.debe
   function pagarAProveedor(d: Deudor) {
     const suyas = filasDeProveedor(filas, d.proveedorId)
     const primera = suyas.filter(f => !f.esNc).sort((a, b) => a.vence.localeCompare(b.vence))[0]
     setEligiendo(false)
-    setPagando({ items: aItems(suyas, suyas), proveedor: d.proveedor, proveedorId: d.proveedorId, forma: primera.formaPago, cuentaId: null, porProveedor: true })
+    setPagando({ items: aItems(suyas, suyas), proveedor: d.proveedor, proveedorId: d.proveedorId, forma: primera.formaPago, cuentaId: null, porProveedor: true, debe: d.debe })
   }
 
   function confirmarDebito(f: AgendaFila) {
@@ -130,7 +131,7 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
     // La forma es la de débito automático (el gasto del mes pudo generarse con otra).
     const debito = formas.find(x => x.tipo === 'debito_automatico')?.nombre ?? f.formaPago
     const otrasCuotas = filas.filter(x => x.gastoId === f.gastoId && x.nro !== f.nro).reduce((s, x) => s + x.importe, 0)
-    setPagando({ items: aItems([f], []).map(i => ({ ...i, otrasCuotas })), proveedor: f.proveedor, proveedorId: f.proveedorId, forma: debito, cuentaId: f.debitoCuentaId })
+    setPagando({ items: aItems([f], []).map(i => ({ ...i, otrasCuotas })), proveedor: f.proveedor, proveedorId: f.proveedorId, forma: debito, cuentaId: f.debitoCuentaId, debe: debeA(f.proveedorId) })
   }
 
   const vencimientosDe = new Map<string, number>()
@@ -283,6 +284,7 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
           formas={formas}
           formaInicial={pagando.forma}
           cuentaInicial={pagando.cuentaId}
+          debe={pagando.debe}
           hoy={hoy}
           onCerrar={() => setPagando(null)}
           onListo={() => setSel(new Set())}

@@ -8,6 +8,7 @@ import type { AdjuntoFila, PagoFila } from '@/lib/gastos/modelo'
 import type { ChequeFila } from '@/lib/gastos/cheques'
 import { nombrePeriodo } from '@/lib/gastos/periodos'
 import { faltaParaCreditoFiscal } from '@/lib/gastos/carga'
+import { comprobanteCorto, identificarGasto } from '@/lib/gastos/pagos'
 import { enviarPush } from '@/lib/push/sendPush'
 
 export interface VencimientoSaldo { nro: number; fecha: string; importe: number; pagado: number; saldo: number }
@@ -287,6 +288,58 @@ export async function detalleGasto(id: string): Promise<Resultado<{ pagos: PagoF
   }
 }
 
+/** 28-12: cómo describió cada gasto quien lo cargó (o Fudo), para reconocerlo al pagar. Solo lectura. */
+export async function descripcionesGastos(ids: string[]): Promise<Resultado<Record<string, string>>> {
+  const p = z.array(z.uuid()).max(1000).safeParse(ids)
+  if (!p.success) return fallo(null, 'No pudimos traer el detalle de los gastos.')
+  try {
+    const supabase = await createClientTipado()
+    // De a tandas: los ids van en la dirección y no puede ser tan larga.
+    const tandas = Array.from({ length: Math.ceil(p.data.length / 100) }, (_, i) => p.data.slice(i * 100, (i + 1) * 100))
+    const rs = await Promise.all(tandas.map(t => supabase.from('gastos').select('id, observaciones, fudo_descripcion').in('id', t)))
+    const error = rs.find(r => r.error)?.error
+    if (error) return fallo(error, 'No pudimos traer el detalle de los gastos.')
+    return ok(Object.fromEntries(rs.flatMap(r => r.data ?? []).flatMap(g => {
+      const d = g.fudo_descripcion?.trim() || g.observaciones?.trim()
+      return g.id && d ? [[g.id, d]] : []
+    })))
+  } catch (e) {
+    return fallo(e, 'No pudimos traer el detalle de los gastos.')
+  }
+}
+
+export interface GastoDelPago { gastoId: string; nombre: string; detalle: string; monto: number }
+
+/** 28-12: qué canceló un pago ya hecho, gasto por gasto; las notas de crédito, al final y en negativo. */
+export async function gastosDelPago(pagoId: string): Promise<Resultado<GastoDelPago[]>> {
+  if (!z.uuid().safeParse(pagoId).success) return fallo(null, 'No encontramos ese pago. Recargá la página.')
+  const mensaje = 'No pudimos traer qué canceló ese pago. Probá de nuevo.'
+  try {
+    const supabase = await createClientTipado()
+    // Las filas con cheque son la vuelta atrás de un cheque rechazado, no algo que el pago canceló.
+    const { data: filas, error } = await supabase.from('v_gastos_pagos').select('gasto_id, monto').eq('id', pagoId).is('cheque_id', null)
+    if (error) return fallo(error, mensaje)
+    const montos = new Map<string, number>()
+    for (const f of filas ?? []) if (f.gasto_id) montos.set(f.gasto_id, (montos.get(f.gasto_id) ?? 0) + Number(f.monto ?? 0))
+    const { data: gastos, error: errorGastos } = await supabase.from('v_gastos')
+      .select('id, fecha, cuenta_nombre, observaciones, fudo_descripcion, comprobante_tipo, comprobante_numero').in('id', [...montos.keys()])
+    if (errorGastos) return fallo(errorGastos, mensaje)
+    const por = new Map((gastos ?? []).map(g => [g.id, g]))
+    return ok([...montos].map(([gastoId, monto]) => {
+      const g = por.get(gastoId)
+      return {
+        gastoId, monto: Math.round(monto * 100) / 100, fecha: g?.fecha ?? '',
+        ...identificarGasto({
+          esNc: g?.comprobante_tipo === 'NC', cuenta: g?.cuenta_nombre ?? null, descripcion: g?.fudo_descripcion?.trim() || g?.observaciones || null,
+          comprobante: comprobanteCorto(g?.comprobante_tipo ?? null, g?.comprobante_numero ?? null),
+        }),
+      }
+    }).sort((a, b) => Number(a.monto < 0) - Number(b.monto < 0) || a.fecha.localeCompare(b.fecha))
+      .map(({ gastoId, nombre, detalle, monto }) => ({ gastoId, nombre, detalle, monto })))
+  } catch (e) {
+    return fallo(e, mensaje)
+  }
+}
 
 /** G3 (D4): un gasto no se borra, se anula con motivo y queda en el historial. */
 export async function anularGasto(id: string, motivo: string): Promise<Resultado<null>> {

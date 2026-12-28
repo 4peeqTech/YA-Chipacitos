@@ -15,19 +15,23 @@ import { puede } from '@/lib/permisos/acceso'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
 import { mensajeError } from '@/lib/errores'
 import { TIPOS_CUENTA, cuentaQuePide, cuentasParaForma, type TipoCuenta } from '@/lib/gastos/formas'
-import { conCuotas, cuantasCuotas, cuotasAPagar, estaPartido, repartir, repartirPorVencimiento, totalAPagar, type CuentaPago, type CuotaPendiente, type FormaPago, type ItemPago } from '@/lib/gastos/pagos'
+import { conCuotas, cuantasCuotas, cuotasAPagar, estaPartido, identificarGasto, queCancela, repartir, repartirPorVencimiento, totalAPagar, type CuentaPago, type CuotaPendiente, type FormaPago, type ItemPago } from '@/lib/gastos/pagos'
 import { chequesPorCuota, resumenTerceros, tipoTexto, totalCheques, validarChequesPropios, type ChequeFila, type ChequeNuevo } from '@/lib/gastos/cheques'
 import { cuotasDeCompra, nombreMesCorto } from '@/lib/gastos/tarjeta'
 import ModalCuenta, { type UnidadCuenta } from '../cajas/ModalCuenta'
 import { unidadesParaCuenta } from '../tesoreria/acciones'
-import { chequesEnCartera, registrarPago, saldoFavorProveedor } from './acciones'
+import { chequesEnCartera, descripcionesGastos, registrarPago, saldoFavorProveedor } from './acciones'
+import { ListaCancela, PagoRegistrado, type PagoHecho, type RenglonCancela } from './QueCancela'
 import { MAX_MB_ARCHIVO, TIPOS_ARCHIVO, subirArchivoGasto } from './archivos'
 
 const botonSecundario = 'presionable min-h-11 inline-flex items-center justify-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2 disabled:opacity-50'
 
 export interface ItemAPagar extends ItemPago {
+  /** La cuenta del gasto. */
   titulo: string
-  detalle: string | null
+  /** Lo que escribió quien lo cargó. Sin definir, se busca al abrir. */
+  descripcion?: string | null
+  comprobante: string | null
   local: string
   deFudo?: boolean
   /** Compra de un local a la fábrica: se paga con la liquidación semanal; a mano, solo si hace falta (20-12). */
@@ -52,6 +56,8 @@ interface Props {
   formaInicial: string | null
   /** «Confirmar débito»: la cuenta del débito automático. */
   cuentaInicial?: string | null
+  /** Todo lo que se le debe al proveedor, si se sabe: para decir cuánto le queda después del pago. */
+  debe?: number
   hoy: string
   onCerrar: () => void
   onListo?: () => void
@@ -66,6 +72,12 @@ type ChequeEnForm = ChequeNuevo & { clave: number; cuota?: string }
 /** El cuerpo se monta al abrir (Modal no dibuja nada cerrado): arranca limpio cada vez. */
 export default function RegistrarPago(props: Props) {
   const toast = useToast()
+  // 28-12: guardado el pago, la ventana queda abierta con lo que canceló.
+  const [hecho, setHecho] = useState<PagoHecho | null>(null)
+  function cerrar() {
+    setHecho(null)
+    props.onCerrar()
+  }
   // 23-12 (Ceci): si el banco no está, se agrega acá mismo sin perder lo cargado en el pago.
   const [alta, setAlta] = useState<{ tipos: TipoCuenta[]; alGuardar: (id: string) => void } | null>(null)
   const [unidades, setUnidades] = useState<UnidadCuenta[] | null>(null)
@@ -87,8 +99,9 @@ export default function RegistrarPago(props: Props) {
 
   return (
     <>
-      <Modal open={props.open} onClose={props.onCerrar} title={`Pagar a ${props.proveedor}`} size="lg" pantallaCompletaMobile>
-        <Cuerpo {...props} cuentas={cuentas} onAgregarCuenta={agregarCuenta} />
+      <Modal open={props.open} onClose={cerrar} title={hecho ? 'Pago registrado' : `Pagar a ${props.proveedor}`} size="lg" pantallaCompletaMobile>
+        {hecho ? <PagoRegistrado pago={hecho} hoy={props.hoy} onListo={cerrar} />
+          : <Cuerpo {...props} onCerrar={cerrar} cuentas={cuentas} onAgregarCuenta={agregarCuenta} onHecho={setHecho} />}
       </Modal>
       <ModalCuenta open={props.open && !!alta} onClose={() => setAlta(null)} cuenta={null} unidades={unidades} hoy={props.hoy}
         tipos={alta?.tipos} onGuardada={c => {
@@ -101,13 +114,24 @@ export default function RegistrarPago(props: Props) {
   )
 }
 
-function Cuerpo({ proveedorId, items: gastos, porProveedor = false, cuentas, formas, formaInicial, cuentaInicial, hoy, onCerrar, onListo, onAgregarCuenta }: Props & {
+function Cuerpo({ proveedor, proveedorId, items: gastos, porProveedor = false, cuentas, formas, formaInicial, cuentaInicial, debe, hoy, onCerrar, onListo, onAgregarCuenta, onHecho }: Props & {
+  onHecho: (pago: PagoHecho) => void
   onAgregarCuenta: (tipos: TipoCuenta[], alGuardar: (id: string) => void) => void
 }) {
   const toast = useToast()
   const acceso = useAcceso()
   const gestionaCuentas = !!acceso && (acceso.esAdmin || puede(acceso, 'tesoreria.gestionar'))
   const [pendiente, startTransition] = useTransition()
+  // Cómo se describió cada gasto. Si no llega, se ve la cuenta y el comprobante. Va antes que las otras
+  // consultas: las acciones salen de a una y esto es lo primero que se lee.
+  const [descripciones, setDescripciones] = useState<Record<string, string>>({})
+  const sinDescripcion = gastos.filter(i => !i.esNc && i.descripcion === undefined).map(i => i.gastoId).join()
+  useEffect(() => {
+    if (!sinDescripcion) return
+    let vigente = true
+    void descripcionesGastos(sinDescripcion.split(',')).then(r => { if (vigente && r.ok) setDescripciones(r.data) })
+    return () => { vigente = false }
+  }, [sinDescripcion])
   const [saldoFavor, setSaldoFavor] = useState(0)
   const [usarFavor, setUsarFavor] = useState(true)
   // R3: de cada gasto en cuotas se paga lo marcado; todo lo que sigue trabaja sobre ese saldo.
@@ -120,6 +144,7 @@ function Cuerpo({ proveedorId, items: gastos, porProveedor = false, cuentas, for
     const g = gastos.find(i => i.gastoId === id)
     return (g?.cuotas ?? []).slice(g ? cuantasCuotas(g, marcadas) : 0).reduce((s, c) => s + c.saldo, g?.otrasCuotas ?? 0)
   }
+  const identificar = (g: ItemAPagar) => identificarGasto({ esNc: g.esNc, cuenta: g.titulo, descripcion: g.descripcion ?? descripciones[g.gastoId] ?? null, comprobante: g.comprobante })
   const quedanCuotas = enCuotas.some(i => sinMarcar(i.gastoId) > 0)
   const total = totalAPagar(items)
 
@@ -260,6 +285,17 @@ function Cuerpo({ proveedorId, items: gastos, porProveedor = false, cuentas, for
     : !aplicaciones.some(a => a.monto > 0) ? 'Elegí al menos un gasto para pagar.'
     : null)
 
+  // Qué se cancela, gasto por gasto; las notas de crédito, al final.
+  const renglones: RenglonCancela[] = aplicaciones.map(a => {
+    const g = gastos.find(i => i.gastoId === a.gastoId)!
+    return { ...queCancela(g, a.monto), ...identificar(g), fecha: g.fecha, local: g.local, vence: items.find(i => i.gastoId === a.gastoId)!.vence }
+  }).sort((a, b) => Number(a.estado === 'nc') - Number(b.estado === 'nc'))
+  const leQueda = debe == null ? null : Math.max(Math.round((debe - sumaAplicada) * 100) / 100, 0)
+  // Pagando a un proveedor se ve lo que se cancela; lo demás se resume (puede tener decenas de facturas).
+  const sinImporte = !esFavor && !(importeEfectivo > 0) && !manual && (porProveedor || !usar)
+  const aLaVista = porProveedor && !manual ? renglones.filter(x => x.monto !== 0) : renglones
+  const intactos = porProveedor && !manual ? renglones.filter(x => x.monto === 0) : []
+
   // El cheque propio mueve la cuenta recién al debitarse: el aviso de ajuste no aplica.
   const ajusteDespues = llevaCuenta && !esPropio && cuenta?.ultimoAjuste && fecha && fecha <= cuenta.ultimoAjuste ? cuenta.ultimoAjuste : null
 
@@ -303,19 +339,59 @@ function Cuerpo({ proveedorId, items: gastos, porProveedor = false, cuentas, for
         ...(esTarjeta ? { cuotas } : {}),
       })
       if (!r.ok) { toast.error(r.error); return }
-      toast.success(`Pago registrado · ${formatearMonedaExacta(esFavor ? usar : importeEfectivo)}${usar && !esFavor ? ` más ${formatearMonedaExacta(usar)} a favor` : ''}`
-        + (esTerceros && terceros.aFavor > 0 ? ` · quedan ${formatearMonedaExacta(terceros.aFavor)} a favor del proveedor` : ''))
       onListo?.()
-      onCerrar()
+      onHecho({
+        importe: esFavor ? usar : importeEfectivo,
+        como: [forma, formatearFecha(fecha), llevaCuenta && cuenta ? `desde ${cuenta.nombre}` : null].filter(Boolean).join(' · '),
+        favorUsado: esFavor ? 0 : usar,
+        quedaAFavor: esTerceros ? terceros.aFavor : 0,
+        renglones: renglones.filter(x => x.monto !== 0),
+        proveedor,
+        debe: leQueda,
+      })
     })
   }
 
   const ocupado = pendiente || subiendo
-  const nombreDe = (id: string) => items.find(i => i.gastoId === id)
-  // Pagando a un proveedor se ve lo que se cancela; lo demás se resume (puede tener decenas de facturas).
-  const sinImporte = porProveedor && !esFavor && !(importeEfectivo > 0)
-  const aLaVista = porProveedor && !manual ? aplicaciones.filter(a => a.monto !== 0) : aplicaciones
-  const intactos = porProveedor && !manual ? aplicaciones.filter(a => a.monto === 0) : []
+  // Va pegado a donde se decide cuánto se paga: arriba, o debajo de los cheques si se pagan con la cartera.
+  const queCancelas = (
+    <section aria-label="Qué cancelás con este pago" className="space-y-2">
+      <p className="text-xs font-semibold uppercase tracking-wider text-accent-fg">Qué cancelás con este pago</p>
+      {sinImporte ? (
+        <p className="rounded-xl border border-border px-4 py-3 text-sm text-muted">
+          {esTerceros ? 'Elegí los cheques' : porProveedor ? 'Poné cuánto le pagás' : 'Poné el importe'} y acá ves qué se cancela.
+        </p>
+      ) : (
+        <>
+          <ListaCancela renglones={aLaVista} hoy={hoy} entera={!!manual} campo={manual ? x => (
+            <div className="w-36">
+              <CampoImporte value={manual[x.gastoId] ?? null} onChange={v => setManual(m => ({ ...(m ?? {}), [x.gastoId]: v }))}
+                ariaLabel={`Cuánto se aplica a ${x.nombre}`} className={`${controlClass} min-h-11 text-right tabular-nums`} />
+            </div>
+          ) : undefined} />
+          {intactos.length > 0 && (
+            <p className="text-xs text-muted">
+              {intactos.length === 1 ? 'Queda 1 gasto más sin tocar' : `Quedan ${intactos.length} gastos más sin tocar`}, por {formatearMonedaExacta(intactos.reduce((s, x) => s + x.falta, 0))}.
+            </p>
+          )}
+          {leQueda != null && (
+            <p className="text-xs text-muted">
+              {leQueda > 0.004 ? `Después de este pago le quedás debiendo ${formatearMonedaExacta(leQueda)}.` : 'Con este pago no le quedás debiendo nada.'}
+            </p>
+          )}
+          {items.filter(i => !i.esNc).length > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <button type="button" className="presionable min-h-11 text-xs font-semibold underline underline-offset-4"
+                onClick={() => setManual(manual ? null : Object.fromEntries(auto.aplicaciones.map(a => [a.gastoId, a.monto])))}>
+                {manual ? 'Repartir solo' : 'Elegir cuánto a cada uno'}
+              </button>
+              {!manual && <p className="text-xs text-muted">Se reparte de lo que vence antes a lo que vence después.</p>}
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  )
 
   return (
     <div className="space-y-5">
@@ -341,7 +417,7 @@ function Cuerpo({ proveedorId, items: gastos, porProveedor = false, cuentas, for
             const n = cuantasCuotas(g, marcadas)
             return (
               <div key={g.gastoId} className="space-y-1">
-                {gastos.length > 1 && <p className="text-sm font-medium text-text">{g.titulo}</p>}
+                {gastos.length > 1 && <p className="text-sm font-medium text-text">{Object.values(identificar(g)).join(' · ')}</p>}
                 <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
                   {g.cuotas!.map((c, i) => (
                     <li key={c.nro}>
@@ -386,6 +462,8 @@ function Cuerpo({ proveedorId, items: gastos, porProveedor = false, cuentas, for
           {esTerceros && <p className="text-sm text-muted">Lo que pagás es la suma de los cheques que elijas de la cartera.</p>}
         </section>
       )}
+
+      {!esTerceros && queCancelas}
 
       <Field label="Forma de pago" obligatorio>
         <ChipGroup
@@ -578,61 +656,7 @@ function Cuerpo({ proveedorId, items: gastos, porProveedor = false, cuentas, for
         </section>
       )}
 
-      <section aria-label="Cómo se aplica" className="space-y-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-accent-fg">Cómo se aplica</p>
-          {items.filter(i => !i.esNc).length > 1 && !sinImporte && (
-            manual
-              ? <button type="button" onClick={() => setManual(null)} className="presionable min-h-11 text-xs font-semibold underline underline-offset-4">Repartir solo</button>
-              : <button type="button" onClick={() => setManual(Object.fromEntries(auto.aplicaciones.map(a => [a.gastoId, a.monto])))}
-                  className="presionable min-h-11 text-xs font-semibold underline underline-offset-4">Elegir cuánto a cada uno</button>
-          )}
-        </div>
-        {!manual && <p className="text-xs text-muted">De lo que vence antes a lo que vence después. La nota de crédito descuenta primero.</p>}
-        {sinImporte ? (
-          <p className="rounded-xl border border-border px-4 py-3 text-sm text-muted">
-            {esTerceros ? 'Elegí los cheques' : 'Poné cuánto le pagás'} y acá ves qué se cancela.
-          </p>
-        ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
-          {aLaVista.map(a => {
-            const it = nombreDe(a.gastoId)!
-            const otras = sinMarcar(a.gastoId)
-            return (
-              <li key={a.gastoId} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
-                <div className="min-w-0 flex-1 basis-48">
-                  <p className="text-sm font-medium text-text">{it.titulo}</p>
-                  <p className="text-xs text-muted">
-                    {it.local}{it.detalle ? ` · ${it.detalle}` : ''}
-                    {it.esNc ? ' · nota de crédito: se usa entera'
-                      : ` · vence ${formatearFecha(it.vence)} · `}
-                    {!it.esNc && (a.queda <= 0.004
-                      ? otras > 0.004 ? <span>quedan {formatearMonedaExacta(otras)} en las otras cuotas</span> : <span className="text-success">queda pagado</span>
-                      : a.monto > 0 ? <span className="text-warning">queda en parte: faltan {formatearMonedaExacta(a.queda + otras)}</span>
-                      : <span>no le llega</span>)}
-                  </p>
-                </div>
-                {manual && !it.esNc ? (
-                  <div className="w-36">
-                    <CampoImporte value={manual[a.gastoId] ?? null} onChange={v => setManual(m => ({ ...(m ?? {}), [a.gastoId]: v }))}
-                      ariaLabel={`Cuánto se aplica a ${it.titulo}`} className={`${controlClass} min-h-11 text-right tabular-nums`} />
-                  </div>
-                ) : (
-                  <p className={`text-sm font-semibold tabular-nums ${a.monto < 0 ? 'text-success' : 'text-text'}`}>
-                    {a.monto < 0 ? '−' : ''}{formatearMonedaExacta(Math.abs(a.monto))}
-                  </p>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-        )}
-        {intactos.length > 0 && !sinImporte && (
-          <p className="text-xs text-muted">
-            {intactos.length === 1 ? 'Queda 1 gasto más sin tocar' : `Quedan ${intactos.length} gastos más sin tocar`}, por {formatearMonedaExacta(intactos.reduce((s, a) => s + a.queda, 0))}.
-          </p>
-        )}
-      </section>
+      {esTerceros && queCancelas}
 
       {ajusteDespues && (
         <p className="flex gap-2 rounded-xl border border-warning bg-warning-bg px-4 py-3 text-sm font-medium text-warning">
