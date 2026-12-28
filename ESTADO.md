@@ -43,6 +43,7 @@
 
 ## Hecho recientemente
 
+- 2026-12-28: Gastos que se repiten, primera parte: quedó escrito el cambio de base de datos para que se creen siempre el día 1 y solo se elija qué día vencen, de ese mes o del siguiente. No se aplicó en ninguna base; se probó aparte, en una base vacía en la computadora. Falta la pantalla nueva y aplicarlo, después de la salida. Está en la rama aparte bloque2/ceci-r2-r5.
 - 2026-12-28: Cinco arreglos de pantalla que pidió Ceci el 23-12: buscador en el filtro de cuenta de Gastos, agregar un banco sin salir del pago, cuentas sin saldo inicial apagadas y con el motivo, elegir por fechas las compras de la liquidación semanal, y Clientes en una tabla por antigüedad de la deuda. No necesitó migración. Está en la rama aparte bloque2/ceci-r2-r5: no sale el martes 29.
 - 2026-12-28: Pagar un gasto por cuota: se eligen las cuotas, de la más vieja a la más nueva, y con cheque propio se arma un cheque por cuota con su fecha y su importe, así Ceci solo pone los números. Se probó que la proyección cuenta cada importe una sola vez. No necesitó migración. Está en la rama aparte bloque2/ceci-r2-r5: no sale el martes 29.
 - 2026-12-28: Partir un gasto en cuotas sin calculadora: completar una cuota con lo que falta, escribir porcentajes o armar cuotas iguales cada tantos días. Está en la rama aparte bloque2/ceci-r2-r5: no sale el martes 29.
