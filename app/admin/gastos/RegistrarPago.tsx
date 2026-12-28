@@ -227,6 +227,8 @@ function Cuerpo({ proveedor, proveedorId, items: gastos, porProveedor = false, c
     : auto.aplicaciones
   const sumaAplicada = Math.round(aplicaciones.reduce((s, a) => s + a.monto, 0) * 100) / 100
   const disponible = Math.round((importeEfectivo + usar) * 100) / 100
+  /** Lo que no se aplica de los cheques de terceros queda a favor del proveedor, también si se repartió a mano. */
+  const sobraDeCheques = esTerceros ? Math.max(Math.round((disponible - sumaAplicada) * 100) / 100, 0) : 0
 
   const errorCheques = esPropio ? (porProveedor && !(meta > 0) ? 'Poné cuánto le pagás.' : validarChequesPropios(chequesNuevos, fecha))
     : esTerceros && elegidosCartera.length === 0 ? 'Elegí los cheques de la cartera con los que pagás.'
@@ -344,7 +346,7 @@ function Cuerpo({ proveedor, proveedorId, items: gastos, porProveedor = false, c
         importe: esFavor ? usar : importeEfectivo,
         como: [forma, formatearFecha(fecha), llevaCuenta && cuenta ? `desde ${cuenta.nombre}` : null].filter(Boolean).join(' · '),
         favorUsado: esFavor ? 0 : usar,
-        quedaAFavor: esTerceros ? terceros.aFavor : 0,
+        quedaAFavor: sobraDeCheques,
         renglones: renglones.filter(x => x.monto !== 0),
         proveedor,
         debe: leQueda,
@@ -373,6 +375,9 @@ function Cuerpo({ proveedor, proveedorId, items: gastos, porProveedor = false, c
             <p className="text-xs text-muted">
               {intactos.length === 1 ? 'Queda 1 gasto más sin tocar' : `Quedan ${intactos.length} gastos más sin tocar`}, por {formatearMonedaExacta(intactos.reduce((s, x) => s + x.falta, 0))}.
             </p>
+          )}
+          {manual && sobraDeCheques > 0 && (
+            <p className="text-xs font-medium text-success">De los cheques sobran {formatearMonedaExacta(sobraDeCheques)}: quedan a favor del proveedor.</p>
           )}
           {leQueda != null && (
             <p className="text-xs text-muted">
