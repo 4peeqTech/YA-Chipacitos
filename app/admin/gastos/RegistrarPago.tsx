@@ -230,6 +230,8 @@ function Cuerpo({ proveedor, proveedorId, items: gastos, porProveedor = false, c
   /** Lo que no se aplica de los cheques de terceros queda a favor del proveedor, también si se repartió a mano. */
   const sobraDeCheques = esTerceros ? Math.max(Math.round((disponible - sumaAplicada) * 100) / 100, 0) : 0
 
+  /** Con lo que tiene a favor alcanza: no sale plata, así que solo se registra con «Saldo a favor». */
+  const favorCubreTodo = !esFavor && !esTerceros && usar > 0 && aPagar === 0
   const errorCheques = esPropio ? (porProveedor && !(meta > 0) ? 'Poné cuánto le pagás.' : validarChequesPropios(chequesNuevos, fecha))
     : esTerceros && elegidosCartera.length === 0 ? 'Elegí los cheques de la cartera con los que pagás.'
     : null
@@ -272,6 +274,7 @@ function Cuerpo({ proveedor, proveedorId, items: gastos, porProveedor = false, c
     : `lo que falta pagar (${formatearMonedaExacta(aPagar)}).`
   const error =
     !forma ? 'Elegí la forma de pago.'
+    : favorCubreTodo ? 'Lo que tiene a favor alcanza para pagar todo: elegí la forma «Saldo a favor», o destildá «Usar…» para pagar con plata.'
     : llevaCuenta && !cuenta ? (esPropio ? 'Elegí de qué banco son los cheques.' : 'Elegí de qué cuenta sale la plata.')
     : !fecha ? 'Elegí la fecha del pago.'
     : errorCheques
@@ -344,7 +347,7 @@ function Cuerpo({ proveedor, proveedorId, items: gastos, porProveedor = false, c
       onListo?.()
       onHecho({
         importe: esFavor ? usar : importeEfectivo,
-        como: [forma, formatearFecha(fecha), llevaCuenta && cuenta ? `desde ${cuenta.nombre}` : null].filter(Boolean).join(' · '),
+        como: [esTarjeta ? `${forma} en ${cuotas === 1 ? '1 pago' : `${cuotas} cuotas`}` : forma, formatearFecha(fecha), llevaCuenta && cuenta ? `desde ${cuenta.nombre}` : null].filter(Boolean).join(' · '),
         favorUsado: esFavor ? 0 : usar,
         quedaAFavor: sobraDeCheques,
         renglones: renglones.filter(x => x.monto !== 0),
@@ -524,6 +527,11 @@ function Cuerpo({ proveedor, proveedorId, items: gastos, porProveedor = false, c
           Usar {formatearMonedaExacta(Math.min(saldoFavor, total))} que el proveedor tiene a favor
         </label>
       )}
+      {favorCubreTodo && (
+        <p className="text-sm text-muted">
+          Alcanza para pagar todo, sin sacar plata de ninguna cuenta. Elegí la forma <span className="font-semibold text-text">Saldo a favor</span>, o destildalo para pagar con plata.
+        </p>
+      )}
       {esFavor && (
         <p className="rounded-xl border border-success bg-green-bg px-4 py-3 text-sm font-medium text-success">
           Se paga con {formatearMonedaExacta(usar)} que el proveedor tiene a favor. No sale plata de ninguna cuenta.
@@ -646,9 +654,16 @@ function Cuerpo({ proveedor, proveedorId, items: gastos, porProveedor = false, c
           )}
           <div className="grid grid-cols-2 gap-2 rounded-xl bg-surface2 px-4 py-3 text-sm sm:grid-cols-3">
             <p><span className="block text-xs text-muted">Elegidos</span><span className="font-semibold tabular-nums text-text">{formatearMonedaExacta(terceros.elegido)}</span></p>
-            <p><span className="block text-xs text-muted">A pagar</span><span className="font-semibold tabular-nums text-text">{formatearMonedaExacta(aPagar)}</span></p>
+            <p><span className="block text-xs text-muted">{manual ? 'Repartís' : 'A pagar'}</span><span className="font-semibold tabular-nums text-text">{formatearMonedaExacta(manual ? sumaAplicada : aPagar)}</span></p>
             <p className="col-span-2 sm:col-span-1">
-              {terceros.aFavor > 0
+              {/* Repartido a mano, cuenta lo que se eligió y no lo que faltaría pagar en total. */}
+              {manual
+                ? sobraDeCheques > 0
+                  ? <><span className="block text-xs text-muted">Queda a favor del proveedor</span><span className="font-semibold tabular-nums text-success">{formatearMonedaExacta(sobraDeCheques)}</span></>
+                  : sumaAplicada > disponible + 0.004
+                    ? <><span className="block text-xs text-muted">Repartís de más</span><span className="font-semibold tabular-nums text-warning">{formatearMonedaExacta(sumaAplicada - disponible)}</span></>
+                    : <><span className="block text-xs text-muted">Diferencia</span><span className="font-semibold text-success">Justo</span></>
+              : terceros.aFavor > 0
                 ? <><span className="block text-xs text-muted">Queda a favor del proveedor</span><span className="font-semibold tabular-nums text-success">{formatearMonedaExacta(terceros.aFavor)}</span></>
                 : terceros.falta > 0
                   ? <><span className="block text-xs text-muted">{terceros.elegido > 0 ? 'Falta (queda pendiente)' : 'Falta elegir'}</span><span className="font-semibold tabular-nums text-warning">{formatearMonedaExacta(terceros.falta)}</span></>
