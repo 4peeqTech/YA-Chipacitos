@@ -6,6 +6,7 @@
 #   scripts/salida-2026-12.sh aplicar               → (el día) migraciones + permisos, con COMMIT
 #   scripts/salida-2026-12.sh conexiones [--aplicar] → claves de Fudo y Posberry de QA a prod (sin --aplicar, ensayo)
 #   scripts/salida-2026-12.sh gastos-fudo           → primera sincronización de gastos de Fudo en prod
+#   scripts/salida-2026-12.sh config [--aplicar]    → T11: configuración y clasificaciones de QA a prod (sin --aplicar, ensayo)
 #   scripts/salida-2026-12.sh apertura AAAA-MM-DD [--ensayo] → liquidación de apertura hasta ese día
 #   scripts/salida-2026-12.sh cargas AAAA-MM-DD     → facturas de Fudo (IVA) y ventas de Goya e Ituzaingó desde ese día
 #
@@ -52,11 +53,15 @@ armar() {
   python3 -I scripts/salida-migraciones.py subir --sin-transaccion $migs > "$OUT/migraciones-sin-tx.sql"
   { echo "-- Salida de diciembre 2026: $(wc -l < "$OUT/migraciones.txt" | tr -d ' ') migraciones + permisos. Generado el $(date '+%d-%m-%Y %H:%M')."
     echo "begin;"; cat "$OUT/migraciones-sin-tx.sql"; echo; echo "-- ===== permisos de la salida ====="; cat "$DOC/permisos.sql"; echo "commit;"; } > "$OUT/salida.sql"
+  node scripts/config-qa-a-prod.mjs > "$OUT/config-cuerpo.sql"
   local hasta; hasta=$(date -v-1d +%Y-%m-%d)
   { echo "-- ENSAYO de la salida de diciembre 2026: corre todo y termina en ROLLBACK. Generado el $(date '+%d-%m-%Y %H:%M')."
-    echo "begin;"; echo "create temp table ensayo_inicio on commit drop as select clock_timestamp() as t;"
+    # Con la app en uso: si una tabla está ocupada, el ensayo se corta en vez de dejar gente esperando.
+    echo "begin;"; echo "set local lock_timeout = '5s';"; echo "create temp table ensayo_inicio on commit drop as select clock_timestamp() as t;"
     cat "$OUT/migraciones-sin-tx.sql"; echo; echo "-- ===== permisos de la salida ====="; cat "$DOC/permisos.sql"
-    echo; echo "-- ===== apertura de prueba (sin gastos de Fudo en prod todavía: tiene que dar 0 locales) ====="
+    echo; echo "-- ===== T11: gastos de Fudo de ejemplo, configuración de QA y un pago de dos facturas ====="
+    cat "$DOC/ensayo-fudo.sql"; cat "$OUT/config-cuerpo.sql"; cat "$DOC/ensayo-pago.sql"
+    echo; echo "-- ===== apertura de prueba (con el gasto de ejemplo a la fábrica: tiene que dar 1 local) ====="
     sed -e '/^begin;$/d' -e '/^{{FIN}};$/d' -e "s/{{HASTA}}/$hasta/g" "$DOC/apertura.sql" | sed '/^select r ->> /,/^from apertura_resultado;$/d'
     echo "select set_config('request.jwt.claims', '', true);"
     cat "$DOC/verificar.sql"
@@ -73,7 +78,7 @@ case "${1:-}" in
     supabase db query --remote="$PROD" --yes -f "$OUT/salida-ensayo.sql" > "$OUT/ensayo-resultado.txt" 2>&1 || true
     echo "Ensayo: $(( $(date +%s) - t0 )) s. Resultado en $OUT/ensayo-resultado.txt"
     grep -o '"message":"[^}]*' "$OUT/ensayo-resultado.txt" && exit 1
-    leer "import pprint; [print(f'  {k}: {v}') for k,v in d['rows'][0].items()]" < "$OUT/ensayo-resultado.txt" ;;
+    leer "import json as j; f=d['rows'][0]; c=f.pop('config'); [print(f'  {k}: {v}') for k,v in f.items()]; print('  configuración copiada (T11):'); [print('    '+x) for x in (j.loads(c) if isinstance(c,str) else c)]" < "$OUT/ensayo-resultado.txt" ;;
   aplicar)
     [ -s "$OUT/salida.sql" ] || { echo "Falta armar"; exit 1; }
     supabase db query --remote="$PROD" --yes -f "$OUT/salida.sql" ;;
@@ -81,6 +86,15 @@ case "${1:-}" in
     env_prod; node scripts/conexiones-qa-a-prod.mjs --prod-env "$ENV_PROD" ${2:-} ;;
   gastos-fudo)
     con_prod npx tsx scripts/gastos-fudo-dev.ts sincronizar --prod ;;
+  config)
+    fin=rollback; [ "${2:-}" = "--aplicar" ] && fin=commit
+    node scripts/config-qa-a-prod.mjs > "$OUT/config-cuerpo.sql"
+    { echo "begin;"; cat "$OUT/config-cuerpo.sql"
+      echo "select coalesce(json_agg(que || ': ' || detalle order by n), '[]') as cambios from config_cambios;"; echo "$fin;"; } > "$OUT/config-$fin.sql"
+    supabase db query --remote="$PROD" --yes -o json -f "$OUT/config-$fin.sql" > "$OUT/config-resultado.txt" 2>&1 || true
+    grep -o '"message":"[^}]*' "$OUT/config-resultado.txt" && exit 1
+    [ "$fin" = commit ] && echo "Aplicado en producción:" || echo "Ensayo (no quedó nada escrito). Cambiaría:"
+    leer "c=d['rows'][0]['cambios']; c=json.loads(c) if isinstance(c,str) else c; print('\n'.join('  '+x for x in c) or '  nada: ya está todo copiado')" < "$OUT/config-resultado.txt" ;;
   apertura)
     hasta="${2:?Falta el día hasta el que está liquidado (AAAA-MM-DD)}"
     fin=commit; [ "${3:-}" = "--ensayo" ] && fin=rollback
@@ -92,5 +106,5 @@ case "${1:-}" in
     con_prod npx tsx scripts/fudo-cobros-carga.ts "$desde"
     con_prod npx tsx scripts/fudo-comprobantes-carga.ts "$desde"
     con_prod npx tsx scripts/posberry-locales-carga.ts "$desde" ;;
-  *) sed -n '2,12p' "$0" ;;
+  *) sed -n '2,13p' "$0" ;;
 esac
