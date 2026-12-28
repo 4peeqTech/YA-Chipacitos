@@ -21,9 +21,11 @@ import { useConfirmar, useToast } from '@/components/ui/ProveedorUI'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
 import type { CuentaPlan } from '@/lib/gastos/plan'
 import {
-  formRecurrenteInicial, textoDia, validarRecurrente,
+  formRecurrenteInicial, validarRecurrente,
   type CampoRecurrente, type FormRecurrente, type ProveedorGasto, type RecurrenteFila,
 } from '@/lib/gastos/modelo'
+import { nombrePeriodo } from '@/lib/gastos/periodos'
+import { mesDelPrimerGasto, textoVence, venceDelPeriodo } from '@/lib/gastos/recurrentes'
 import { activarRecurrente, cuentaDebitoRecurrente, eliminarRecurrente, guardarRecurrente } from '../acciones'
 import type { CuentaPago, FormaPago } from '@/lib/gastos/pagos'
 
@@ -67,6 +69,16 @@ function FormRecurrente({
   const cuentasDebito = debito.cuentas.filter(c => c.tipo === 'banco' || c.tipo === 'mercado_pago' || c.tipo === 'otra')
   const [cuentaDebito, setCuentaDebito] = useState(plantilla?.id ? debito.porPlantilla[plantilla.id] ?? '' : '')
 
+  // Qué va a pasar con lo que dice el formulario, con las fechas a la vista.
+  const dia = form.venceDia
+  let primero = ''
+  if (form.desde && dia != null && dia >= 1 && dia <= 31) {
+    const mes = mesDelPrimerGasto(form.desde, hoy, esNueva)
+    primero = form.hasta && form.hasta.slice(0, 7) < mes
+      ? 'Con esa fecha de fin no queda ningún mes por crear.'
+      : `El gasto de ${nombrePeriodo(mes)} se carga con fecha del día 1 y vence el ${formatearFecha(venceDelPeriodo(mes, dia, form.venceMesSiguiente), 'larga')}.`
+  }
+
   function cambiar(parcial: Partial<FormRecurrente>) {
     setForm(f => ({ ...f, ...parcial }))
   }
@@ -94,8 +106,8 @@ function FormRecurrente({
         monto: form.monto ?? 0,
         montoVariable: form.montoVariable,
         formaPago: form.formaPago,
-        diaDelMes: form.diaDelMes ?? 0,
-        diasParaVencer: form.diasParaVencer,
+        venceDia: form.venceDia ?? 0,
+        venceMesSiguiente: form.venceMesSiguiente,
         desde: form.desde,
         hasta: form.hasta || null,
         observaciones: form.observaciones || null,
@@ -205,16 +217,30 @@ function FormRecurrente({
             className={`${controlClass} min-h-11 text-right text-base font-semibold tabular-nums ${marca('monto')}`}
           />
         </Field>
-        <Field label="Día del mes" obligatorio ayuda={textoDia(form.diaDelMes)}>
-          <InputNumero
-            value={form.diaDelMes}
-            onChange={diaDelMes => cambiar({ diaDelMes })}
-            min={1}
-            ariaLabel="Día del mes en que se carga"
-            className={`${controlClass} min-h-11 tabular-nums ${marca('diaDelMes')}`}
-          />
+        <Field label="Vence el día" obligatorio ayuda="Si el mes es más corto, vence el último día.">
+          <div className="space-y-2">
+            <InputNumero
+              value={form.venceDia}
+              onChange={venceDia => cambiar({ venceDia })}
+              min={1}
+              placeholder="1 a 31"
+              ariaLabel="Día en que vence"
+              className={`${controlClass} min-h-11 tabular-nums ${marca('venceDia')}`}
+            />
+            <div role="group" aria-label="De qué mes es el vencimiento">
+              <ChipGroup
+                opciones={[{ value: 'mismo', label: 'De ese mes' }, { value: 'siguiente', label: 'Del mes siguiente' }]}
+                value={form.venceMesSiguiente ? 'siguiente' : 'mismo'}
+                onChange={v => cambiar({ venceMesSiguiente: v === 'siguiente' })}
+              />
+            </div>
+          </div>
         </Field>
       </div>
+
+      {primero && (
+        <p role="status" className="rounded-xl border border-border bg-surface2 px-4 py-3 text-sm text-text">{primero}</p>
+      )}
 
       <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-border px-4 py-3 text-sm text-text">
         <input
@@ -241,22 +267,12 @@ function FormRecurrente({
         </Field>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Field label="Desde" obligatorio>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Desde" obligatorio ayuda="Cuenta el mes entero, sin importar el día.">
           <DatePicker ariaLabel="Desde cuándo se repite" value={form.desde} onChange={desde => cambiar({ desde })} className={`${controlClass} min-h-11 ${marca('desde')}`} />
         </Field>
-        <Field label="Hasta" ayuda="Opcional. Sin fecha, sigue siempre.">
+        <Field label="Hasta" ayuda="Opcional. El mes de esta fecha también se crea.">
           <DatePicker ariaLabel="Hasta cuándo se repite" value={form.hasta} min={form.desde || undefined} limpiable placeholder="Sin fin" onChange={hasta => cambiar({ hasta })} className={`${controlClass} min-h-11 ${marca('hasta')}`} />
-        </Field>
-        <Field label="Vence a los" ayuda="Días desde la fecha del gasto. Opcional.">
-          <InputNumero
-            value={form.diasParaVencer}
-            onChange={diasParaVencer => cambiar({ diasParaVencer })}
-            min={0}
-            placeholder="Sin vencimiento"
-            ariaLabel="Días para vencer"
-            className={`${controlClass} min-h-11 tabular-nums ${marca('diasParaVencer')}`}
-          />
         </Field>
       </div>
 
@@ -340,8 +356,8 @@ export default function RecurrentesClient({
       header: 'Cuándo',
       render: p => (
         <span className="block text-sm">
-          <span className="block">{textoDia(p.dia_del_mes)}</span>
-          {p.dias_para_vencer != null && <span className="block text-xs text-muted">vence a los {p.dias_para_vencer} días</span>}
+          <span className="block">El 1 de cada mes</span>
+          <span className="block text-xs text-muted">{textoVence(p.vence_dia, p.vence_mes_siguiente)}</span>
         </span>
       ),
       ocultarHasta: 'md',
@@ -359,10 +375,10 @@ export default function RecurrentesClient({
     },
     {
       key: 'proximo',
-      header: 'Próximo',
+      header: 'Próximo vence',
       render: p => !p.activo
         ? <span className="inline-flex items-center gap-1 text-sm text-muted"><IconPlayerPause size={14} aria-hidden /> Pausado</span>
-        : p.proximo ? <span className="whitespace-nowrap tabular-nums">{formatearFecha(p.proximo)}</span>
+        : p.proximo ? <span className="tabular-nums sm:whitespace-nowrap">{formatearFecha(p.proximo)}</span>
         : <span className="text-sm text-muted">Terminó</span>,
     },
   ]

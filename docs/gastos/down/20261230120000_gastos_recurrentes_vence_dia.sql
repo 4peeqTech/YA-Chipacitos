@@ -1,6 +1,8 @@
 -- Vuelve atrás 20261230120000_gastos_recurrentes_vence_dia.sql (R4).
 -- Los gastos creados con la forma nueva quedan como están. Los «desde» y «hasta» que la conversión corrió de mes
--- no vuelven solos, y una plantilla guardada con la pantalla nueva se queda con el día en que vence como día del mes.
+-- no vuelven solos.
+-- Una plantilla guardada con la pantalla nueva que vence el mes siguiente vuelve como «día 31 + N días»: vence igual.
+-- Se corre junto con volver la pantalla anterior.
 CREATE OR REPLACE FUNCTION public.gastos_generar_recurrentes(p_hasta date DEFAULT NULL::date)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -52,7 +54,7 @@ begin
 end;
 $function$;
 
-drop function if exists public.gastos_recurrente_guardar(uuid, text, text, text, uuid, numeric, boolean, text, integer, integer, date, date, text, integer, boolean);
+drop function if exists public.gastos_recurrente_guardar(uuid, text, text, text, uuid, numeric, boolean, text, integer, boolean, date, date, text);
 CREATE OR REPLACE FUNCTION public.gastos_recurrente_guardar(p_id uuid DEFAULT NULL::uuid, p_nombre text DEFAULT NULL::text, p_local text DEFAULT NULL::text, p_cuenta text DEFAULT NULL::text, p_proveedor_id uuid DEFAULT NULL::uuid, p_monto numeric DEFAULT NULL::numeric, p_monto_variable boolean DEFAULT false, p_forma_pago text DEFAULT NULL::text, p_dia_del_mes integer DEFAULT NULL::integer, p_dias_para_vencer integer DEFAULT NULL::integer, p_desde date DEFAULT NULL::date, p_hasta date DEFAULT NULL::date, p_observaciones text DEFAULT NULL::text)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -259,6 +261,57 @@ begin
   order by 1, 2, 7, 6, 3, 4;
 end;
 $function$;
+
+-- La vista anterior. Hay que borrarla y crearla de nuevo: usa las columnas que se van.
+drop view if exists public.v_gastos_recurrentes;
+create or replace view public.v_gastos_recurrentes as
+ SELECT r.id,
+    r.nombre,
+    r.local,
+    r.proveedor_id,
+    r.monto,
+    r.monto_variable,
+    r.forma_pago,
+    r.dia_del_mes,
+    r.dias_para_vencer,
+    r.desde,
+    r.hasta,
+    r.activo,
+    r.observaciones,
+    r.creado_por,
+    r.created_at,
+    r.updated_at,
+    r.cuenta,
+    pr.nombre AS proveedor_nombre,
+    u.periodo AS ultimo_periodo,
+    u.monto AS ultimo_monto,
+    COALESCE(c.generados, 0::bigint) AS generados,
+        CASE
+            WHEN r.activo THEN ( SELECT x.f
+               FROM ( SELECT _gastos_dia_del_periodo(m.m::date, r.dia_del_mes::integer) AS f
+                       FROM generate_series(date_trunc('month'::text, GREATEST(r.desde, (now() AT TIME ZONE 'America/Argentina/Buenos_Aires'::text)::date)::timestamp with time zone), date_trunc('month'::text, GREATEST(r.desde, (now() AT TIME ZONE 'America/Argentina/Buenos_Aires'::text)::date)::timestamp with time zone) + '1 mon'::interval, '1 mon'::interval) m(m)) x
+              WHERE x.f >= GREATEST(r.desde, (now() AT TIME ZONE 'America/Argentina/Buenos_Aires'::text)::date) AND NOT (EXISTS ( SELECT 1
+                       FROM gastos g
+                      WHERE g.recurrente_id = r.id AND g.periodo = to_char(x.f::timestamp with time zone, 'YYYY-MM'::text))) AND (r.hasta IS NULL OR x.f <= r.hasta)
+              ORDER BY x.f
+             LIMIT 1)
+            ELSE NULL::date
+        END AS proximo,
+    cu.nombre AS cuenta_nombre
+   FROM gastos_recurrentes r
+     LEFT JOIN plan_cuentas cu ON cu.codigo = r.cuenta
+     LEFT JOIN proveedores pr ON pr.id = r.proveedor_id
+     LEFT JOIN LATERAL ( SELECT g.periodo,
+            g.monto
+           FROM gastos g
+          WHERE g.recurrente_id = r.id
+          ORDER BY g.periodo DESC
+         LIMIT 1) u ON true
+     LEFT JOIN LATERAL ( SELECT count(*) AS generados
+           FROM gastos g
+          WHERE g.recurrente_id = r.id) c ON true
+  WHERE _gastos_ver();
+grant all on public.v_gastos_recurrentes to anon, authenticated, service_role;
 
 alter table public.gastos_recurrentes drop column if exists vence_dia, drop column if exists vence_mes_siguiente;
 drop function if exists public._gastos_vence_convertir(date, int, int);
