@@ -216,7 +216,7 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
                 {elegidas.length} {elegidas.length === 1 ? 'elegido' : 'elegidos'} · {formatearMonedaExacta(totalAPagar(itemsSel))}
               </p>
               <p className={`text-xs ${!provSel || soloNc ? 'text-warning' : 'text-muted'}`}>
-                {unGastoSinProv ? 'Un gasto sin proveedor se paga solo.'
+                {unGastoSinProv ? 'Un gasto sin proveedor se paga solo. Si viene de Fudo, vinculalo en Clasificar Fudo › Proveedores.'
                   : !provSel ? 'Un pago es de un solo proveedor: elegí vencimientos de uno solo.'
                   : soloNc ? 'Una nota de crédito sola no se paga: elegí también una factura.'
                   : elegidas[0].proveedor}

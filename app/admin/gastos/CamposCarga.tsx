@@ -33,7 +33,7 @@ const estadoSuma = (ok: boolean) => (ok ? 'text-success' : 'text-warning')
 
 export function CampoProveedor({
   proveedores, value, proveedorActual, onElegir, sinProveedor, motivo, onSinProveedor, onMotivo, cuentas, invalido, disabled,
-  permitirSinProveedor = true,
+  permitirSinProveedor = true, nombreInicial = '',
 }: {
   proveedores: ProveedorGasto[]
   value: string
@@ -49,9 +49,11 @@ export function CampoProveedor({
   disabled: boolean
   /** Un gasto que se repite siempre lleva proveedor. */
   permitirSinProveedor?: boolean
+  /** Con qué nombre arranca el alta (Clasificar Fudo: el que viene de Fudo). */
+  nombreInicial?: string
 }) {
   const [alta, setAlta] = useState(false)
-  const [nombre, setNombre] = useState('')
+  const [nombre, setNombre] = useState(nombreInicial)
   const [cuit, setCuit] = useState('')
   // 22-12 (Nico): un empleado se da de alta como «nómina», sin CUIT obligatorio.
   const [tipo, setTipo] = useState<'proveedor' | 'nomina'>('proveedor')
@@ -71,7 +73,7 @@ export function CampoProveedor({
       const r = await altaRapidaProveedor({ nombre, cuit, cuenta: cuenta || null, tipo })
       if (!r.ok) { setError(r.error); return }
       onElegir({ id: r.data.id, nombre: r.data.nombre, estado: 'activo', cuenta: r.data.cuenta, plazo_dias: null, plazos_cuotas: null })
-      setAlta(false); setNombre(''); setCuit(''); setCuenta(''); setTipo('proveedor')
+      setAlta(false); setNombre(nombreInicial); setCuit(''); setCuenta(''); setTipo('proveedor')
     })
   }
 

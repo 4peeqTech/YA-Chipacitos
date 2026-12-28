@@ -372,6 +372,37 @@ export async function guardarEquivalenciaFudo(entrada: z.input<typeof Equivalenc
 }
 
 // ---------------------------------------------------------------------------
+// Proveedores de Fudo: el nombre que viene de Fudo → proveedor del sistema.
+// ---------------------------------------------------------------------------
+
+const ProveedorFudo = z.object({
+  /** El nombre como viene de Fudo. */
+  texto: Texto.max(200),
+  /** null y noEsProveedor en false = volver a «sin vincular». */
+  proveedorId: z.uuid().nullable(),
+  noEsProveedor: z.boolean(),
+})
+
+/** Devuelve cuántos gastos cambiaron de proveedor. */
+export async function guardarProveedorFudo(entrada: z.input<typeof ProveedorFudo>): Promise<Resultado<number>> {
+  const p = ProveedorFudo.safeParse(entrada)
+  if (!p.success) return fallo(null, 'Revisá el vínculo: falta el nombre de Fudo.')
+  try {
+    const supabase = await createClientTipado()
+    const { data, error } = await supabase.rpc('gastos_fudo_proveedor_guardar', {
+      p_texto: p.data.texto,
+      p_proveedor_id: p.data.proveedorId ?? undefined,
+      p_no_es_proveedor: p.data.noEsProveedor,
+    })
+    refresh()
+    if (error) return fallo(error, 'No se pudo guardar el proveedor.')
+    return ok(data ?? 0)
+  } catch (e) {
+    return fallo(e, 'No se pudo guardar el proveedor.')
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Gastos que se repiten (plantillas).
 // ---------------------------------------------------------------------------
 

@@ -4536,6 +4536,48 @@ export type Database = {
           },
         ]
       }
+      gastos_fudo_proveedores: {
+        Row: {
+          actualizado_por: string | null
+          etiqueta: string
+          no_es_proveedor: boolean
+          proveedor_id: string | null
+          texto: string
+          updated_at: string
+        }
+        Insert: {
+          actualizado_por?: string | null
+          etiqueta: string
+          no_es_proveedor?: boolean
+          proveedor_id?: string | null
+          texto: string
+          updated_at?: string
+        }
+        Update: {
+          actualizado_por?: string | null
+          etiqueta?: string
+          no_es_proveedor?: boolean
+          proveedor_id?: string | null
+          texto?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gastos_fudo_proveedores_actualizado_por_fkey"
+            columns: ["actualizado_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gastos_fudo_proveedores_proveedor_id_fkey"
+            columns: ["proveedor_id"]
+            isOneToOne: false
+            referencedRelation: "proveedores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gastos_fudo_sync: {
         Row: {
           creado_en: string
@@ -8647,6 +8689,14 @@ export type Database = {
     Functions: {
       _acceso_json: { Args: { p_persona: string }; Returns: Json }
       _clientes_cc_ver: { Args: Record<PropertyKey, never>; Returns: boolean }
+      _gastos_fudo_pagado_a_otro: {
+        Args: { p_gasto_id: string; p_proveedor_id: string }
+        Returns: boolean
+      }
+      _gastos_fudo_proveedores_aplicar: {
+        Args: { p_etiqueta?: string }
+        Returns: number
+      }
       _tesoreria_ver: { Args: Record<PropertyKey, never>; Returns: boolean }
       _cliente_local_sugerido: { Args: { p_nombre: string }; Returns: string }
       _cobros_aplicar: {
@@ -9398,6 +9448,30 @@ export type Database = {
           titulo: string
           vence: string
           vencido: boolean
+        }[]
+      }
+      gastos_fudo_proveedor_guardar: {
+        Args: {
+          p_no_es_proveedor?: boolean
+          p_proveedor_id?: string
+          p_texto?: string
+        }
+        Returns: number
+      }
+      gastos_fudo_proveedores_lista: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          etiqueta: string
+          gastos: number
+          impagos: number
+          locales: string[]
+          monto: number
+          no_es_proveedor: boolean
+          proveedor_id: string
+          proveedor_nombre: string
+          sugerido_id: string
+          sugerido_nombre: string
+          texto: string
         }[]
       }
       gastos_posicion_iva: {
