@@ -12,6 +12,7 @@ export const admin: SeccionManual = {
   actualizado: '2026-12-23',
   pendiente: 'Esta sección viene del manual anterior. Se revisa módulo por módulo en próximas entregas; Compras y Fábrica tienen sus propias secciones.',
   novedades: [
+    { fecha: '2026-12-28', texto: 'Si se **corta internet** al registrar un pago o al agregar una cuenta, la ventana queda abierta con lo que cargaste y te avisa. El pago pudo haber quedado guardado: antes de repetirlo, tocá **Cerrar y revisar** y fijate si ya figura. Después de pagar, el gasto dice **Actualizando** hasta que se ve el pago.' },
     { fecha: '2026-12-28', texto: 'En **Gastos**, el filtro de cuenta tiene **buscador**: escribí «luz» o «alquiler» y elegí el rubro entero o una cuenta suelta. Al **Registrar pago**, si falta el banco o la caja, tocá **Agregar cuenta** ahí mismo y seguís con el pago como estaba.' },
     { fecha: '2026-12-28', texto: 'En **Tesorería**: al **Liquidar** un local podés **elegir las compras por fechas**; **Clientes** muestra en columnas cuánto debe cada uno según la antigüedad, con los totales abajo; y al transferir, ajustar o liquidar, las cuentas sin **saldo inicial** aparecen apagadas y dicen qué les falta.' },
     { fecha: '2026-12-28', texto: 'Al **Registrar pago** de un gasto en cuotas elegís **qué cuotas pagás**. Con cheque propio o E-Cheq se arma **un cheque por cuota**, con su fecha y su importe: solo ponés los números. En la **Agenda de pagos**, tildar una cuota tilda también las anteriores del mismo gasto.' },

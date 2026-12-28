@@ -2,6 +2,7 @@
 
 import AvisoMesCerrado from './AvisoMesCerrado'
 import { useEffect, useRef, useState, useTransition } from 'react'
+import { unstable_rethrow } from 'next/navigation'
 import { IconAlertTriangle, IconCircleCheck, IconFileText, IconPaperclip, IconPlus, IconX } from '@tabler/icons-react'
 import Modal from '@/components/ui/Modal'
 import DatePicker from '@/components/ui/DatePicker'
@@ -13,7 +14,7 @@ import { useAcceso } from '@/components/ui/AccesoModulos'
 import { useToast } from '@/components/ui/ProveedorUI'
 import { puede } from '@/lib/permisos/acceso'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
-import { mensajeError } from '@/lib/errores'
+import { mensajeError, sinConfirmar } from '@/lib/errores'
 import { TIPOS_CUENTA, cuentaQuePide, cuentasParaForma, type TipoCuenta } from '@/lib/gastos/formas'
 import { conCuotas, cuantasCuotas, cuotasAPagar, estaPartido, identificarGasto, queCancela, repartir, repartirPorVencimiento, totalAPagar, type CuentaPago, type CuotaPendiente, type FormaPago, type ItemPago } from '@/lib/gastos/pagos'
 import { chequesPorCuota, resumenTerceros, tipoTexto, totalCheques, validarChequesPropios, type ChequeFila, type ChequeNuevo } from '@/lib/gastos/cheques'
@@ -61,6 +62,8 @@ interface Props {
   hoy: string
   onCerrar: () => void
   onListo?: () => void
+  /** Se cerró después de un corte: el pago pudo haber quedado registrado. Hay que traer los datos de nuevo. */
+  onSinConfirmar: () => void
 }
 
 // Cuenta corriente no es un pago: el gasto queda pendiente. Los E-Cheq de terceros se pagan con «Cheque de terceros».
@@ -76,8 +79,12 @@ export default function RegistrarPago(props: Props) {
   const [hecho, setHecho] = useState<PagoHecho | null>(null)
   // Mientras se guarda no se cierra: el pago quedaría hecho sin que nadie lo vea, y se podría pagar dos veces.
   const guardando = useRef(false)
+  const corte = useRef(false)
   function cerrar() {
     if (guardando.current) return
+    // Si después del corte se registró bien, la pantalla ya se actualizó sola.
+    if (corte.current && !hecho) props.onSinConfirmar()
+    corte.current = false
     setHecho(null)
     props.onCerrar()
   }
@@ -97,6 +104,10 @@ export default function RegistrarPago(props: Props) {
       // Sin las unidades la cuenta se puede crear igual («Sin unidad»); se avisa.
       setUnidades(r.ok ? r.data : [])
       if (!r.ok) toast.error(r.error)
+    }).catch((e: unknown) => {
+      unstable_rethrow(e)
+      setUnidades([])
+      toast.error(mensajeError(e, 'No pudimos traer las unidades. Podés guardar la cuenta sin unidad.'))
     })
   }
 
@@ -104,7 +115,7 @@ export default function RegistrarPago(props: Props) {
     <>
       <Modal open={props.open} onClose={cerrar} title={hecho ? 'Pago registrado' : `Pagar a ${props.proveedor}`} size="lg" pantallaCompletaMobile>
         {hecho ? <PagoRegistrado pago={hecho} hoy={props.hoy} onListo={cerrar} />
-          : <Cuerpo {...props} onCerrar={cerrar} cuentas={cuentas} onAgregarCuenta={agregarCuenta} onHecho={setHecho} onGuardando={v => { guardando.current = v }} />}
+          : <Cuerpo {...props} onCerrar={cerrar} cuentas={cuentas} onAgregarCuenta={agregarCuenta} onHecho={setHecho} onGuardando={v => { guardando.current = v }} onCorte={() => { corte.current = true }} />}
       </Modal>
       <ModalCuenta open={props.open && !!alta} onClose={() => setAlta(null)} cuenta={null} unidades={unidades} hoy={props.hoy}
         tipos={alta?.tipos} onGuardada={c => {
@@ -117,7 +128,8 @@ export default function RegistrarPago(props: Props) {
   )
 }
 
-function Cuerpo({ proveedor, proveedorId, items: gastos, porProveedor = false, cuentas, formas, formaInicial, cuentaInicial, debe, hoy, onCerrar, onListo, onAgregarCuenta, onHecho, onGuardando }: Props & {
+function Cuerpo({ proveedor, proveedorId, items: gastos, porProveedor = false, cuentas, formas, formaInicial, cuentaInicial, debe, hoy, onCerrar, onListo, onAgregarCuenta, onHecho, onGuardando, onCorte }: Props & {
+  onCorte: () => void
   onGuardando: (v: boolean) => void
   onHecho: (pago: PagoHecho) => void
   onAgregarCuenta: (tipos: TipoCuenta[], alGuardar: (id: string) => void) => void
@@ -177,6 +189,7 @@ function Cuerpo({ proveedor, proveedorId, items: gastos, porProveedor = false, c
   const [archivo, setArchivo] = useState<File | null>(null)
   const [intento, setIntento] = useState(false)
   const [subiendo, setSubiendo] = useState(false)
+  const [aviso, setAviso] = useState<string | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const claves = useRef(1)
   // Mientras nadie toque fechas ni importes, los cheques salen de las cuotas; los números se guardan aparte, por cuota.
@@ -320,6 +333,7 @@ function Cuerpo({ proveedor, proveedorId, items: gastos, porProveedor = false, c
   async function confirmar() {
     setIntento(true)
     if (error) return
+    setAviso(null)
     onGuardando(true)
     let comprobanteUrl: string | null = null
     if (archivo) {
@@ -348,7 +362,13 @@ function Cuerpo({ proveedor, proveedorId, items: gastos, porProveedor = false, c
         ...(esPropio ? { cheques: chequesNuevos.map(c => ({ numero: c.numero.trim(), fechaCobro: c.fechaCobro, importe: c.importe ?? 0 })) } : {}),
         ...(esTerceros ? { chequeIds: elegidosCartera.map(c => c.id!) } : {}),
         ...(esTarjeta ? { cuotas } : {}),
+      }).catch((e: unknown) => {
+        unstable_rethrow(e)
+        onCorte()
+        setAviso(`${sinConfirmar(e, 'el pago quedó registrado')} Antes de repetirlo, cerrá esta ventana y fijate si ya figura.`)
+        return null
       }).finally(() => onGuardando(false))
+      if (!r) return
       if (!r.ok) { toast.error(r.error); return }
       onListo?.()
       onHecho({
@@ -720,8 +740,10 @@ function Cuerpo({ proveedor, proveedorId, items: gastos, porProveedor = false, c
       )}
       {intento && error && <p role="alert" className="text-sm font-medium text-brand-red">{error}</p>}
 
-      <div className="sticky -bottom-4 -mx-4 -mb-4 grid grid-cols-2 gap-2 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:flex sm:justify-end sm:bg-transparent sm:px-0 sm:pb-0">
-        <button type="button" onClick={onCerrar} disabled={ocupado} className={botonSecundario}>Cancelar</button>
+      <div className="sticky -bottom-4 -mx-4 -mb-4 grid grid-cols-2 gap-2 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:flex-wrap sm:mx-0 sm:mb-0 sm:flex sm:justify-end sm:bg-transparent sm:px-0 sm:pb-0">
+        {/* Va pegado a los botones: en el celular el pie queda fijo y el aviso se ve sin bajar. */}
+        {aviso && <p role="alert" className="col-span-2 rounded-xl border border-warning bg-warning-bg px-4 py-3 text-sm font-medium text-warning sm:basis-full">{aviso}</p>}
+        <button type="button" onClick={onCerrar} disabled={ocupado} className={botonSecundario}>{aviso ? 'Cerrar y revisar' : 'Cancelar'}</button>
         <button type="button" onClick={confirmar} disabled={ocupado}
           className="presionable min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-black hover:opacity-90 disabled:opacity-50">
           {ocupado ? <Puntos /> : <IconCircleCheck size={16} aria-hidden />}

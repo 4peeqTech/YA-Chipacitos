@@ -1,11 +1,14 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
+import { unstable_rethrow } from 'next/navigation'
 import Modal from '@/components/ui/Modal'
 import DatePicker from '@/components/ui/DatePicker'
 import CampoImporte from '@/components/ui/CampoImporte'
 import { Field, controlClass } from '@/components/ui/Field'
 import { useToast } from '@/components/ui/ProveedorUI'
+import { useRevisarPantalla } from '@/components/ui/useRevisarPantalla'
+import { sinConfirmar } from '@/lib/errores'
 import { TIPOS_CUENTA, type TipoCuenta } from '@/lib/gastos/formas'
 import { guardarCuenta } from '../tesoreria/acciones'
 
@@ -78,21 +81,32 @@ interface Props {
   onGuardada?: (guardada: CuentaGuardada) => void
 }
 
+// En el celular el aviso aparece debajo de lo que se ve: se corre hasta él una vez.
+const mostrar = (e: HTMLElement | null) => e?.scrollIntoView({ block: 'center' })
+
 /** Alta y edición de una cuenta: Parámetros › Cuentas y, sin salir del pago, «Agregar cuenta» (23-12, Ceci). */
 export default function ModalCuenta(props: Props) {
+  // Se cortó internet al guardar: al cerrar se actualiza la pantalla, por si la cuenta quedó guardada.
+  const [, revisar] = useRevisarPantalla()
+  const corte = useRef(false)
+  function cerrar() {
+    if (corte.current) { corte.current = false; revisar() }
+    props.onClose()
+  }
   return (
-    <Modal open={props.open} onClose={props.onClose} title={props.cuenta ? 'Editar cuenta' : 'Nueva cuenta'} size="lg">
-      <Cuerpo {...props} />
+    <Modal open={props.open} onClose={cerrar} title={props.cuenta ? 'Editar cuenta' : 'Nueva cuenta'} size="lg">
+      <Cuerpo {...props} onClose={cerrar} onCorte={() => { corte.current = true }} />
     </Modal>
   )
 }
 
 // El cuerpo se monta al abrir (Modal no dibuja nada cerrado): arranca limpio cada vez.
-function Cuerpo({ onClose, cuenta, unidades, hoy, tipos, onGuardada }: Props) {
+function Cuerpo({ onClose, cuenta, unidades, hoy, tipos, onGuardada, onCorte }: Props & { onCorte: () => void }) {
   const toast = useToast()
   const [form, setForm] = useState<Form>(() => formInicial(cuenta, tipos?.[0] ?? 'efectivo'))
   const [intento, setIntento] = useState(false)
   const [pendiente, startTransition] = useTransition()
+  const [aviso, setAviso] = useState<string | null>(null)
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm(f => ({ ...f, [k]: v }))
 
@@ -120,6 +134,7 @@ function Cuerpo({ onClose, cuenta, unidades, hoy, tipos, onGuardada }: Props) {
     setIntento(true)
     if (error) return
     const f = form
+    setAviso(null)
     startTransition(async () => {
       const r = await guardarCuenta({
         id: f.id,
@@ -132,7 +147,13 @@ function Cuerpo({ onClose, cuenta, unidades, hoy, tipos, onGuardada }: Props) {
         saldoInicialFecha: f.fecha || null,
         activo: f.activo,
         diaCierre: f.tipo === 'tarjeta' && f.diaCierre ? Number(f.diaCierre) : null,
+      }).catch((e: unknown) => {
+        unstable_rethrow(e)
+        onCorte()
+        setAviso(`${sinConfirmar(e, 'la cuenta quedó guardada')} Lo que cargaste sigue acá: cerrá esta ventana y fijate si ya aparece en la lista, o probá de nuevo.`)
+        return null
       })
+      if (!r) return
       if (!r.ok) { toast.error(r.error); return }
       toast.success(f.id ? `${f.nombre}: guardada` : `${f.nombre}: agregada`)
       onGuardada?.({
@@ -206,6 +227,7 @@ function Cuerpo({ onClose, cuenta, unidades, hoy, tipos, onGuardada }: Props) {
         <p className="text-xs text-muted">Cambiar el saldo inicial o su fecha recalcula todo el saldo de la cuenta. Queda en el historial.</p>
       )}
       {intento && error && <p role="alert" className="text-sm font-medium text-brand-red">{error}</p>}
+      {aviso && <p ref={mostrar} role="alert" className="rounded-xl border border-warning bg-warning-bg px-4 py-3 text-sm font-medium text-warning">{aviso}</p>}
       <div className="flex gap-2">
         <button type="button" onClick={onClose} className="presionable min-h-11 flex-1 rounded-xl border border-border text-sm font-semibold text-text hover:bg-surface2">
           Cancelar
