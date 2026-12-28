@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 2026-12-26
+Última actualización: 2026-12-28
 
 ## Próxima entrega
 
@@ -12,6 +12,8 @@
 
 - [ ] Avisarle a Nico cómo quedó «sin IVA» en el Resumen por local: se saca solo el IVA que figura en una factura, y lo que no tiene factura va completo (decisión de Santiago del 22-12). Goya e Ituzaingó van con lo cobrado, IVA incluido, y un aviso, porque Posberry no pasa el IVA de esas ventas.
 - [ ] Pregunta de Nico para Ceci (sin fecha): qué es lo que el mayorista le factura en Posberry al cliente «Suc. Fábrica», que es la propia fábrica: $937.150 en noviembre y $542.733 en diciembre (al 22). Puede ser consumo interno o un mostrador que le vende al público. Mientras tanto, el Resumen por local lo muestra aparte y no lo suma como venta ni como compra.
+- [ ] Hablar con Nico (sin fecha): dónde cargan Goya e Ituzaingó sus gastos en efectivo. Hasta que se decida no cambia nada: en la salida los cargan en el sistema, como está previsto. La alternativa es que los carguen solo en Posberry, para usar un solo sistema, y traerlos de ahí. Se revisó el 23-12 y se puede: las claves de los dos locales dejan leer los movimientos de caja (fecha, importe, tipo, observación y quién lo cargó), pero no traen proveedor, factura, IVA ni foto del ticket, y las compras de Posberry no se pueden leer. Goya ya carga sus gastos ahí (322 por $10,7 M desde el 01-10); Ituzaingó casi solo carga retiros de caja sin explicación. Si se elige Posberry, hay que apagar la carga en el sistema para no duplicar. Para preguntar también: por qué Ituzaingó tiene $6,4 M de «sobrante de caja» en Posberry desde el 01-10.
+- [ ] Hablar con Nico (sin fecha): qué hacer con los cobros del mayorista que se cargan en Posberry, sobre todo los cheques. Se revisó el 23-12: se pueden traer con cliente, importe, medio de pago y la factura que pagan. Los de clientes como Supermax se siguen cargando ahí; los de las sucursales casi no se cargan desde octubre. Del cheque, Posberry solo permite anotar el número, y en los 1.349 cobros con cheque no está cargado; banco, librador y fecha de cobro no los lleva. Opciones: traer los cobros y que Ceci complete los datos del cheque en Tesorería, o que Ceci los cargue enteros en el sistema, como hasta ahora.
 - [ ] Definir los roles (sin fecha): incluye que el coordinador operativo y de compras no debería ver el Resumen por local (hoy tiene la pantalla, sin ventas ni resultados). De forma provisoria, Gerencia Directiva sí recibe los totales por mes de cada local, sin facturas ni clientes (decisión de Santiago del 22-12).
 - [ ] Diferencias que muestra el control de compras a la fábrica, para revisar con Ceci: en noviembre el mayorista les vendió a los locales $65.771.994 y los locales cargaron $34.531.463. Paraguay, Goya, Ituzaingó, Santa Fe y Sáenz Peña no cargaron nada.
 - [ ] Después de la salida (sin fecha): sumar el stock valorizado al Resumen por local, como pidió Nico. Hoy solo hay stock de insumos de la fábrica, la mitad sin precio, y no hay stock de producto terminado ni de los locales. Hacen falta precios para todo y un conteo a fin de mes. Mientras tanto, el Resumen aclara que no tiene en cuenta el stock.
