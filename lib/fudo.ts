@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/database.types'
+import { crearPedidoDeAcceso } from '@/lib/fudoAccesos'
+import { crearTurno } from '@/lib/turno'
 
 const FUDO_AUTH_URL = 'https://auth.fu.do/api'
 const FUDO_API_URL = 'https://api.fu.do/v1alpha1'
@@ -62,16 +64,41 @@ export async function probarCredencialesFudo(apiKey: string, apiSecret: string):
   }
 }
 
-// El token dura ~24 h y Fudo limita cuántas veces se pide (429 si se pide seguido):
-// se reusa hasta 5 minutos antes de que venza.
+// El token dura ~24 h: se reusa hasta 5 minutos antes de que venza.
 const tokens = new Map<string, { token: string; vence: number }>()
 
-/** Espera lo que pidió Fudo con Retry-After (en segundos), con un tope. */
-function esperaPedida(res: Response, tope = 15_000): number | null {
-  const s = Number(res.headers.get('retry-after'))
-  if (!Number.isFinite(s) || s <= 0) return 5_000
-  return s * 1000 <= tope ? s * 1000 : null
+function enMemoria(apiKey: string): string | null {
+  const t = tokens.get(apiKey)
+  return t && t.vence > Date.now() ? t.token : null
 }
+
+/** Una fila por proceso: Fudo limita cuántos accesos da seguidos (lib/fudoAccesos). */
+const pedirAcceso = crearPedidoDeAcceso({
+  enFila: crearTurno(Infinity),
+  pedir: async ({ apiKey, apiSecret }: { apiKey: string; apiSecret: string }): Promise<string> => {
+    // Mientras esperaba su turno, otro pudo haber traído el mismo.
+    const yaEsta = enMemoria(apiKey)
+    if (yaEsta) return yaEsta
+    const res = await fetch(FUDO_AUTH_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ apiKey, apiSecret }),
+      cache: 'no-store',
+      // Sin tope (acá y al guardar), una respuesta colgada frenaría a todas las que esperan atrás.
+      signal: AbortSignal.timeout(8_000),
+    })
+    if (res.status === 429) return 'esperar'
+    if (!res.ok) throw new Error(`Fudo auth failed: ${res.status}`)
+    const data = await res.json() as { token: string; exp?: number }
+    const vence = typeof data.exp === 'number' ? data.exp * 1000 - 5 * 60_000 : Date.now() + 30 * 60_000
+    tokens.set(apiKey, { token: data.token, vence })
+    const { error } = await clienteServidor()?.from('fudo_tokens')
+      .upsert({ api_key: apiKey, token: data.token, vence: new Date(vence).toISOString() })
+      .abortSignal(AbortSignal.timeout(5_000)) ?? {}
+    if (error) console.error('[fudo] no se pudo guardar el token:', error.message)
+    return data.token
+  },
+})
 
 /**
  * El token de una API Key. Se reusa hasta 5 minutos antes de que venza: primero
@@ -79,8 +106,8 @@ function esperaPedida(res: Response, tope = 15_000): number | null {
  * todos los procesos de Vercel) y recién si no hay, se le pide uno a Fudo.
  */
 export async function getFudoToken(apiKey: string, apiSecret: string): Promise<string> {
-  const guardado = tokens.get(apiKey)
-  if (guardado && guardado.vence > Date.now()) return guardado.token
+  const guardado = enMemoria(apiKey)
+  if (guardado) return guardado
 
   const db = clienteServidor()
   if (db) {
@@ -92,30 +119,7 @@ export async function getFudoToken(apiKey: string, apiSecret: string): Promise<s
     }
   }
 
-  const pedir = () => fetch(FUDO_AUTH_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-    body: JSON.stringify({ apiKey, apiSecret }),
-    cache: 'no-store',
-  })
-  let res = await pedir()
-  if (res.status === 429) {
-    const espera = esperaPedida(res)
-    if (espera != null) {
-      await new Promise(r => setTimeout(r, espera))
-      res = await pedir()
-    }
-  }
-  if (res.status === 429) throw new Error('Fudo pidió esperar un rato antes de volver a consultar (429).')
-  if (!res.ok) throw new Error(`Fudo auth failed: ${res.status}`)
-  const data = await res.json() as { token: string; exp?: number }
-  const vence = typeof data.exp === 'number' ? data.exp * 1000 - 5 * 60_000 : Date.now() + 30 * 60_000
-  tokens.set(apiKey, { token: data.token, vence })
-  if (db) {
-    const { error } = await db.from('fudo_tokens').upsert({ api_key: apiKey, token: data.token, vence: new Date(vence).toISOString() })
-    if (error) console.error('[fudo] no se pudo guardar el token:', error.message)
-  }
-  return data.token
+  return pedirAcceso({ apiKey, apiSecret })
 }
 
 /** Para cuando Fudo rechaza un token guardado (401): el próximo getFudoToken pide uno nuevo. */

@@ -18,12 +18,14 @@ interface ResultadoLocal {
  * Si cambió algo, la página se vuelve a armar con lo nuevo. Si no cambió nada,
  * no: volver a armarla tarda lo mismo que abrirla y, mientras tanto, Next deja
  * esperando cualquier click a otra pantalla. La hora de «actualizado» se
- * corrige acá (`alDiaEn`).
+ * corrige acá (`alDiaEn`), y el aviso de las que no se pudieron actualizar también:
+ * `respondieron` son las que anduvieron desde que se abrió la página.
  */
 export function useActualizarFudo(activo: boolean, toast: ReturnType<typeof useToast>) {
   const router = useRouter()
   const [actualizando, setActualizando] = useState(false)
   const [alDiaEn, setAlDiaEn] = useState<string | null>(null)
+  const [respondieron, setRespondieron] = useState<string[]>([])
   const corriendo = useRef(false)
   // El toast cambia en cada render del proveedor: va por ref para no re-disparar el efecto.
   const toastRef = useRef(toast)
@@ -48,6 +50,7 @@ export function useActualizarFudo(activo: boolean, toast: ReturnType<typeof useT
       const corridos = locales.filter(l => !l.omitido)
       const cambios = corridos.reduce((s, l) => s + (l.resumen ? l.resumen.nuevos + l.resumen.cambiados + l.resumen.pagos + l.resumen.anulados : 0), 0)
       const fallas = corridos.filter(l => !l.ok)
+      setRespondieron(antes => [...antes.filter(a => !corridos.some(l => l.local === a)), ...corridos.filter(l => l.ok).map(l => l.local)])
       if (!alAbrir) {
         if (corridos.some(l => l.ok)) toastRef.current.success(cambios ? `Fudo: ${cambios} cambio${cambios === 1 ? '' : 's'} traído${cambios === 1 ? '' : 's'}` : 'Fudo: todo al día')
         if (fallas.length) toastRef.current.error(`No respondió Fudo de ${fallas.map(f => f.local).join(', ')}.`)
@@ -69,5 +72,5 @@ export function useActualizarFudo(activo: boolean, toast: ReturnType<typeof useT
     return () => clearTimeout(t)
   }, [actualizar])
 
-  return { actualizando, actualizar, alDiaEn }
+  return { actualizando, actualizar, alDiaEn, respondieron }
 }

@@ -39,6 +39,7 @@
 
 ## Hecho recientemente
 
+- 2026-12-28: Cuando vencían los accesos a Fudo (duran un día), la primera actualización de gastos fallaba en 3 de las 8 sucursales, porque Fudo da solo 5 accesos cada 20 segundos. Ahora se piden de a uno y se espera el turno siguiente. Además, el aviso «No se pudo actualizar» se apaga apenas la sucursal responde, en Gastos y en Agenda de pagos. Está en la rama qa.
 - 2026-12-26: Se probaron en la rama qa el menú angosto, Parámetros › Cuentas y el pago de un gasto de Fudo: funcionan. Se corrigieron tres detalles: la barra «Pagar» de Agenda de pagos y la barra de carga con el menú angosto, y Cuentas cuando no se pueden traer las unidades.
 - 2026-12-23: La sincronización de gastos de Fudo revisa solo los gastos que cambiaron (antes repasaba todos y podía pasar el límite de 8 segundos de la base). La migración `20261222230000_fudo_solo_cambios.sql` ya está aplicada en la base de prueba; en la salida a producción entra sola, porque el script toma todas las migraciones que falten. Las 8 sucursales sincronizaron bien en la prueba, en 5 a 8 segundos en total (antes, 10 a 14).
 - 2026-12-23: En Parámetros › Cuentas ya no se pide la razón social: cada cuenta usa la de su unidad, que se asigna una sola vez en «Unidades y razones sociales» (pedido de Santiago). Está en la rama qa.

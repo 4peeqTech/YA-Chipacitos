@@ -60,7 +60,7 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
   const toast = useToast()
   const acceso = useAcceso()
   const puedeCargar = !!acceso && (acceso.esAdmin || puede(acceso, ACCIONES.cargarGastos))
-  const { actualizando, actualizar } = useActualizarFudo(fudo.activo && puedeCargar, toast)
+  const { actualizando, actualizar, respondieron } = useActualizarFudo(fudo.activo && puedeCargar, toast)
   const [proveedor, setProveedor] = useState('')
   const [local, setLocal] = useState('')
   const [forma, setForma] = useState('')
@@ -120,7 +120,7 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
     setPagando({ items: aItems([f]), proveedor: f.proveedor, proveedorId: f.proveedorId, forma: debito, cuentaId: f.debitoCuentaId })
   }
 
-  const sinConexion = fudo.activo ? fudo.locales.filter(l => l.ultimoError) : []
+  const sinConexion = fudo.activo ? fudo.locales.filter(l => l.ultimoError && !respondieron.includes(l.local)) : []
 
   return (
     <div className="space-y-6 pb-28">
