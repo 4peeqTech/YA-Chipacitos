@@ -445,18 +445,19 @@ export function SeccionVencimientos({
                 <div className="col-start-2 min-w-0 sm:col-start-auto">
                   {enPorcentaje && conMonto ? (
                     <>
-                      <InputNumero cantidad value={v.importe == null ? null : porcentajeDeImporte(monto, v.importe)} placeholder="%"
+                      <InputNumero cantidad seleccionarAlEntrar value={v.importe == null ? null : porcentajeDeImporte(monto, v.importe)} placeholder="%"
                         onChange={x => cambiar(i, { importe: x == null ? null : importeDePorcentaje(monto, x) })}
                         ariaLabel={`Porcentaje del vencimiento ${i + 1}`} className={`${controlClass} min-h-11 text-right tabular-nums`} />
                       <span className="mt-1 block text-right text-xs text-muted tabular-nums">{v.importe == null ? '—' : formatearMonedaExacta(v.importe)}</span>
                     </>
                   ) : (
-                    <CampoImporte value={v.importe} onChange={x => cambiar(i, { importe: x })} placeholder={conMonto ? '$ o %' : '$'}
+                    <CampoImporte seleccionarAlEntrar value={v.importe} onChange={x => cambiar(i, { importe: x })} placeholder={conMonto ? '$ o %' : '$'}
                       // «25%» se toma como porcentaje del monto y queda convertido en importe.
                       onKeyDown={e => {
                         if (e.key !== '%' || !conMonto) return
                         e.preventDefault()
-                        if (v.importe == null) return
+                        // Una cuota nunca pasa del 100 %: ese número es un importe, no un porcentaje.
+                        if (v.importe == null || v.importe > 100) return
                         e.currentTarget.blur()
                         cambiar(i, { importe: importeDePorcentaje(monto, v.importe) })
                       }}

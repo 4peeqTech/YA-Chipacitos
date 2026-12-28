@@ -525,7 +525,7 @@ function ModalAplicar({ cobro, pendientes, onClose }: { cobro: CobroFicha; pendi
           Cobro del {formatearFecha(cobro.fecha)} ({cobro.forma}): quedan <span className="font-semibold tabular-nums">{formatearMonedaExacta(libre)}</span> sin aplicar.
         </p>
         <SeleccionFacturas facturas={pendientes} elegidas={elegidas} onCambiar={setElegidas} importe={libre} />
-        <div className="sticky bottom-0 -mx-4 grid grid-cols-2 gap-2 border-t border-border bg-surface px-4 py-3 sm:static sm:mx-0 sm:flex sm:justify-end sm:bg-transparent sm:px-0 sm:pb-0">
+        <div className="sticky -bottom-4 -mx-4 -mb-4 grid grid-cols-2 gap-2 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:flex sm:justify-end sm:bg-transparent sm:px-0 sm:pb-0">
           <button type="button" onClick={onClose} disabled={pendiente} className={`${boton} border border-border text-text hover:bg-surface2`}>Cancelar</button>
           <button type="button" onClick={guardar} disabled={pendiente} className={`${boton} bg-accent text-black hover:opacity-90 disabled:opacity-50`}>
             {pendiente ? <Puntos /> : null} Aplicar

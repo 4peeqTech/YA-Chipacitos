@@ -202,7 +202,7 @@ function Cuerpo({ resumen, origenes, hoy, onClose }: { resumen: ResumenTarjeta; 
 
       {intento && error && <p role="alert" className="text-sm font-medium text-brand-red">{error}</p>}
 
-      <div className="sticky bottom-0 -mx-4 grid grid-cols-2 gap-2 border-t border-border bg-surface px-4 py-3 sm:static sm:mx-0 sm:flex sm:justify-end sm:bg-transparent sm:px-0 sm:pb-0">
+      <div className="sticky -bottom-4 -mx-4 -mb-4 grid grid-cols-2 gap-2 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:flex sm:justify-end sm:bg-transparent sm:px-0 sm:pb-0">
         <button type="button" onClick={onClose} disabled={pendiente}
           className="presionable min-h-11 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2">Cancelar</button>
         <button type="button" onClick={guardar} disabled={pendiente}

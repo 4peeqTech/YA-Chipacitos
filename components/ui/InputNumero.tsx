@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, type KeyboardEvent } from 'react'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import { parseCantidad, parseDecimal } from '@/lib/numeros'
+import { useSeleccionarAlEntrar } from '@/lib/seleccionarAlEntrar'
 import { controlClass } from './Field'
 
 export const inputNumeroClass = controlClass
@@ -21,15 +22,19 @@ interface Props {
   /** Nombre accesible cuando no hay un <label> asociado (ej. celdas de una tabla editable). */
   ariaLabel?: string
   onKeyDown?: (e: KeyboardEvent<HTMLInputElement>) => void
+  /** Al entrar, elige todo lo que tiene: lo que se escribe lo reemplaza. */
+  seleccionarAlEntrar?: boolean
 }
 
 /**
  * Input numérico tolerante a coma decimal. Nunca usar type="number": el
  * browser descarta un valor con coma antes de que llegue al JS.
  */
-export default function InputNumero({ value, onChange, placeholder, className, disabled, min, enteros, cantidad, autoFocus, ariaLabel, onKeyDown }: Props) {
+export default function InputNumero({ value, onChange, placeholder, className, disabled, min, enteros, cantidad, autoFocus, ariaLabel, onKeyDown, seleccionarAlEntrar = false }: Props) {
   const [raw, setRaw] = useState(value == null ? '' : String(value).replace('.', ','))
   const [focused, setFocused] = useState(false)
+  const ref = useRef<HTMLInputElement>(null)
+  const seleccion = useSeleccionarAlEntrar(seleccionarAlEntrar, ref)
   const parsear = cantidad ? parseCantidad : parseDecimal
 
   // Sin foco se muestra lo tipeado si todavía representa el valor (conserva "1,50");
@@ -40,6 +45,7 @@ export default function InputNumero({ value, onChange, placeholder, className, d
 
   return (
     <input
+      ref={ref}
       type="text"
       inputMode={enteros ? 'numeric' : 'decimal'}
       value={mostrado}
@@ -48,10 +54,12 @@ export default function InputNumero({ value, onChange, placeholder, className, d
       disabled={disabled}
       autoFocus={autoFocus}
       onKeyDown={onKeyDown}
-      onFocus={() => { if (mostrado !== raw) setRaw(mostrado); setFocused(true) }}
-      onBlur={() => setFocused(false)}
+      onFocus={() => { seleccion.entrar(); if (mostrado !== raw) setRaw(mostrado); setFocused(true) }}
+      onBlur={() => { seleccion.listo(); setFocused(false) }}
+      onClick={seleccion.soltar}
       className={className ?? inputNumeroClass}
       onChange={e => {
+        seleccion.listo()
         let next = e.target.value
         if (enteros) next = next.replace(/[.,]/g, '')
         setRaw(next)

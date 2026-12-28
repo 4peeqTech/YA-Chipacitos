@@ -195,7 +195,7 @@ function ModalClaves({ abierto, locales, onClose }: { abierto: NonNullable<Abier
             className={`${controlClass} min-h-11 font-mono`} />
         </Field>
         {error && <p role="alert" className="text-sm font-medium text-brand-red">{error}</p>}
-        <div className="sticky bottom-0 -mx-4 grid grid-cols-2 gap-2 border-t border-border bg-surface px-4 py-3 sm:static sm:mx-0 sm:flex sm:justify-end sm:bg-transparent sm:px-0 sm:pb-0">
+        <div className="sticky -bottom-4 -mx-4 -mb-4 grid grid-cols-2 gap-2 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:flex sm:justify-end sm:bg-transparent sm:px-0 sm:pb-0">
           <button type="button" onClick={onClose} disabled={pendiente} className={`${boton} border border-border text-text hover:bg-surface2`}>Cancelar</button>
           <button type="submit" disabled={pendiente} className={`${boton} bg-accent text-black hover:opacity-90 disabled:opacity-50`}>
             {pendiente ? <Puntos /> : <IconKey size={16} aria-hidden />} Probar y guardar

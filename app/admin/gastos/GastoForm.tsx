@@ -1011,7 +1011,7 @@ export default function GastoForm({
         )
       )}
 
-      <div className="sticky bottom-0 -mx-4 border-t border-border bg-surface px-4 py-3 sm:static sm:mx-0 sm:flex sm:items-center sm:bg-transparent sm:px-0 sm:pb-0">
+      <div className="sticky -bottom-4 -mx-4 -mb-4 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:flex sm:items-center sm:bg-transparent sm:px-0 sm:pb-0">
         <div className="grid grid-cols-2 gap-2 sm:ml-auto sm:flex">
           <button type="button" onClick={onCancelar} disabled={ocupado} className={botonSecundario}>
             {!soloLectura && (esNuevo || conCambios) ? 'Cancelar' : 'Cerrar'}

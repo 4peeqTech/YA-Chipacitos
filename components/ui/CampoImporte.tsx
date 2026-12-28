@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { formatearImporte, formatearTipeo, leerImporte, posicionDeSignificativos, significativosAntes } from '@/lib/importe'
+import { useSeleccionarAlEntrar } from '@/lib/seleccionarAlEntrar'
 import { controlClass } from './Field'
 
 interface Props {
@@ -17,6 +18,8 @@ interface Props {
   /** Decimales que se muestran y se aceptan (por defecto 2). */
   decimales?: number
   onKeyDown?: (e: KeyboardEvent<HTMLInputElement>) => void
+  /** Al entrar, elige todo lo que tiene: lo que se escribe lo reemplaza. */
+  seleccionarAlEntrar?: boolean
 }
 
 /**
@@ -26,11 +29,12 @@ interface Props {
  * lado («$ 1.500.000,50», «1500000.50») se entiende igual. Para cantidades,
  * InputNumero.
  */
-export default function CampoImporte({ value, onChange, placeholder, className, disabled, autoFocus, id, ariaLabel, decimales = 2, onKeyDown }: Props) {
+export default function CampoImporte({ value, onChange, placeholder, className, disabled, autoFocus, id, ariaLabel, decimales = 2, onKeyDown, seleccionarAlEntrar = false }: Props) {
   const ref = useRef<HTMLInputElement>(null)
   const [raw, setRaw] = useState('')
   const [focused, setFocused] = useState(false)
   const cursor = useRef<number | null>(null)
+  const seleccion = useSeleccionarAlEntrar(seleccionarAlEntrar, ref)
 
   const paraEditar = (v: number | null) => (v == null ? '' : formatearTipeo(String(v).replace('.', ','), decimales))
   // Con foco se muestra lo tipeado; sin foco, el valor con sus decimales.
@@ -43,6 +47,7 @@ export default function CampoImporte({ value, onChange, placeholder, className, 
   })
 
   function cambiar(e: ChangeEvent<HTMLInputElement>) {
+    seleccion.listo()
     let v = e.target.value
     let pos = e.target.selectionStart ?? v.length
     const tipo = (e.nativeEvent as InputEvent).inputType ?? ''
@@ -86,8 +91,9 @@ export default function CampoImporte({ value, onChange, placeholder, className, 
       disabled={disabled}
       autoFocus={autoFocus}
       onKeyDown={onKeyDown}
-      onFocus={() => { setRaw(paraEditar(value)); setFocused(true) }}
-      onBlur={() => setFocused(false)}
+      onFocus={() => { seleccion.entrar(); setRaw(paraEditar(value)); setFocused(true) }}
+      onBlur={() => { seleccion.listo(); setFocused(false) }}
+      onClick={seleccion.soltar}
       onChange={cambiar}
       className={className ?? `${controlClass} tabular-nums`}
     />

@@ -118,7 +118,8 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
     // El banco debitó esa cuota: se propone su importe, sin sumarle las anteriores (por eso va sin las cuotas).
     // La forma es la de débito automático (el gasto del mes pudo generarse con otra).
     const debito = formas.find(x => x.tipo === 'debito_automatico')?.nombre ?? f.formaPago
-    setPagando({ items: aItems([f], []), proveedor: f.proveedor, proveedorId: f.proveedorId, forma: debito, cuentaId: f.debitoCuentaId })
+    const otrasCuotas = filas.filter(x => x.gastoId === f.gastoId && x.nro !== f.nro).reduce((s, x) => s + x.importe, 0)
+    setPagando({ items: aItems([f], []).map(i => ({ ...i, otrasCuotas })), proveedor: f.proveedor, proveedorId: f.proveedorId, forma: debito, cuentaId: f.debitoCuentaId })
   }
 
   const vencimientosDe = new Map<string, number>()

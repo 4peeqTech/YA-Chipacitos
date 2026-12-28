@@ -36,6 +36,8 @@ export interface ItemAPagar extends ItemPago {
   cuotas?: CuotaPendiente[]
   /** Cuántas vienen marcadas, desde la más vieja (por defecto, la primera). */
   marcadas?: number
+  /** Lo que falta en cuotas que no entran en este pago (al confirmar el débito de una sola). */
+  otrasCuotas?: number
 }
 
 interface Props {
@@ -66,6 +68,10 @@ export default function RegistrarPago(props: Props) {
   const [alta, setAlta] = useState<{ tipos: TipoCuenta[]; alGuardar: (id: string) => void } | null>(null)
   const [unidades, setUnidades] = useState<UnidadCuenta[] | null>(null)
 
+  // La recién agregada se puede elegir ya; cuando la página se actualiza, viene en `cuentas`.
+  const [nuevas, setNuevas] = useState<CuentaPago[]>([])
+  const cuentas = [...props.cuentas, ...nuevas.filter(n => !props.cuentas.some(c => c.id === n.id))]
+
   function agregarCuenta(tipos: TipoCuenta[], alGuardar: (id: string) => void) {
     setAlta({ tipos, alGuardar })
     // Vacías: la vez anterior no se pudieron traer. Se intenta de nuevo.
@@ -80,10 +86,15 @@ export default function RegistrarPago(props: Props) {
   return (
     <>
       <Modal open={props.open} onClose={props.onCerrar} title={`Pagar a ${props.proveedor}`} size="lg" pantallaCompletaMobile>
-        <Cuerpo {...props} onAgregarCuenta={agregarCuenta} />
+        <Cuerpo {...props} cuentas={cuentas} onAgregarCuenta={agregarCuenta} />
       </Modal>
       <ModalCuenta open={props.open && !!alta} onClose={() => setAlta(null)} cuenta={null} unidades={unidades} hoy={props.hoy}
-        tipos={alta?.tipos} onGuardada={alta?.alGuardar} />
+        tipos={alta?.tipos} onGuardada={c => {
+          // Una inactiva no se puede usar para pagar.
+          if (!c.activa) return
+          setNuevas(ns => [...ns, { id: c.id, nombre: c.nombre, tipo: c.tipo, unidad: c.unidad, ultimoAjuste: null, diaCierre: c.diaCierre }])
+          alta?.alGuardar(c.id)
+        }} />
     </>
   )
 }
@@ -105,7 +116,7 @@ function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cue
   /** Lo que queda del gasto en las cuotas sin marcar. */
   const sinMarcar = (id: string) => {
     const g = gastos.find(i => i.gastoId === id)
-    return (g?.cuotas ?? []).slice(g ? cuantasCuotas(g, marcadas) : 0).reduce((s, c) => s + c.saldo, 0)
+    return (g?.cuotas ?? []).slice(g ? cuantasCuotas(g, marcadas) : 0).reduce((s, c) => s + c.saldo, g?.otrasCuotas ?? 0)
   }
   const quedanCuotas = enCuotas.some(i => sinMarcar(i.gastoId) > 0)
   const total = totalAPagar(items)
@@ -601,7 +612,7 @@ function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cue
       )}
       {intento && error && <p role="alert" className="text-sm font-medium text-brand-red">{error}</p>}
 
-      <div className="sticky bottom-0 -mx-4 grid grid-cols-2 gap-2 border-t border-border bg-surface px-4 py-3 sm:static sm:mx-0 sm:flex sm:justify-end sm:bg-transparent sm:px-0 sm:pb-0">
+      <div className="sticky -bottom-4 -mx-4 -mb-4 grid grid-cols-2 gap-2 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:flex sm:justify-end sm:bg-transparent sm:px-0 sm:pb-0">
         <button type="button" onClick={onCerrar} disabled={ocupado} className={botonSecundario}>Cancelar</button>
         <button type="button" onClick={confirmar} disabled={ocupado}
           className="presionable min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-black hover:opacity-90 disabled:opacity-50">

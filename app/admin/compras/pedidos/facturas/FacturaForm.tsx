@@ -931,7 +931,7 @@ export default function FacturaForm({
       )}
 
       {/* Pie de acciones: pegado abajo en celular, donde el formulario es largo */}
-      <div className="sticky bottom-0 -mx-4 flex flex-col-reverse gap-2 border-t border-border bg-surface px-4 py-3 sm:static sm:mx-0 sm:flex-row sm:items-center sm:bg-transparent sm:px-0 sm:pb-0">
+      <div className="sticky -bottom-4 -mx-4 -mb-4 flex flex-col-reverse gap-2 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:flex-row sm:items-center sm:bg-transparent sm:px-0 sm:pb-0">
         {factura && estadoFactura === 'borrador' && (
           <button type="button" onClick={onDescartar} disabled={isPending} className="presionable min-h-11 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-semibold text-text hover:bg-danger-bg disabled:opacity-50 sm:mr-auto">
             <Trash2 size={15} className="text-brand-red" /> Descartar borrador

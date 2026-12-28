@@ -274,7 +274,7 @@ function FormRecurrente({
 
       {!esNueva && <p className="text-xs text-muted">Los cambios valen para los meses que vienen: los gastos ya cargados no se tocan.</p>}
 
-      <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-2 border-t border-border bg-surface px-4 py-3 sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pb-0">
+      <div className="sticky -bottom-4 -mx-4 -mb-4 flex flex-wrap items-center gap-2 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:bg-transparent sm:px-0 sm:pb-0">
         {plantilla && (
           <>
             <button type="button" onClick={() => pausar(!plantilla.activo)} disabled={isPending} className={botonSecundario}>

@@ -62,6 +62,9 @@ function formInicial(c: CuentaParam | null, tipo: TipoCuenta): Form {
   }
 }
 
+/** Lo que quedó guardado, para usarla en el momento sin esperar a que se actualice la página. */
+export interface CuentaGuardada { id: string; nombre: string; tipo: TipoCuenta; unidad: string | null; diaCierre: number | null; activa: boolean }
+
 interface Props {
   open: boolean
   onClose: () => void
@@ -72,7 +75,7 @@ interface Props {
   hoy: string
   /** Solo estos tipos (al agregar una cuenta desde un pago: los que sirven para esa forma). */
   tipos?: TipoCuenta[]
-  onGuardada?: (id: string) => void
+  onGuardada?: (guardada: CuentaGuardada) => void
 }
 
 /** Alta y edición de una cuenta: Parámetros › Cuentas y, sin salir del pago, «Agregar cuenta» (23-12, Ceci). */
@@ -132,7 +135,10 @@ function Cuerpo({ onClose, cuenta, unidades, hoy, tipos, onGuardada }: Props) {
       })
       if (!r.ok) { toast.error(r.error); return }
       toast.success(f.id ? `${f.nombre}: guardada` : `${f.nombre}: agregada`)
-      onGuardada?.(r.data)
+      onGuardada?.({
+        id: r.data, nombre: f.nombre.trim(), tipo: f.tipo, unidad: f.unidad || null,
+        diaCierre: f.tipo === 'tarjeta' && f.diaCierre ? Number(f.diaCierre) : null, activa: f.activo,
+      })
       onClose()
     })
   }
