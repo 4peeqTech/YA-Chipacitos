@@ -145,6 +145,7 @@ export const admin: SeccionManual = {
             { texto: 'Si la cuenta tiene un **ajuste de saldo** posterior a la fecha del pago, te avisa: el pago cambia el saldo desde esa fecha.' },
           ],
         },
+        { tipo: 'parrafo', texto: '**Pagar a un proveedor sin elegir facturas.** Tocá **Pagar a un proveedor**, arriba. Elegí a quién (la lista muestra cuánto se le debe y cuánto está vencido) y poné **Cuánto le pagás**, o tocá **Todo**. Se cancela de lo que vence antes a lo que vence después, cuota por cuota, y sus notas de crédito se descuentan solas. En **Cómo se aplica** ves qué facturas quedan pagadas y cuál queda en parte. Los gastos sin proveedor no aparecen ahí: se pagan de a uno, desde la agenda.' },
         { tipo: 'parrafo', texto: '**Débito automático.** En **Gastos › Que se repiten**, un gasto con la forma **Débito automático** pide la cuenta de la que se debita. En la agenda aparece **Débito a confirmar**: cuando lo ves en el banco, tocá **Confirmar débito** (ya viene con la forma y la cuenta). Si rebotó, anulá ese pago desde el gasto.' },
       ],
     },

@@ -15,7 +15,7 @@ import { puede } from '@/lib/permisos/acceso'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
 import { mensajeError } from '@/lib/errores'
 import { TIPOS_CUENTA, cuentaQuePide, cuentasParaForma, type TipoCuenta } from '@/lib/gastos/formas'
-import { conCuotas, cuantasCuotas, cuotasAPagar, estaPartido, repartir, totalAPagar, type CuentaPago, type CuotaPendiente, type FormaPago, type ItemPago } from '@/lib/gastos/pagos'
+import { conCuotas, cuantasCuotas, cuotasAPagar, estaPartido, repartir, repartirPorVencimiento, totalAPagar, type CuentaPago, type CuotaPendiente, type FormaPago, type ItemPago } from '@/lib/gastos/pagos'
 import { chequesPorCuota, resumenTerceros, tipoTexto, totalCheques, validarChequesPropios, type ChequeFila, type ChequeNuevo } from '@/lib/gastos/cheques'
 import { cuotasDeCompra, nombreMesCorto } from '@/lib/gastos/tarjeta'
 import ModalCuenta, { type UnidadCuenta } from '../cajas/ModalCuenta'
@@ -45,6 +45,8 @@ interface Props {
   proveedor: string
   proveedorId: string | null
   items: ItemAPagar[]
+  /** R6: «Pagar a un proveedor». Viene todo lo que se le debe y se elige cuánto pagar, no qué. */
+  porProveedor?: boolean
   cuentas: CuentaPago[]
   formas: FormaPago[]
   formaInicial: string | null
@@ -99,7 +101,7 @@ export default function RegistrarPago(props: Props) {
   )
 }
 
-function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cuentaInicial, hoy, onCerrar, onListo, onAgregarCuenta }: Props & {
+function Cuerpo({ proveedorId, items: gastos, porProveedor = false, cuentas, formas, formaInicial, cuentaInicial, hoy, onCerrar, onListo, onAgregarCuenta }: Props & {
   onAgregarCuenta: (tipos: TipoCuenta[], alGuardar: (id: string) => void) => void
 }) {
   const toast = useToast()
@@ -112,7 +114,7 @@ function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cue
   const [marcadas, setMarcadas] = useState<Record<string, number>>(() =>
     Object.fromEntries(gastos.flatMap(i => (i.marcadas ? [[i.gastoId, i.marcadas]] : []))))
   const items = conCuotas(gastos, marcadas)
-  const enCuotas = gastos.filter(i => !i.esNc && (i.cuotas?.length ?? 0) > 1)
+  const enCuotas = porProveedor ? [] : gastos.filter(i => !i.esNc && (i.cuotas?.length ?? 0) > 1)
   /** Lo que queda del gasto en las cuotas sin marcar. */
   const sinMarcar = (id: string) => {
     const g = gastos.find(i => i.gastoId === id)
@@ -138,8 +140,9 @@ function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cue
   const cuenta = cuentasForma.find(c => c.id === cuentaId) ?? (cuentasForma.length === 1 ? cuentasForma[0] : null)
 
   const [fecha, setFecha] = useState(hoy)
-  const [importe, setImporte] = useState<number | null>(total)
-  const [importeTocado, setImporteTocado] = useState(false)
+  // Pagando a un proveedor, el importe arranca vacío: es lo que hay que decidir. Sin tocar vale el total.
+  const [importe, setImporte] = useState<number | null>(porProveedor ? null : total)
+  const [importeTocado, setImporteTocado] = useState(porProveedor)
   const [manual, setManual] = useState<Record<string, number | null> | null>(null)
   const [nota, setNota] = useState('')
   const [archivo, setArchivo] = useState<File | null>(null)
@@ -176,10 +179,13 @@ function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cue
 
   const usar = esFavor ? Math.min(saldoFavor, total) : usarFavor ? Math.min(saldoFavor, total) : 0
   const aPagar = Math.max(Math.round((total - usar) * 100) / 100, 0)
-  // Un gasto sin partir va como siempre: un cheque por el total y la fecha se elige.
-  const porCuota = gastos.some(i => !i.esNc && estaPartido(i))
+  // Un gasto sin partir va como siempre: un cheque por el total y la fecha se elige. Pagándole a un proveedor, también.
+  const porCuota = !porProveedor && gastos.some(i => !i.esNc && estaPartido(i))
+  /** Lo que se quiere pagar: el importe escrito al pagar a un proveedor; si no, todo lo elegido. */
+  const meta = porProveedor && importeTocado ? (importe ?? 0) : aPagar
+  const notasCredito = items.filter(i => i.esNc).reduce((s, i) => s + i.saldo, 0)
   const chequesPropuestos = porCuota ? chequesPorCuota(cuotasAPagar(gastos, marcadas), aPagar, fecha)
-    : aPagar > 0 ? [{ cuota: 'total', fechaCobro: '', importe: aPagar }] : []
+    : meta > 0 ? [{ cuota: 'total', fechaCobro: '', importe: meta }] : []
   const chequesNuevos: ChequeEnForm[] = chequesEditados
     ?? chequesPropuestos.map((c, i) => ({ ...c, clave: -1 - i, numero: numeros[c.cuota] ?? '' }))
   const elegidosCartera = (cartera ?? []).filter(c => c.id && elegidos.has(c.id))
@@ -190,20 +196,32 @@ function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cue
     : esTerceros ? terceros.elegido
     : importeTocado ? (importe ?? 0) : aPagar
 
-  const auto = repartir(items, importeEfectivo, usar)
+  const auto = (porProveedor ? repartirPorVencimiento : repartir)(items, importeEfectivo, usar)
   const aplicaciones = manual
     ? items.map(i => ({ gastoId: i.gastoId, monto: i.esNc ? -i.saldo : (manual[i.gastoId] ?? 0), queda: i.esNc ? 0 : i.saldo - (manual[i.gastoId] ?? 0) }))
     : auto.aplicaciones
   const sumaAplicada = Math.round(aplicaciones.reduce((s, a) => s + a.monto, 0) * 100) / 100
   const disponible = Math.round((importeEfectivo + usar) * 100) / 100
 
-  const errorCheques = esPropio ? validarChequesPropios(chequesNuevos, fecha)
+  const errorCheques = esPropio ? (porProveedor && !(meta > 0) ? 'Poné cuánto le pagás.' : validarChequesPropios(chequesNuevos, fecha))
     : esTerceros && elegidosCartera.length === 0 ? 'Elegí los cheques de la cartera con los que pagás.'
     : null
 
   function editarCheques(fn: (cs: ChequeEnForm[]) => ChequeEnForm[]) {
-    setChequesEditados(fn(chequesNuevos))
+    const nuevos = fn(chequesNuevos)
+    setChequesEditados(nuevos)
     setManual(null)
+    // Lo que se paga es la suma de los cheques: el importe de arriba la sigue.
+    if (porProveedor) { setImporte(totalCheques(nuevos)); setImporteTocado(true) }
+  }
+  function cambiarImporte(v: number | null) {
+    setImporte(v)
+    setImporteTocado(true)
+    rearmarCheques()
+  }
+  function pagarTodo() {
+    setImporteTocado(false)
+    rearmarCheques()
   }
   function ponerNumero(clave: number, numero: string) {
     if (chequesEditados) { setChequesEditados(chequesEditados.map(c => (c.clave === clave ? { ...c, numero } : c))); return }
@@ -230,7 +248,7 @@ function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cue
     : llevaCuenta && !cuenta ? (esPropio ? 'Elegí de qué banco son los cheques.' : 'Elegí de qué cuenta sale la plata.')
     : !fecha ? 'Elegí la fecha del pago.'
     : errorCheques
-    ?? (!esFavor && !(importeEfectivo > 0) ? 'El importe tiene que ser mayor que cero.'
+    ?? (!esFavor && !(importeEfectivo > 0) ? (porProveedor ? 'Poné cuánto le pagás.' : 'El importe tiene que ser mayor que cero.')
     : !manual && !esTerceros && auto.sobra > 0.004
       ? (esPropio ? `Los cheques suman más que ${topeTexto}` : `El importe supera ${topeTexto}`)
     : manual && aplicaciones.some(a => !items.find(i => i.gastoId === a.gastoId)?.esNc && (a.monto < 0 || a.queda < -0.004))
@@ -261,7 +279,7 @@ function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cue
     if (archivo) {
       setSubiendo(true)
       try {
-        comprobanteUrl = (await subirArchivoGasto(items[0].gastoId, archivo, 'pago')).ruta
+        comprobanteUrl = (await subirArchivoGasto((aplicaciones.find(a => a.monto > 0) ?? items[0]).gastoId, archivo, 'pago')).ruta
       } catch (e) {
         toast.error(mensajeError(e, 'No se pudo subir el comprobante. Probá de nuevo o registrá el pago sin él.'))
         setSubiendo(false)
@@ -294,6 +312,10 @@ function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cue
 
   const ocupado = pendiente || subiendo
   const nombreDe = (id: string) => items.find(i => i.gastoId === id)
+  // Pagando a un proveedor se ve lo que se cancela; lo demás se resume (puede tener decenas de facturas).
+  const sinImporte = porProveedor && !esFavor && !(importeEfectivo > 0)
+  const aLaVista = porProveedor && !manual ? aplicaciones.filter(a => a.monto !== 0) : aplicaciones
+  const intactos = porProveedor && !manual ? aplicaciones.filter(a => a.monto === 0) : []
 
   return (
     <div className="space-y-5">
@@ -340,6 +362,31 @@ function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cue
           <p className="text-xs text-muted">Se pagan de la más vieja a la más nueva: al marcar una, se marcan las anteriores.</p>
         </section>
       )}
+      {porProveedor && (
+        <section aria-label="Cuánto le pagás" className="space-y-3 rounded-xl bg-surface2 px-4 py-3">
+          <p className="text-sm text-muted">
+            Le debés <span className="font-semibold tabular-nums text-text">{formatearMonedaExacta(total)}</span> en {gastos.filter(i => !i.esNc).length === 1 ? '1 gasto' : `${gastos.filter(i => !i.esNc).length} gastos`}
+            {notasCredito > 0 && <>, ya descontados {formatearMonedaExacta(notasCredito)} de notas de crédito</>}.
+          </p>
+          {!esFavor && !esTerceros && (
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="min-w-0 flex-1 basis-44">
+              <Field label="Cuánto le pagás" obligatorio>
+                <CampoImporte
+                  value={importeTocado ? importe : aPagar}
+                  onChange={cambiarImporte}
+                  ariaLabel="Cuánto le pagás"
+                  className={`${controlClass} min-h-11 text-right text-base font-semibold tabular-nums ${intento && !(meta > 0) ? 'border-brand-red' : ''}`}
+                />
+              </Field>
+              </div>
+              <button type="button" onClick={pagarTodo} disabled={!importeTocado} className={botonSecundario}>Todo</button>
+            </div>
+          )}
+          {esTerceros && <p className="text-sm text-muted">Lo que pagás es la suma de los cheques que elijas de la cartera.</p>}
+        </section>
+      )}
+
       <Field label="Forma de pago" obligatorio>
         <ChipGroup
           opciones={opciones.map(f => ({ value: f.nombre, label: f.nombre }))}
@@ -376,7 +423,7 @@ function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cue
           <DatePicker ariaLabel="Fecha del pago" value={fecha} max={hoy} onChange={setFecha} className={`${controlClass} min-h-11`} />
         </Field>
         <AvisoMesCerrado fecha={fecha} className="sm:col-span-2" />
-        {llevaCuenta && !esPropio && (
+        {llevaCuenta && !esPropio && !porProveedor && (
           <Field label="Importe" obligatorio ayuda={total !== importeEfectivo + usar ? 'Si pagás una parte, lo que falta queda pendiente.' : undefined}>
             <CampoImporte
               value={importeTocado ? importe : importeEfectivo}
@@ -390,7 +437,7 @@ function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cue
 
       {saldoFavor > 0 && !esFavor && (
         <label className="flex min-h-11 items-center gap-3 rounded-xl border border-success bg-green-bg px-4 py-2 text-sm font-medium text-success">
-          <input type="checkbox" checked={usarFavor} onChange={e => { setUsarFavor(e.target.checked); setManual(null) }} className="h-5 w-5" />
+          <input type="checkbox" checked={usarFavor} onChange={e => { setUsarFavor(e.target.checked); setManual(null) }} className="h-5 w-5 accent-accent" />
           Usar {formatearMonedaExacta(Math.min(saldoFavor, total))} que el proveedor tiene a favor
         </label>
       )}
@@ -463,7 +510,7 @@ function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cue
           </ul>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button type="button"
-              onClick={() => editarCheques(cs => [...cs, { clave: claves.current++, numero: '', fechaCobro: '', importe: Math.max(Math.round((aPagar - totalCheques(cs)) * 100) / 100, 0) || null }])}
+              onClick={() => editarCheques(cs => [...cs, { clave: claves.current++, numero: '', fechaCobro: '', importe: porProveedor ? null : Math.max(Math.round((aPagar - totalCheques(cs)) * 100) / 100, 0) || null }])}
               className="presionable min-h-11 inline-flex items-center gap-1.5 text-sm font-semibold underline underline-offset-4">
               <IconPlus size={15} aria-hidden /> Agregar otro cheque
             </button>
@@ -474,7 +521,7 @@ function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cue
             )}
             <p className="text-sm text-muted">
               En cheques: <span className="font-semibold tabular-nums text-text">{formatearMonedaExacta(importeEfectivo)}</span>
-              {importeEfectivo < aPagar - 0.004 && <span className="text-warning"> · faltan {formatearMonedaExacta(aPagar - importeEfectivo)}: quedan pendientes</span>}
+              {!porProveedor && importeEfectivo < aPagar - 0.004 && <span className="text-warning"> · faltan {formatearMonedaExacta(aPagar - importeEfectivo)}: quedan pendientes</span>}
             </p>
           </div>
           <p className="text-xs text-muted">
@@ -534,7 +581,7 @@ function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cue
       <section aria-label="Cómo se aplica" className="space-y-2">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-xs font-semibold uppercase tracking-wider text-accent-fg">Cómo se aplica</p>
-          {items.filter(i => !i.esNc).length > 1 && (
+          {items.filter(i => !i.esNc).length > 1 && !sinImporte && (
             manual
               ? <button type="button" onClick={() => setManual(null)} className="presionable min-h-11 text-xs font-semibold underline underline-offset-4">Repartir solo</button>
               : <button type="button" onClick={() => setManual(Object.fromEntries(auto.aplicaciones.map(a => [a.gastoId, a.monto])))}
@@ -542,8 +589,13 @@ function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cue
           )}
         </div>
         {!manual && <p className="text-xs text-muted">De lo que vence antes a lo que vence después. La nota de crédito descuenta primero.</p>}
+        {sinImporte ? (
+          <p className="rounded-xl border border-border px-4 py-3 text-sm text-muted">
+            {esTerceros ? 'Elegí los cheques' : 'Poné cuánto le pagás'} y acá ves qué se cancela.
+          </p>
+        ) : (
         <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
-          {aplicaciones.map(a => {
+          {aLaVista.map(a => {
             const it = nombreDe(a.gastoId)!
             const otras = sinMarcar(a.gastoId)
             return (
@@ -574,6 +626,12 @@ function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cue
             )
           })}
         </ul>
+        )}
+        {intactos.length > 0 && !sinImporte && (
+          <p className="text-xs text-muted">
+            {intactos.length === 1 ? 'Queda 1 gasto más sin tocar' : `Quedan ${intactos.length} gastos más sin tocar`}, por {formatearMonedaExacta(intactos.reduce((s, a) => s + a.queda, 0))}.
+          </p>
+        )}
       </section>
 
       {ajusteDespues && (

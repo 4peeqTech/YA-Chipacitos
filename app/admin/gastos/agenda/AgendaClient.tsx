@@ -17,10 +17,11 @@ import { ACCIONES } from '@/lib/permisos/catalogo'
 import { useToast } from '@/components/ui/ProveedorUI'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
 import { sumarDias } from '@/lib/fechas'
-import { aPagarAgenda, alternarVencimiento, claveVencimiento as clave, mismoProveedorPorGasto, totalAPagar, type AgendaFila, type CuentaPago, type FormaPago } from '@/lib/gastos/pagos'
+import { aPagarAgenda, alternarVencimiento, claveVencimiento as clave, deudoresDeAgenda, filasDeProveedor, mismoProveedorPorGasto, totalAPagar, type AgendaFila, type CuentaPago, type Deudor, type FormaPago } from '@/lib/gastos/pagos'
 import { useActualizarFudo } from '../useActualizarFudo'
 import type { EstadoFudo } from '../GastosClient'
 import RegistrarPago, { type ItemAPagar } from '../RegistrarPago'
+import ElegirProveedor from './ElegirProveedor'
 import ResumenesTarjeta, { type CuentaOrigen, type ResumenTarjeta } from './ResumenesTarjeta'
 
 const POR_GRUPO = 50
@@ -71,7 +72,8 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
   const [busqueda, setBusqueda] = useState('')
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [verMas, setVerMas] = useState<Record<string, number>>({})
-  const [pagando, setPagando] = useState<{ items: ItemAPagar[]; proveedor: string; proveedorId: string | null; forma: string | null; cuentaId: string | null } | null>(null)
+  const [pagando, setPagando] = useState<{ items: ItemAPagar[]; proveedor: string; proveedorId: string | null; forma: string | null; cuentaId: string | null; porProveedor?: boolean } | null>(null)
+  const [eligiendo, setEligiendo] = useState(false)
 
   const semana = sumarDias(hoy, 7)
   const proveedores = [...new Map(filas.map(f => [f.proveedorId ?? `sin:${f.proveedor}`, f.proveedor])).entries()].sort((a, b) => a[1].localeCompare(b[1]))
@@ -114,6 +116,15 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
     setPagando({ items: itemsSel, proveedor: f0.proveedor, proveedorId: f0.proveedorId, forma: f0.formaPago, cuentaId: null })
   }
 
+  // R6: se elige a quién y cuánto; el pago se reparte solo, de lo que vence antes a lo que vence después.
+  const deudores = deudoresDeAgenda(filas)
+  function pagarAProveedor(d: Deudor) {
+    const suyas = filasDeProveedor(filas, d.proveedorId)
+    const primera = suyas.filter(f => !f.esNc).sort((a, b) => a.vence.localeCompare(b.vence))[0]
+    setEligiendo(false)
+    setPagando({ items: aItems(suyas, suyas), proveedor: d.proveedor, proveedorId: d.proveedorId, forma: primera.formaPago, cuentaId: null, porProveedor: true })
+  }
+
   function confirmarDebito(f: AgendaFila) {
     // El banco debitó esa cuota: se propone su importe, sin sumarle las anteriores (por eso va sin las cuotas).
     // La forma es la de débito automático (el gasto del mes pudo generarse con otra).
@@ -132,8 +143,24 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
       <PageHeader
         icono={IconCalendarDue}
         titulo="Agenda de pagos"
-        descripcion="Lo que hay que pagar, por vencimiento. Elegí uno o varios del mismo proveedor y pagalos juntos."
-        acciones={<AyudaLink seccion="admin" ancla="gastos-agenda" />}
+        descripcion="Lo que hay que pagar, por vencimiento. Tildá los que vas a pagar, o elegí un proveedor y poné cuánto."
+        acciones={
+          <>
+            <AyudaLink seccion="admin" ancla="gastos-agenda" />
+            {deudores.length > 0 && (
+              <button type="button"
+                onClick={() => {
+                  // Con el filtro de proveedor puesto ya se sabe a quién.
+                  const d = deudores.find(x => x.proveedorId === proveedor)
+                  if (d) pagarAProveedor(d)
+                  else setEligiendo(true)
+                }}
+                className="presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-semibold text-black hover:opacity-90">
+                <IconCash size={16} aria-hidden /> Pagar a un proveedor
+              </button>
+            )}
+          </>
+        }
       />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -242,9 +269,13 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
         </div>
       )}
 
+      <ElegirProveedor open={eligiendo} deudores={deudores} haySinProveedor={deudas.some(f => !f.proveedorId)}
+        onCerrar={() => setEligiendo(false)} onElegir={pagarAProveedor} />
+
       {pagando && (
         <RegistrarPago
           open
+          porProveedor={pagando.porProveedor}
           proveedor={pagando.proveedor}
           proveedorId={pagando.proveedorId}
           items={pagando.items}

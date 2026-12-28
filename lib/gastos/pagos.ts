@@ -175,3 +175,83 @@ export function mismoProveedor(items: { proveedorId: string | null }[]): boolean
   if (items.some(i => i.proveedorId == null)) return items.length === 1
   return new Set(items.map(i => i.proveedorId)).size === 1
 }
+
+// ── R6: pagarle a un proveedor sin elegir factura ─────────────────────────────
+
+/** Un proveedor con deuda en la agenda. */
+export interface Deudor {
+  proveedorId: string
+  proveedor: string
+  /** Lo que falta pagarle, ya descontadas sus notas de crédito. */
+  debe: number
+  /** En cuántos gastos (uno en cuotas cuenta una vez). */
+  gastos: number
+  vencido: number
+  /** Lo que descuentan las notas de crédito. */
+  descuento: number
+}
+
+/**
+ * Todo lo que se le debe a un proveedor. Una nota de crédito se usa entera, así que entran de la más
+ * vieja a la más nueva mientras quede algo para pagar; las demás siguen a favor en la agenda.
+ */
+export function filasDeProveedor<T extends { importe: number; esNc: boolean; vence: string; proveedorId: string | null }>(filas: T[], proveedorId: string): T[] {
+  const suyas = filas.filter(f => f.proveedorId === proveedorId)
+  const deudas = suyas.filter(f => !f.esNc)
+  let queda = centavos(deudas.reduce((s, f) => s + f.importe, 0))
+  const ncs = suyas.filter(f => f.esNc).sort((a, b) => a.vence.localeCompare(b.vence)).filter(f => {
+    const nc = Math.abs(f.importe)
+    if (queda - nc < 0.005) return false
+    queda = centavos(queda - nc)
+    return true
+  })
+  return [...deudas, ...ncs]
+}
+
+/** A quiénes se les debe, por nombre. Un gasto sin proveedor se paga solo, desde la lista. */
+export function deudoresDeAgenda(filas: Pick<AgendaFila, 'proveedorId' | 'proveedor' | 'gastoId' | 'importe' | 'esNc' | 'vence' | 'vencido'>[]): Deudor[] {
+  const nombres = new Map<string, string>()
+  for (const f of filas) if (f.proveedorId && !f.esNc) nombres.set(f.proveedorId, f.proveedor)
+  return [...nombres].map(([proveedorId, proveedor]) => {
+    const suyas = filasDeProveedor(filas, proveedorId)
+    const deudas = suyas.filter(f => !f.esNc)
+    const descuento = centavos(suyas.filter(f => f.esNc).reduce((s, f) => s + Math.abs(f.importe), 0))
+    return {
+      proveedorId, proveedor, descuento,
+      debe: centavos(deudas.reduce((s, f) => s + f.importe, 0) - descuento),
+      gastos: new Set(deudas.map(f => f.gastoId)).size,
+      vencido: centavos(deudas.filter(f => f.vencido).reduce((s, f) => s + f.importe, 0)),
+    }
+  }).sort((a, b) => a.proveedor.localeCompare(b.proveedor))
+}
+
+/** Las cuotas que alcanza a pagar `monto`, de la que vence antes a la que vence después; la última puede ir en parte. */
+export function cuotasCubiertas(items: (ItemPago & { cuotas?: CuotaPendiente[] })[], monto: number): (CuotaPendiente & { gastoId: string })[] {
+  let disp = centavos(monto)
+  return items.filter(i => !i.esNc)
+    .flatMap(i => (i.cuotas && i.cuotas.length > 1 ? i.cuotas : [{ nro: i.cuotas?.[0]?.nro ?? 1, vence: i.vence, saldo: i.saldo }])
+      .map(c => ({ ...c, gastoId: i.gastoId, fecha: i.fecha })))
+    .sort((a, b) => a.vence.localeCompare(b.vence) || a.fecha.localeCompare(b.fecha) || a.gastoId.localeCompare(b.gastoId) || a.nro - b.nro)
+    .flatMap(({ gastoId, nro, vence, saldo }) => {
+      const va = centavos(Math.min(saldo, Math.max(disp, 0)))
+      disp = centavos(disp - va)
+      return va > 0 ? [{ gastoId, nro, vence, saldo: va }] : []
+    })
+}
+
+/**
+ * Como `repartir`, pero cuota por cuota: con dos gastos en cuotas que se cruzan, primero vence lo que
+ * vence antes, no un gasto entero. Los montos van explícitos a pagos_registrar, que dentro de cada
+ * gasto también aplica de la cuota más vieja a la más nueva.
+ */
+export function repartirPorVencimiento(items: (ItemPago & { cuotas?: CuotaPendiente[] })[], importe: number, aFavor: number): { aplicaciones: Aplicacion[]; sobra: number } {
+  const disponible = centavos(importe + aFavor + items.filter(i => i.esNc).reduce((s, i) => s + i.saldo, 0))
+  const va = new Map<string, number>()
+  for (const c of cuotasCubiertas(items, disponible)) va.set(c.gastoId, centavos((va.get(c.gastoId) ?? 0) + c.saldo))
+  const aplicaciones = ordenar(items).map(i => {
+    if (i.esNc) return { gastoId: i.gastoId, monto: -i.saldo, queda: 0 }
+    const monto = va.get(i.gastoId) ?? 0
+    return { gastoId: i.gastoId, monto, queda: centavos(i.saldo - monto) }
+  })
+  return { aplicaciones, sobra: Math.max(centavos(disponible - [...va.values()].reduce((s, n) => s + n, 0)), 0) }
+}
