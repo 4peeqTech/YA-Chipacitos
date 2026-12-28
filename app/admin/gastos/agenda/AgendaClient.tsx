@@ -15,6 +15,7 @@ import { useAcceso } from '@/components/ui/AccesoModulos'
 import { puede } from '@/lib/permisos/acceso'
 import { ACCIONES } from '@/lib/permisos/catalogo'
 import { useToast } from '@/components/ui/ProveedorUI'
+import { useRevisarPantalla } from '@/components/ui/useRevisarPantalla'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
 import { sumarDias } from '@/lib/fechas'
 import { aPagarAgenda, alternarVencimiento, claveVencimiento as clave, deudoresDeAgenda, filasDeProveedor, mismoProveedorPorGasto, totalAPagar, type AgendaFila, type CuentaPago, type Deudor, type FormaPago } from '@/lib/gastos/pagos'
@@ -62,6 +63,7 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
   origenes: CuentaOrigen[]
 }) {
   const toast = useToast()
+  const [revisando, revisar] = useRevisarPantalla()
   const acceso = useAcceso()
   const puedeCargar = !!acceso && (acceso.esAdmin || puede(acceso, ACCIONES.cargarGastos))
   const { actualizando, actualizar, respondieron } = useActualizarFudo(fudo.activo && puedeCargar, toast)
@@ -149,14 +151,14 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
           <>
             <AyudaLink seccion="admin" ancla="gastos-agenda" />
             {deudores.length > 0 && (
-              <button type="button"
+              <button type="button" disabled={revisando}
                 onClick={() => {
                   // Con el filtro de proveedor puesto ya se sabe a quién.
                   const d = deudores.find(x => x.proveedorId === proveedor)
                   if (d) pagarAProveedor(d)
                   else setEligiendo(true)
                 }}
-                className="presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-semibold text-black hover:opacity-90">
+                className="presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-semibold text-black hover:opacity-90 disabled:opacity-50">
                 <IconCash size={16} aria-hidden /> Pagar a un proveedor
               </button>
             )}
@@ -211,11 +213,13 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
       </div>
 
       {error && <p role="alert" className="text-sm text-brand-red">{error}</p>}
+      {/* Después de un corte: lo que se ve puede ser viejo, no se paga hasta tener lo nuevo. */}
+      {revisando && <p role="status" className="flex items-center gap-2 text-sm font-semibold text-text"><Puntos /> Actualizando la agenda</p>}
 
       {!error && visibles.length === 0 ? (
         <EmptyState icono={IconCash} titulo={hayFiltros ? 'Nada con estos filtros' : 'No hay nada para pagar'} descripcion={hayFiltros ? 'Probá sacar algún filtro.' : 'Todo lo cargado está pagado.'} />
       ) : (
-        <div className="space-y-5">
+        <div className={`space-y-5 ${revisando ? 'opacity-50' : ''}`} inert={revisando}>
           {grupos.filter(([, fs]) => fs.length).map(([titulo, fs]) => {
             const n = verMas[titulo] ?? POR_GRUPO
             return (
@@ -288,6 +292,7 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
           hoy={hoy}
           onCerrar={() => setPagando(null)}
           onListo={() => setSel(new Set())}
+          onSinConfirmar={() => { setSel(new Set()); revisar() }}
         />
       )}
     </div>

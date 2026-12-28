@@ -15,6 +15,7 @@ import { ChipGroup } from '@/components/ui/Chip'
 import { Puntos } from '@/components/ui/Cargando'
 import { Field, controlClass } from '@/components/ui/Field'
 import { useConfirmar, useToast } from '@/components/ui/ProveedorUI'
+import { useRevisarPantalla } from '@/components/ui/useRevisarPantalla'
 import { useAcceso } from '@/components/ui/AccesoModulos'
 import { puede } from '@/lib/permisos/acceso'
 import { ACCIONES } from '@/lib/permisos/catalogo'
@@ -38,7 +39,7 @@ import EstadoGasto from './EstadoGasto'
 import { MAX_MB_ARCHIVO, TIPOS_ARCHIVO, abrirArchivoGasto, borrarArchivoGasto, subirArchivoGasto } from './archivos'
 import RegistrarPago from './RegistrarPago'
 import { cuentasParaForma } from '@/lib/gastos/formas'
-import { comprobanteCorto, type CuentaPago, type FormaPago } from '@/lib/gastos/pagos'
+import { comprobanteCorto, faltaReflejar, type CuentaPago, type FormaPago, type TotalesPago } from '@/lib/gastos/pagos'
 import CampoCuenta from './CampoCuenta'
 import HistorialCambios from '@/components/ui/HistorialCambios'
 
@@ -217,7 +218,7 @@ function proximoVencimiento(vs: VencimientoSaldo[] | undefined): string | null {
 
 /** Estado del pago, botón para registrar y el historial. */
 function SeccionPagos({
-  gasto, pagos, vencimientos, cargando, ocupado, conCambios, onPagar, puedeAnular, onAnular,
+  gasto, pagos, vencimientos, cargando, ocupado, actualizando, demora, onActualizar, conCambios, onPagar, puedeAnular, onAnular,
 }: {
   gasto: GastoVista
   pagos: PagoVista[] | null
@@ -225,6 +226,11 @@ function SeccionPagos({
   vencimientos: VencimientoSaldo[] | null
   cargando: boolean
   ocupado: boolean
+  /** Se registró un pago (o quedó sin confirmar) y el gasto todavía no llegó actualizado: lo que se ve es viejo. */
+  actualizando: boolean
+  /** Tarda más de lo normal: se ofrece actualizar a mano. */
+  demora: boolean
+  onActualizar: () => void
   /** Hay cambios sin guardar: pagar los mezclaría con un monto viejo. */
   conCambios: boolean
   /** Sin «Pagar gastos» no se ofrece registrar un pago. */
@@ -248,8 +254,10 @@ function SeccionPagos({
     <section className="overflow-hidden rounded-xl border border-border bg-surface2" aria-label="Pagos del gasto">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="min-w-0 space-y-1 text-sm">
-          <EstadoGasto g={gasto} />
-          <p className="text-muted">
+          {actualizando ? <p role="status" className="flex items-center gap-2 font-semibold text-text"><Puntos /> Actualizando</p> : <EstadoGasto g={gasto} />}
+          {actualizando ? (
+            <p className="text-muted">{demora ? 'Está tardando más de lo normal. No registres el pago de nuevo.' : 'Estamos trayendo los pagos de este gasto.'}</p>
+          ) : <p className="text-muted">
             {gasto.estado === 'Anulado'
               ? (gasto.fudo ? 'Se anuló en Fudo: no suma en ningún total.' : 'Anulado: no suma en ningún total.')
               : soloIva
@@ -266,11 +274,12 @@ function SeccionPagos({
                 {' · '}{vencido ? 'venció' : 'vence'} el {formatearFecha(vence)}
               </span>
             )}
-          </p>
-          {onPagar && sePuedePagar && !enEspera && conCambios && <p className="text-xs text-muted">Guardá los cambios antes de registrar un pago.</p>}
+          </p>}
+          {onPagar && sePuedePagar && !enEspera && !actualizando && conCambios && <p className="text-xs text-muted">Guardá los cambios antes de registrar un pago.</p>}
           {onPagar && sePuedePagar && enEspera && <p className="text-xs text-muted">Elegí el mes arriba para poder pagarlo.</p>}
         </div>
-        {onPagar && sePuedePagar && !enEspera && (
+        {actualizando && demora && <button type="button" onClick={onActualizar} className={botonSecundario}>Actualizar</button>}
+        {onPagar && sePuedePagar && !enEspera && !actualizando && (
           <button type="button" onClick={onPagar} disabled={ocupado || conCambios} className={botonPrimario}>
             <IconWallet size={16} aria-hidden /> Registrar pago
           </button>
@@ -419,6 +428,19 @@ export default function GastoForm({
   const [form, setForm] = useState<FormGasto>(inicial)
   const [intento, setIntento] = useState(false)
   const [pagando, setPagando] = useState(false)
+  // 28-12: recién pagado, el gasto tarda en llegar actualizado; mientras, no se muestra lo viejo ni se ofrece pagar otra vez.
+  const [antesDelPago, setAntesDelPago] = useState<TotalesPago | null>(null)
+  const [revisando, revisar] = useRevisarPantalla()
+  const esperaPago = !!gasto && faltaReflejar(antesDelPago, gasto)
+  // Llegó actualizado: se olvida lo de antes (si se anula ese pago, los totales vuelven a ser los mismos).
+  if (antesDelPago && !esperaPago) setAntesDelPago(null)
+  const actualizando = revisando || esperaPago
+  const [demora, setDemora] = useState(false)
+  useEffect(() => {
+    if (!actualizando) return
+    const t = setTimeout(() => setDemora(true), 30_000)
+    return () => { clearTimeout(t); setDemora(false) }
+  }, [actualizando])
   const [subiendo, setSubiendo] = useState(false)
   const [detalle, setDetalle] = useState<{ pagos: PagoVista[]; adjuntos: AdjuntoFila[]; vencimientos: VencimientoSaldo[] } | null>(null)
   const [cargandoDetalle, setCargandoDetalle] = useState(false)
@@ -659,6 +681,9 @@ export default function GastoForm({
           pagos={detalle?.pagos ?? null}
           vencimientos={detalle?.vencimientos ?? null}
           cargando={cargandoDetalle}
+          actualizando={actualizando}
+          demora={demora}
+          onActualizar={() => { if (revisar()) setAntesDelPago(null) }}
           ocupado={ocupado}
           conCambios={conCambios}
           onPagar={puedePagar ? () => { setPagando(true); onPagando?.(gasto) } : undefined}
@@ -1091,7 +1116,8 @@ export default function GastoForm({
           formaInicial={gasto.formaPago}
           hoy={hoy}
           onCerrar={() => { setPagando(false); onPagando?.(null) }}
-          onListo={() => { void cargarDetalle() }}
+          onListo={() => { setAntesDelPago({ pagado: gasto.pagado, pagos: gasto.pagos }); void cargarDetalle() }}
+          onSinConfirmar={revisar}
         />
       )}
     </div>

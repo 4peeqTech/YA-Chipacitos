@@ -71,6 +71,20 @@ function extraerCodigo(error: unknown): string | undefined {
   return undefined
 }
 
+/** No hubo respuesta: cada navegador lo dice distinto («Failed to fetch» en Chrome, «Load failed» en iPhone). */
+export function esCorteDeConexion(error: unknown): boolean {
+  return /Failed to fetch|Load failed|NetworkError|fetch failed|network connection was lost|appears to be offline/i.test(extraerMensaje(error))
+}
+
+/**
+ * Una acción que no llegó a responder: pudo haberse guardado igual, así que nunca se
+ * dice que falló. `que`: «el pago quedó registrado».
+ */
+export function sinConfirmar(error: unknown, que: string): string {
+  console.error(error)
+  return `${esCorteDeConexion(error) ? 'Se cortó la conexión' : 'Algo falló'} y no sabemos si ${que}.`
+}
+
 export function mensajeError(error: unknown, fallback: string): string {
   console.error(error)
 
@@ -105,7 +119,7 @@ export function mensajeError(error: unknown, fallback: string): string {
 
   if (codigo === 'PGRST116') return 'No encontramos ese registro. Puede que alguien lo haya borrado.'
 
-  if (/Failed to fetch|NetworkError|fetch failed/i.test(mensaje)) {
+  if (esCorteDeConexion(error)) {
     return 'Sin conexión. Revisá internet y probá de nuevo.'
   }
 

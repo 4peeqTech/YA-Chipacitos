@@ -338,3 +338,11 @@ const TIPO_CORTO: Record<string, string> = { NC: 'NC', A: 'Fact. A', B: 'Fact. B
 export function comprobanteCorto(tipo: string | null, numero: string | null): string | null {
   return [tipo ? TIPO_CORTO[tipo] : null, numero].filter(Boolean).join(' ') || null
 }
+
+/** Lo que cambia en un gasto cuando se le registra un pago. */
+export interface TotalesPago { pagado: number; pagos: number }
+
+/** Después de pagar: `antes` son los totales de ese momento. Mientras sigan iguales, la pantalla todavía no se actualizó. */
+export function faltaReflejar(antes: TotalesPago | null, ahora: TotalesPago): boolean {
+  return antes !== null && antes.pagado === ahora.pagado && antes.pagos === ahora.pagos
+}
