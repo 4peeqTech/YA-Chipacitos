@@ -151,13 +151,15 @@ export function cuotasIguales(monto: number | null, n: number | null, primera: s
   return partes.map((importe, i) => ({ fecha: sumarDias(primera, cadaDias * i), importe }))
 }
 
+const pesos = (n: number) => `$ ${n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+
 export function validarVencimientos(v: Vencimiento[], monto: number | null): string | null {
   if (v.length === 0) return 'Falta el vencimiento.'
   if (v.length > MAX_VENCIMIENTOS) return `Hasta ${MAX_VENCIMIENTOS} vencimientos por gasto.`
   if (v.some(x => x.importe == null || x.importe <= 0)) return 'Cada vencimiento tiene que tener un importe.'
   if (v.length > 1 && v.some(x => !x.fecha)) return 'Con más de un vencimiento, cada uno lleva su fecha.'
   const suma = r2(v.reduce((s, x) => s + (x.importe ?? 0), 0))
-  if (monto != null && suma !== r2(monto)) return `Los vencimientos suman ${suma.toFixed(2)} y el gasto es de ${r2(monto).toFixed(2)}.`
+  if (monto != null && suma !== r2(monto)) return `Los vencimientos suman ${pesos(suma)} y el gasto es de ${pesos(r2(monto))}.`
   return null
 }
 

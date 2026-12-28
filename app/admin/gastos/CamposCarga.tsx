@@ -445,7 +445,7 @@ export function SeccionVencimientos({
                 <div className="col-start-2 min-w-0 sm:col-start-auto">
                   {enPorcentaje && conMonto ? (
                     <>
-                      <InputNumero value={v.importe == null ? null : porcentajeDeImporte(monto, v.importe)} placeholder="%"
+                      <InputNumero cantidad value={v.importe == null ? null : porcentajeDeImporte(monto, v.importe)} placeholder="%"
                         onChange={x => cambiar(i, { importe: x == null ? null : importeDePorcentaje(monto, x) })}
                         ariaLabel={`Porcentaje del vencimiento ${i + 1}`} className={`${controlClass} min-h-11 text-right tabular-nums`} />
                       <span className="mt-1 block text-right text-xs text-muted tabular-nums">{v.importe == null ? '—' : formatearMonedaExacta(v.importe)}</span>

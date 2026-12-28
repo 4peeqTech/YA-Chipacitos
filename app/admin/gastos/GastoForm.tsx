@@ -20,7 +20,7 @@ import { puede } from '@/lib/permisos/acceso'
 import { ACCIONES } from '@/lib/permisos/catalogo'
 import { formatearFecha, formatearFechaHora, formatearMonedaExacta } from '@/lib/formato'
 import { nombreMesCorto } from '@/lib/gastos/tarjeta'
-import { hoyISO } from '@/lib/fechas'
+import { hoyISO, hoyISOArgentina } from '@/lib/fechas'
 import { mensajeError } from '@/lib/errores'
 import type { CuentaPlan } from '@/lib/gastos/plan'
 import {
@@ -197,6 +197,10 @@ function SeccionPagos({
   // 20-12: un comprobante solo para el crédito fiscal tampoco se paga.
   const soloIva = gasto.usoGastos === 'solo_iva'
   const sePuedePagar = gasto.saldo > 0 && gasto.estado !== 'Anulado' && !esNC && !soloIva
+  // En cuotas, la fecha que importa es la de la primera sin pagar: la del gasto es siempre la de la cuota 1.
+  const proxima = proximoVencimiento(vencimientos ?? undefined)
+  const vence = proxima ?? gasto.fechaVencimiento
+  const vencido = gasto.vencido && (!proxima || proxima < hoyISOArgentina())
   // G9: uno de Fudo en espera no se paga hasta elegir el mes (la base también lo rechaza).
   const enEspera = gasto.espera?.tipo === 'gasto'
   return (
@@ -216,9 +220,9 @@ function SeccionPagos({
                 : gasto.pagado > 0
                   ? <>Pagado <span className="tabular-nums">{formatearMonedaExacta(gasto.pagado)}</span> de <span className="tabular-nums">{formatearMonedaExacta(gasto.monto)}</span> · falta <span className="font-semibold tabular-nums text-text">{formatearMonedaExacta(gasto.saldo)}</span></>
                   : <>Falta pagar <span className="font-semibold tabular-nums text-text">{formatearMonedaExacta(gasto.saldo)}</span></>}
-            {gasto.fechaVencimiento && sePuedePagar && (
-              <span className={gasto.vencido ? 'font-semibold text-warning' : ''}>
-                {' · '}{gasto.vencido ? 'venció' : 'vence'} el {formatearFecha(gasto.fechaVencimiento)}
+            {vence && sePuedePagar && (
+              <span className={vencido ? 'font-semibold text-warning' : ''}>
+                {' · '}{vencido ? 'venció' : 'vence'} el {formatearFecha(vence)}
               </span>
             )}
           </p>

@@ -56,8 +56,8 @@ interface Props {
 // Cuenta corriente no es un pago: el gasto queda pendiente. Los E-Cheq de terceros se pagan con «Cheque de terceros».
 const FUERA = new Set(['cta_cte', 'echeq_terceros'])
 
-/** Un cheque propio en el formulario (la clave es solo para React). */
-type ChequeEnForm = ChequeNuevo & { clave: number }
+/** Un cheque propio en el formulario (la clave es solo para React; `cuota`, la que paga, si salió de una). */
+type ChequeEnForm = ChequeNuevo & { clave: number; cuota?: string }
 
 /** El cuerpo se monta al abrir (Modal no dibuja nada cerrado): arranca limpio cada vez. */
 export default function RegistrarPago(props: Props) {
@@ -68,7 +68,8 @@ export default function RegistrarPago(props: Props) {
 
   function agregarCuenta(tipos: TipoCuenta[], alGuardar: (id: string) => void) {
     setAlta({ tipos, alGuardar })
-    if (unidades) return
+    // Vacías: la vez anterior no se pudieron traer. Se intenta de nuevo.
+    if (unidades?.length) return
     unidadesParaCuenta().then(r => {
       // Sin las unidades la cuenta se puede crear igual («Sin unidad»); se avisa.
       setUnidades(r.ok ? r.data : [])
@@ -135,8 +136,8 @@ function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cue
   const [subiendo, setSubiendo] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const claves = useRef(1)
-  // Mientras nadie toque fechas ni importes, los cheques salen de las cuotas; los números se guardan aparte.
-  const [numeros, setNumeros] = useState<string[]>([])
+  // Mientras nadie toque fechas ni importes, los cheques salen de las cuotas; los números se guardan aparte, por cuota.
+  const [numeros, setNumeros] = useState<Record<string, string>>({})
   const [chequesEditados, setChequesEditados] = useState<ChequeEnForm[] | null>(null)
   const [cartera, setCartera] = useState<ChequeFila[] | null>(null)
   const [elegidos, setElegidos] = useState<Set<string>>(new Set())
@@ -167,9 +168,9 @@ function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cue
   // Un gasto sin partir va como siempre: un cheque por el total y la fecha se elige.
   const porCuota = gastos.some(i => !i.esNc && estaPartido(i))
   const chequesPropuestos = porCuota ? chequesPorCuota(cuotasAPagar(gastos, marcadas), aPagar, fecha)
-    : aPagar > 0 ? [{ fechaCobro: '', importe: aPagar }] : []
+    : aPagar > 0 ? [{ cuota: 'total', fechaCobro: '', importe: aPagar }] : []
   const chequesNuevos: ChequeEnForm[] = chequesEditados
-    ?? chequesPropuestos.map((c, i) => ({ ...c, clave: -1 - i, numero: numeros[i] ?? '' }))
+    ?? chequesPropuestos.map((c, i) => ({ ...c, clave: -1 - i, numero: numeros[c.cuota] ?? '' }))
   const elegidosCartera = (cartera ?? []).filter(c => c.id && elegidos.has(c.id))
   const terceros = resumenTerceros(elegidosCartera.map(c => Number(c.importe ?? 0)), aPagar)
   // Sin tocar, el importe es lo que falta después del saldo a favor. Con cheques, la suma de los cheques.
@@ -194,12 +195,13 @@ function Cuerpo({ proveedorId, items: gastos, cuentas, formas, formaInicial, cue
     setManual(null)
   }
   function ponerNumero(clave: number, numero: string) {
-    if (chequesEditados) setChequesEditados(chequesEditados.map(c => (c.clave === clave ? { ...c, numero } : c)))
-    else setNumeros(chequesNuevos.map(c => (c.clave === clave ? numero : c.numero)))
+    if (chequesEditados) { setChequesEditados(chequesEditados.map(c => (c.clave === clave ? { ...c, numero } : c))); return }
+    const cuota = chequesNuevos.find(c => c.clave === clave)?.cuota
+    if (cuota) setNumeros(n => ({ ...n, [cuota]: numero }))
   }
   /** Vuelve a armar los cheques desde las cuotas, sin perder los números ya escritos. */
   function rearmarCheques() {
-    if (chequesEditados) setNumeros(chequesEditados.map(c => c.numero))
+    if (chequesEditados) setNumeros(n => ({ ...n, ...Object.fromEntries(chequesEditados.flatMap(c => (c.cuota ? [[c.cuota, c.numero]] : []))) }))
     setChequesEditados(null)
     setManual(null)
   }

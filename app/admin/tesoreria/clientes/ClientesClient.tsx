@@ -251,7 +251,7 @@ function ListaClientes({ clientes, onAbrir }: { clientes: ClienteCC[]; onAbrir: 
     ? <span className={`whitespace-nowrap tabular-nums ${clase}`}>{formatearMonedaExacta(v)}</span>
     : <span className="text-muted" aria-label="nada">–</span>
   const columnas: Columna<ClienteCC>[] = [
-    { key: 'cliente', header: 'Cliente', render: c => <DatosCliente c={c} />, ordenar: c => c.nombre.toLowerCase(), pie: `${clientes.length} ${clientes.length === 1 ? 'cliente' : 'clientes'}`, className: 'min-w-56' },
+    { key: 'cliente', header: 'Cliente', render: c => <DatosCliente c={c} />, ordenar: c => c.nombre.toLowerCase(), pie: `${clientes.length} ${clientes.length === 1 ? 'cliente' : 'clientes'}`, className: 'min-w-52' },
     ...TRAMOS.map((t): Columna<ClienteCC> => ({
       key: t.titulo, header: <span className="whitespace-nowrap">{t.titulo} días</span>, alinear: 'right',
       render: c => importe(t.de(c), t.viejo ? 'font-medium text-warning' : 'text-text'), ordenar: t.de, pie: total(t.de),
@@ -260,11 +260,12 @@ function ListaClientes({ clientes, onAbrir }: { clientes: ClienteCC[]; onAbrir: 
     { key: 'saldo', header: 'Saldo', alinear: 'right', render: c => <SaldoCliente c={c} />, ordenar: c => n(c.saldo), pie: total(c => n(c.saldo)) },
   ]
   return (
-    <>
-      <div className="hidden lg:block">
+    // La tabla va recién cuando entra entera: depende del ancho que deja el menú lateral, no del de la pantalla.
+    <div className="@container">
+      <div className="hidden @min-[985px]:block">
         <DataTable filas={clientes} columnas={columnas} filaKey={c => c.id} onFilaClick={c => onAbrir(c.id)} />
       </div>
-      <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface lg:hidden">
+      <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface @min-[985px]:hidden">
         {clientes.map(c => (
           <li key={c.id}>
             <Link href={`/admin/tesoreria/clientes?cliente=${c.id}`} scroll={false} className="block space-y-2 px-4 py-3 hover:bg-surface2">
@@ -292,7 +293,7 @@ function ListaClientes({ clientes, onAbrir }: { clientes: ClienteCC[]; onAbrir: 
           </li>
         ))}
       </ul>
-    </>
+    </div>
   )
 }
 

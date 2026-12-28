@@ -27,14 +27,15 @@ export function totalCheques(cheques: { importe: number | null }[]): number {
  * R3: un cheque por cuota, con su fecha y su importe. `aPagar` es lo que va en cheques: si es menos que
  * las cuotas (saldo a favor o notas de crédito), la diferencia se descuenta de la más vieja. Una cuota
  * vencida se cobra el día del pago: un cheque no puede cobrarse antes de emitirse.
+ * `cuota` identifica de cuál es: el número que se escribe queda en ese cheque aunque se marquen otras.
  */
-export function chequesPorCuota(cuotas: { vence: string; saldo: number }[], aPagar: number, fechaPago: string): { fechaCobro: string; importe: number }[] {
+export function chequesPorCuota(cuotas: { gastoId: string; nro: number; vence: string; saldo: number }[], aPagar: number, fechaPago: string): { cuota: string; fechaCobro: string; importe: number }[] {
   let descuento = centavos(cuotas.reduce((s, c) => s + c.saldo, 0) - aPagar)
   return cuotas.flatMap(c => {
     const menos = Math.min(Math.max(descuento, 0), c.saldo)
     descuento = centavos(descuento - menos)
     const importe = centavos(c.saldo - menos)
-    return importe > 0 ? [{ fechaCobro: c.vence < fechaPago ? fechaPago : c.vence, importe }] : []
+    return importe > 0 ? [{ cuota: `${c.gastoId}:${c.nro}`, fechaCobro: c.vence < fechaPago ? fechaPago : c.vence, importe }] : []
   })
 }
 
