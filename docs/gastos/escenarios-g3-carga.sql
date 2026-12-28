@@ -161,7 +161,7 @@ begin
     g.estado = 'Anulado' and g.costo = 0 and g.anulado_motivo = 'Era de otro mes' and n = 1, g.estado || ' ' || n);
 
   -- Recurrente sin proveedor
-  e := pg_temp.err($q$select gastos_recurrente_guardar(null, 'QA Alquiler', 'YA! PARAGUAY', '5.1.01.01', null, 1000, false, 'Transferencia', 5, 10)$q$);
+  e := pg_temp.err($q$select gastos_recurrente_guardar(null, 'QA Alquiler', 'YA! PARAGUAY', '5.1.01.01', null, 1000, false, 'Transferencia', 5, false)$q$);
   insert into _r (caso, ok, detalle) values ('28 recurrente sin proveedor: rechazado', e like 'Elegí el proveedor%', e);
 end $$;
 

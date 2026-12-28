@@ -195,8 +195,8 @@ begin
 
   -- Débito automático: el gasto que se repite con cuenta aparece «a confirmar».
   perform pg_temp.yo();
-  insert into gastos_recurrentes (nombre, local, cuenta, proveedor_id, monto, forma_pago, dia_del_mes, desde, activo, cuenta_debito_id)
-  values ('QA G5 débito', 'YA! FABRICA', '5.1.01.01', v_prov, 9000, 'Debito automatico', 5, '2026-12-01', true, v_banco) returning id into gx;
+  insert into gastos_recurrentes (nombre, local, cuenta, proveedor_id, monto, forma_pago, dia_del_mes, vence_dia, desde, activo, cuenta_debito_id)
+  values ('QA G5 débito', 'YA! FABRICA', '5.1.01.01', v_prov, 9000, 'Debito automatico', 5, 5, '2026-12-01', true, v_banco) returning id into gx;
   update gastos set recurrente_id = gx, forma_pago = 'Debito automatico' where id = g5;
   perform pg_temp.como('37794588-426a-4699-85df-889b6b828e07');
   select debito_cuenta_id into x from gastos_agenda() where gasto_id = g5;
@@ -266,8 +266,8 @@ begin
 
   -- Débito automático: cuenta la forma del gasto que se repite (aunque el gasto del mes se haya generado antes).
   perform pg_temp.yo();
-  insert into gastos_recurrentes (nombre, local, cuenta, proveedor_id, monto, forma_pago, dia_del_mes, desde, activo, cuenta_debito_id)
-  values ('QA G5b débito', 'YA! FABRICA', '5.1.01.01', v_prov, 9000, 'Debito automatico', 5, '2026-12-01', true, v_banco) returning id into v_rec;
+  insert into gastos_recurrentes (nombre, local, cuenta, proveedor_id, monto, forma_pago, dia_del_mes, vence_dia, desde, activo, cuenta_debito_id)
+  values ('QA G5b débito', 'YA! FABRICA', '5.1.01.01', v_prov, 9000, 'Debito automatico', 5, 5, '2026-12-01', true, v_banco) returning id into v_rec;
   insert into gastos (fecha, local, cuenta, proveedor_id, monto, forma_pago, estado, origen, recurrente_id, observaciones)
   values ('2026-12-05', 'YA! FABRICA', '5.1.01.01', v_prov, 9000, 'Transferencia', 'Pendiente de pago', 'recurrente', v_rec, 'QA G5b') returning id into gr;
   perform pg_temp.como('37794588-426a-4699-85df-889b6b828e07');
