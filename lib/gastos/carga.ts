@@ -131,9 +131,29 @@ export function ajustarAlMonto(v: Vencimiento[], monto: number | null): Vencimie
   return v.map((x, i) => ({ ...x, importe: partes[i] }))
 }
 
+/** «Completar»: lo que le falta a la cuota i para que todas sumen el monto. Null si no falta nada. */
+export function faltaParaCuota(v: Vencimiento[], i: number, monto: number | null): number | null {
+  if (monto == null) return null
+  const falta = r2(monto - v.reduce((s, x, j) => (j === i ? s : s + (x.importe ?? 0)), 0))
+  return falta > 0 ? falta : null
+}
+
+export const importeDePorcentaje = (monto: number, porcentaje: number) => r2(monto * porcentaje / 100)
+export const porcentajeDeImporte = (monto: number, importe: number) => (monto > 0 ? r2(importe / monto * 100) : null)
+
+export const MAX_VENCIMIENTOS = 24
+
+/** Cuotas iguales cada tantos días desde la primera. Null si falta un dato o una cuota quedaría en cero. */
+export function cuotasIguales(monto: number | null, n: number | null, primera: string, cadaDias: number | null): Vencimiento[] | null {
+  if (monto == null || !primera || !n || n < 2 || n > MAX_VENCIMIENTOS || !cadaDias || cadaDias < 1) return null
+  const partes = partir(monto, n)
+  if (partes.some(p => p <= 0)) return null
+  return partes.map((importe, i) => ({ fecha: sumarDias(primera, cadaDias * i), importe }))
+}
+
 export function validarVencimientos(v: Vencimiento[], monto: number | null): string | null {
   if (v.length === 0) return 'Falta el vencimiento.'
-  if (v.length > 24) return 'Hasta 24 vencimientos por gasto.'
+  if (v.length > MAX_VENCIMIENTOS) return `Hasta ${MAX_VENCIMIENTOS} vencimientos por gasto.`
   if (v.some(x => x.importe == null || x.importe <= 0)) return 'Cada vencimiento tiene que tener un importe.'
   if (v.length > 1 && v.some(x => !x.fecha)) return 'Con más de un vencimiento, cada uno lleva su fecha.'
   const suma = r2(v.reduce((s, x) => s + (x.importe ?? 0), 0))

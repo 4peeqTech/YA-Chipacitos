@@ -18,13 +18,15 @@ import { cuitValido } from '@/lib/cuit'
 import type { CuentaPlan } from '@/lib/gastos/plan'
 import type { ProveedorGasto } from '@/lib/gastos/modelo'
 import {
-  TIPOS_COMPROBANTE, conDesglose, conNumero, ivaDe, periodoDe, sumaDesglose, sumaReparto,
+  MAX_VENCIMIENTOS, TIPOS_COMPROBANTE, conDesglose, conNumero, cuotasIguales, faltaParaCuota, importeDePorcentaje, ivaDe,
+  periodoDe, porcentajeDeImporte, sumaDesglose, sumaReparto, sumarDias,
   type Desglose, type LineaReparto, type ModoReparto, type TipoComprobante, type Vencimiento,
 } from '@/lib/gastos/carga'
 import CampoCuenta from './CampoCuenta'
 import { altaRapidaProveedor } from './acciones'
 
 const botonTexto = 'presionable min-h-11 inline-flex items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-text hover:bg-surface2 disabled:opacity-50'
+const r2 = (n: number) => Math.round(n * 100) / 100
 const estadoSuma = (ok: boolean) => (ok ? 'text-success' : 'text-warning')
 
 // ---------------------------------------------------------------------------
@@ -364,10 +366,22 @@ export function SeccionVencimientos({
   onCambio: (v: Vencimiento[]) => void
   invalido: boolean
 }) {
+  // En % solo cambia cómo se escribe: lo que se guarda siempre es el importe.
+  const [enPorcentaje, setEnPorcentaje] = useState(false)
+  const [cantidad, setCantidad] = useState<number | null>(3)
+  const [cadaDias, setCadaDias] = useState<number | null>(30)
+  const [primeraElegida, setPrimeraElegida] = useState('')
+
   const varios = vencimientos.length > 1
-  const suma = Math.round(vencimientos.reduce((s, v) => s + (v.importe ?? 0), 0) * 100) / 100
-  const cuadra = monto != null && suma === Math.round(monto * 100) / 100
+  const suma = r2(vencimientos.reduce((s, v) => s + (v.importe ?? 0), 0))
+  const diferencia = monto == null ? null : r2(monto - suma)
+  const conMonto = monto != null && monto > 0
   const cambiar = (i: number, v: Partial<Vencimiento>) => onCambio(vencimientos.map((x, j) => (j === i ? { ...x, ...v } : x)))
+  // Al quedar uno solo, su importe no se ve: vuelve a ser el total.
+  const quitar = (i: number) => {
+    const quedan = vencimientos.filter((_, j) => j !== i)
+    onCambio(quedan.length === 1 ? [{ ...quedan[0], importe: monto }] : quedan)
+  }
 
   if (!varios) {
     return (
@@ -386,34 +400,88 @@ export function SeccionVencimientos({
       </Field>
     )
   }
+
+  const primera = primeraElegida || vencimientos[0].fecha || (fecha ? sumarDias(fecha, cadaDias || 30) : '')
+  const iguales = cuotasIguales(monto, cantidad, primera, cadaDias)
+  const etiqueta = 'mb-1 block text-xs font-semibold text-muted'
   return (
     <Field label="Vencimientos" obligatorio>
-      <div className={`space-y-2 rounded-xl border p-3 ${invalido ? 'border-brand-red' : 'border-border'}`}>
-        <ul className="space-y-2">
-          {vencimientos.map((v, i) => (
-            <li key={i} className="flex items-center gap-2">
-              <span className="w-6 shrink-0 text-xs text-muted tabular-nums">{i + 1}</span>
-              <div className="min-w-0 flex-1">
+      <div className={`space-y-3 rounded-xl border p-3 ${invalido ? 'border-brand-red' : 'border-border'}`}>
+        <div role="group" aria-label="Cuotas iguales" className="grid grid-cols-2 items-end gap-2 border-b border-border pb-3 sm:grid-cols-[5rem_6rem_minmax(0,1fr)_auto]">
+          <label className="block min-w-0">
+            <span className={etiqueta}>Cuotas</span>
+            <InputNumero enteros value={cantidad} onChange={setCantidad} ariaLabel="Cantidad de cuotas iguales" className={`${controlClass} min-h-11 text-right tabular-nums`} />
+          </label>
+          <label className="block min-w-0">
+            <span className={etiqueta}>Cada (días)</span>
+            <InputNumero enteros value={cadaDias} onChange={setCadaDias} ariaLabel="Cada cuántos días" className={`${controlClass} min-h-11 text-right tabular-nums`} />
+          </label>
+          <div className="col-span-2 min-w-0 sm:col-span-1">
+            <span className={etiqueta}>La primera, el</span>
+            <DatePicker ariaLabel="Fecha de la primera cuota" value={primera} min={fecha || undefined} onChange={setPrimeraElegida} className={`${controlClass} min-h-11`} />
+          </div>
+          <button type="button" disabled={!iguales} onClick={() => { if (iguales) onCambio(iguales) }}
+            className="presionable col-span-2 min-h-11 rounded-xl border border-border px-3 text-sm font-semibold text-text hover:bg-surface2 disabled:opacity-50 sm:col-span-1">
+            Armar iguales
+          </button>
+          {!conMonto
+            ? <p className="col-span-full text-xs text-muted">Cargá el monto del gasto para calcular las cuotas.</p>
+            : (cantidad ?? 0) > MAX_VENCIMIENTOS && <p className="col-span-full text-xs text-warning">Hasta {MAX_VENCIMIENTOS} cuotas por gasto.</p>}
+        </div>
+        <ChipGroup opciones={[{ value: 'importe' as const, label: 'En $' }, { value: 'porcentaje' as const, label: 'En %', disabled: !conMonto }]}
+          value={enPorcentaje && conMonto ? 'porcentaje' : 'importe'} onChange={m => setEnPorcentaje(m === 'porcentaje')} />
+        <ul className="space-y-3 sm:space-y-2">
+          {vencimientos.map((v, i) => {
+            const falta = faltaParaCuota(vencimientos, i, monto)
+            return (
+              <li key={i} className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-start gap-x-2 gap-y-2 sm:grid-cols-[1.25rem_minmax(0,1fr)_10rem_auto_auto]">
+                <span className="flex h-11 items-center text-xs text-muted tabular-nums">{i + 1}</span>
                 <DatePicker ariaLabel={`Fecha del vencimiento ${i + 1}`} value={v.fecha} min={fecha || undefined}
                   onChange={f => cambiar(i, { fecha: f })} className={`${controlClass} min-h-11`} />
-              </div>
-              <div className="w-32 shrink-0 sm:w-40">
-                <CampoImporte value={v.importe} onChange={x => cambiar(i, { importe: x })} placeholder="$"
-                  ariaLabel={`Importe del vencimiento ${i + 1}`} className={`${controlClass} min-h-11 text-right tabular-nums`} />
-              </div>
-              <button type="button" onClick={() => onCambio(vencimientos.filter((_, j) => j !== i))}
-                className="presionable flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-surface2" aria-label={`Quitar el vencimiento ${i + 1}`}>
-                <IconTrash size={16} className="text-muted" aria-hidden />
-              </button>
-            </li>
-          ))}
+                <button type="button" onClick={() => quitar(i)}
+                  className="presionable flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-surface2 sm:order-last" aria-label={`Quitar el vencimiento ${i + 1}`}>
+                  <IconTrash size={16} className="text-muted" aria-hidden />
+                </button>
+                <div className="col-start-2 min-w-0 sm:col-start-auto">
+                  {enPorcentaje && conMonto ? (
+                    <>
+                      <InputNumero value={v.importe == null ? null : porcentajeDeImporte(monto, v.importe)} placeholder="%"
+                        onChange={x => cambiar(i, { importe: x == null ? null : importeDePorcentaje(monto, x) })}
+                        ariaLabel={`Porcentaje del vencimiento ${i + 1}`} className={`${controlClass} min-h-11 text-right tabular-nums`} />
+                      <span className="mt-1 block text-right text-xs text-muted tabular-nums">{v.importe == null ? '—' : formatearMonedaExacta(v.importe)}</span>
+                    </>
+                  ) : (
+                    <CampoImporte value={v.importe} onChange={x => cambiar(i, { importe: x })} placeholder={conMonto ? '$ o %' : '$'}
+                      // «25%» se toma como porcentaje del monto y queda convertido en importe.
+                      onKeyDown={e => {
+                        if (e.key !== '%' || !conMonto) return
+                        e.preventDefault()
+                        if (v.importe == null) return
+                        e.currentTarget.blur()
+                        cambiar(i, { importe: importeDePorcentaje(monto, v.importe) })
+                      }}
+                      ariaLabel={`Importe del vencimiento ${i + 1}`} className={`${controlClass} min-h-11 text-right tabular-nums`} />
+                  )}
+                </div>
+                <button type="button" disabled={falta == null || falta === v.importe} onClick={() => cambiar(i, { importe: falta })}
+                  aria-label={`Completar el vencimiento ${i + 1} con lo que falta`}
+                  className="presionable min-h-11 rounded-xl px-2 text-sm font-medium text-text underline underline-offset-4 hover:bg-surface2 disabled:no-underline disabled:opacity-40">
+                  Completar
+                </button>
+              </li>
+            )
+          })}
         </ul>
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <button type="button" className={botonTexto} onClick={() => onCambio([...vencimientos, { fecha: '', importe: null }])}>
+          <button type="button" className={botonTexto} disabled={vencimientos.length >= MAX_VENCIMIENTOS}
+            onClick={() => onCambio([...vencimientos, { fecha: '', importe: null }])}>
             <IconPlus size={15} aria-hidden /> Agregar vencimiento
           </button>
-          {monto != null && (
-            <span className={estadoSuma(cuadra)}>Suma {formatearMonedaExacta(suma)} de {formatearMonedaExacta(monto)}.</span>
+          {monto != null && diferencia != null && (
+            <span aria-live="polite" className={estadoSuma(diferencia === 0)}>
+              Suma {formatearMonedaExacta(suma)} de {formatearMonedaExacta(monto)}
+              {diferencia === 0 ? '.' : diferencia > 0 ? `: faltan ${formatearMonedaExacta(diferencia)}.` : `: se pasa por ${formatearMonedaExacta(-diferencia)}.`}
+            </span>
           )}
         </div>
       </div>
