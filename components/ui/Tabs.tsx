@@ -8,6 +8,8 @@ export interface TabItem {
   href: string
   label: string
   icon?: ReactNode
+  /** Lo que falta resolver en esa pestaña; sin nada pendiente, no va. */
+  contador?: number
 }
 
 export default function Tabs({ items }: { items: TabItem[] }) {
@@ -33,6 +35,7 @@ export default function Tabs({ items }: { items: TabItem[] }) {
           >
             {item.icon}
             {item.label}
+            {!!item.contador && <span className={`tabular-nums text-xs ${active ? 'text-black/70' : 'text-warning'}`}>({item.contador})</span>}
           </Link>
         )
       })}
