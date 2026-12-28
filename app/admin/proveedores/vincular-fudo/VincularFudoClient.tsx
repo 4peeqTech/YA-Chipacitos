@@ -1,5 +1,7 @@
 'use client'
 
+import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { IconAlertTriangle, IconChevronDown, IconCircleCheck, IconLink } from '@tabler/icons-react'
 import PageHeader from '@/components/ui/PageHeader'
 import EmptyState from '@/components/ui/EmptyState'
@@ -16,6 +18,11 @@ export default function VincularFudoClient({ nombres, proveedores, cuentas, erro
   cuentas: CuentaPlan[]
   error: boolean
 }) {
+  // Next no vuelve a armar el layout al cambiar de pestaña: sin esto, el número de la pestaña queda viejo
+  // si Fudo trajo nombres nuevos desde que se abrió Proveedores.
+  const router = useRouter()
+  useEffect(() => { router.refresh() }, [router])
+
   const pendientes = nombres.filter(faltaVincular)
   const resueltos = nombres.filter(n => !faltaVincular(n))
 

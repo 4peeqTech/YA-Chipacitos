@@ -5,13 +5,13 @@ import { IconLink } from '@tabler/icons-react'
 import { faltaVincular } from '@/lib/gastos/nombresFudo'
 import { cargarNombresFudo, puedeVincularFudo } from './vincular-fudo/datos'
 
-function Pestanas({ vincular, sinVincular }: { vincular: boolean; sinVincular?: number }) {
+function Pestanas({ vincular, sinVincular, sinDato }: { vincular: boolean; sinVincular?: number; sinDato?: boolean }) {
   return (
     <Tabs
       items={[
         { href: '/admin/proveedores', label: 'Proveedores', icon: <Truck size={14} /> },
         // Solo quien tiene Clasificar Fudo: los nombres que llegaron y nadie resolvió.
-        ...(vincular ? [{ href: '/admin/proveedores/vincular-fudo', label: 'Vincular Fudo', icon: <IconLink size={14} />, contador: sinVincular }] : []),
+        ...(vincular ? [{ href: '/admin/proveedores/vincular-fudo', label: 'Vincular Fudo', icon: <IconLink size={14} />, contador: sinVincular, sinDato }] : []),
         { href: '/admin/proveedores/facturacion', label: 'Datos de facturación', icon: <Receipt size={14} /> },
         { href: '/admin/proveedores/plantillas', label: 'Plantillas WPP', icon: <MessageSquare size={14} /> },
         // B4: en la pestaña alcanza con "Motivos de devolución"; el título dice "al proveedor".
@@ -23,7 +23,7 @@ function Pestanas({ vincular, sinVincular }: { vincular: boolean; sinVincular?: 
 
 async function PestanasConContador() {
   const fudo = await cargarNombresFudo()
-  return <Pestanas vincular={fudo != null} sinVincular={fudo?.nombres.filter(faltaVincular).length} />
+  return <Pestanas vincular={fudo != null} sinVincular={fudo?.nombres.filter(faltaVincular).length} sinDato={fudo?.error} />
 }
 
 export default async function ProveedoresLayout({ children }: { children: React.ReactNode }) {

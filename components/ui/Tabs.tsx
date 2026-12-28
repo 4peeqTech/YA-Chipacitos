@@ -10,6 +10,8 @@ export interface TabItem {
   icon?: ReactNode
   /** Lo que falta resolver en esa pestaña; sin nada pendiente, no va. */
   contador?: number
+  /** No se pudo saber cuánto falta: se marca, para que no parezca que no hay nada. */
+  sinDato?: boolean
 }
 
 export default function Tabs({ items }: { items: TabItem[] }) {
@@ -36,6 +38,7 @@ export default function Tabs({ items }: { items: TabItem[] }) {
             {item.icon}
             {item.label}
             {!!item.contador && <span className={`tabular-nums text-xs ${active ? 'text-black/70' : 'text-warning'}`}>({item.contador})</span>}
+            {item.sinDato && <span className={`text-xs font-semibold ${active ? 'text-black/70' : 'text-warning'}`} title="No se pudo contar lo pendiente">(!)</span>}
           </Link>
         )
       })}

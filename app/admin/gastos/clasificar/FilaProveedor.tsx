@@ -34,7 +34,22 @@ export default function FilaProveedor({ n, proveedores, cuentas }: { n: NombreFu
       toast.success(id
         ? `Listo: ${plural(r.data, 'gasto queda', 'gastos quedan')} a nombre de ${nombre}. Los que vengan de Fudo, también.`
         : noEs ? `Listo: ${n.texto} no es un proveedor. Sus gastos se pagan de a uno.`
-        : `${n.texto} quedó sin vincular.`)
+        : `${n.texto} quedó sin vincular.`,
+        { label: 'Deshacer', clave: `fudo:${n.etiqueta}`, onClick: () => deshacer(antes, { id, noEs }) })
+    })
+  }
+
+  // Vuelve a lo que había antes del último cambio. En Vincular Fudo la fila ya puede estar en la otra lista:
+  // la acción anda igual y la página se actualiza sola.
+  function deshacer(antes: typeof elegido, despues: typeof elegido) {
+    setElegido(antes)
+    startTransition(async () => {
+      const r = await guardarProveedorFudo({ texto: n.texto, proveedorId: antes.id || null, noEsProveedor: antes.noEs })
+      if (!r.ok) { setElegido(despues); toast.error(r.error); return }
+      const anterior = proveedores.find(p => p.id === antes.id)?.nombre
+      toast.success(antes.id ? `Deshecho: ${n.texto} vuelve a ${anterior ?? 'su proveedor anterior'}.`
+        : antes.noEs ? `Deshecho: ${n.texto} vuelve a «No es un proveedor».`
+        : `Deshecho: ${n.texto} vuelve a estar sin vincular.`)
     })
   }
 

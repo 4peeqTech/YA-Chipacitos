@@ -7,8 +7,11 @@ import Modal from './Modal'
 import { errorEnVerComo } from '@/lib/permisos/verComo'
 
 type ToastType = 'success' | 'error'
-/** Enlace opcional dentro del toast (ej. "Ver en Mis pedidos"). */
-export interface ToastAccion { label: string; href: string }
+/**
+ * Enlace o botón opcional dentro del toast (ej. "Ver en Mis pedidos", "Deshacer").
+ * Con `clave`, un toast nuevo reemplaza al anterior de la misma clave: solo se puede deshacer lo último.
+ */
+export type ToastAccion = { label: string; clave?: string } & ({ href: string; onClick?: undefined } | { onClick: () => void; href?: undefined })
 interface ToastItem { id: number; type: ToastType; message: string; accion?: ToastAccion }
 
 interface ConfirmOptions {
@@ -47,8 +50,9 @@ export default function ProveedorUI({ children }: { children: ReactNode }) {
 
   const push = useCallback((type: ToastType, message: string, accion?: ToastAccion) => {
     const id = ++idRef.current
-    setToasts(prev => [...prev, { id, type, message, accion }])
-    // Con enlace queda más tiempo, para que dé tiempo a tocarlo.
+    const clave = accion?.clave
+    setToasts(prev => [...prev.filter(t => !clave || t.accion?.clave !== clave), { id, type, message, accion }])
+    // Con enlace o botón queda más tiempo, para que dé tiempo a tocarlo.
     setTimeout(() => dismiss(id), accion ? 7000 : 4000)
   }, [dismiss])
 
@@ -86,7 +90,13 @@ export default function ProveedorUI({ children }: { children: ReactNode }) {
               </span>
               <div className="flex-1 min-w-0">
                 <p className="text-sm">{t.message}</p>
-                {t.accion && (
+                {t.accion?.onClick && (
+                  <button type="button" onClick={() => { dismiss(t.id); t.accion?.onClick?.() }}
+                    className="presionable -mb-2 inline-flex min-h-11 items-center text-sm font-semibold text-accent-fg underline underline-offset-2">
+                    {t.accion.label}
+                  </button>
+                )}
+                {t.accion?.href && (
                   <Link href={t.accion.href} onClick={() => dismiss(t.id)} className="mt-1 inline-block text-sm font-semibold text-accent underline underline-offset-2">
                     {t.accion.label}
                   </Link>
