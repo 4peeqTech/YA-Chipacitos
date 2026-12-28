@@ -55,7 +55,7 @@ const [proveedores, razones, cajas, locales, medios, formas, equivalencias, vinc
 if (!proveedores.length || !cajas.length || !gastos.length) { console.error('QA vino vacía: no se arma nada.'); process.exit(1) }
 
 const por = (filas, campo = 'nombre') => new Map(filas.map(f => [f.id, f[campo]]))
-const nombreProv = por(proveedores), nombreCaja = por(cajas), nombreRazon = por(razones)
+const nombreProv = por(proveedores), nombreCaja = por(cajas), nombreRazon = por(razones), cuitRazon = por(razones, 'cuit')
 const vinculados = new Set(vinculos.map(v => v.proveedor_id))
 
 const datos = {
@@ -65,8 +65,8 @@ const datos = {
     .map(({ nombre, cuit, cuenta, plazo_dias, plazos_cuotas, tipo }) => ({ nombre, cuit, cuenta, plazo_dias, plazos_cuotas, tipo })),
   razones: razones.map(({ nombre, cuit, condicion_iva }) => ({ nombre, cuit, condicion_iva })),
   // Sin saldo inicial, a propósito.
-  cajas: cajas.map(c => ({ nombre: c.nombre, tipo: c.tipo, unidad: c.unidad, banco: c.banco, alias_cbu: c.alias_cbu, dia_cierre: c.dia_cierre, razon: nombreRazon.get(c.razon_social_id) ?? null })),
-  locales: locales.map(l => ({ sucursal: l.sucursal, razon: nombreRazon.get(l.razon_social_id) ?? null, cuenta_local: nombreCaja.get(l.cuenta_local_id) ?? null })),
+  cajas: cajas.map(c => ({ nombre: c.nombre, tipo: c.tipo, unidad: c.unidad, banco: c.banco, alias_cbu: c.alias_cbu, dia_cierre: c.dia_cierre, razon: nombreRazon.get(c.razon_social_id) ?? null, razon_cuit: cuitRazon.get(c.razon_social_id) ?? null })),
+  locales: locales.map(l => ({ sucursal: l.sucursal, razon: nombreRazon.get(l.razon_social_id) ?? null, razon_cuit: cuitRazon.get(l.razon_social_id) ?? null, cuenta_local: nombreCaja.get(l.cuenta_local_id) ?? null })),
   medios: medios.map(m => ({ local: m.local, medio: m.medio, cuenta: nombreCaja.get(m.cuenta_id) ?? null, no_suma: m.no_suma, dias: m.dias_acreditacion })),
   formas,
   equivalencias,

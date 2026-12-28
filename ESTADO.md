@@ -10,6 +10,7 @@
 
 ## Pendientes
 
+- [ ] Antes de la salida del martes 29-12: repetir el ensayo contra producción (sin dejar nada escrito), porque el paso que copia la configuración se corrigió después del ensayo del 28-12.
 - [ ] Reunión con Ceci el miércoles 30-12 a las 10:00: confirmar a qué cuenta entra la plata de cada local (banco de Goya, y a dónde va PedidosYa) y pedirle un ejemplo de un cliente que le paga directo a un proveedor. También decirle si lo que cargó en la base de prueba pasa o no a producción: hoy pasan la configuración y las clasificaciones, no los pagos, cheques ni cobros (falta que Santiago lo decida).
 - [ ] Cambios que pidió Ceci en la reunión del 23-12, para después de la salida (sin fecha): completar y repartir las cuotas de un gasto en importe o porcentaje; pagar eligiendo la cuota, con un cheque por cuota; que los gastos que se repiten se creen siempre el día 1 y solo se elija cuándo vencen; y cinco arreglos de pantalla. Más adelante: pagarle a un proveedor sin elegir la factura, el pago directo de un cliente a un proveedor y el manual con capturas.
 - [ ] Proveedores de Fudo (en qa desde el 28-12): quedan 17 nombres de Fudo sin vincular en Clasificar Fudo › Proveedores. Hay que elegir qué proveedor es cada uno, darlo de alta o marcar que no es un proveedor. En producción Fidani y JAC Cespedes se vinculan solos porque ya existen con ese nombre; falta confirmar que «Raviol» es Raviol Distribuciones y dar de alta a Tonutti.
@@ -42,6 +43,7 @@
 
 ## Hecho recientemente
 
+- 2026-12-28: Se probaron en la base de prueba el pago junto de dos facturas de Montecarlo, su anulación y la pestaña Proveedores de Clasificar Fudo, y todo funciona. Se corrigió el paso que copia la configuración a producción: ahora saltea y avisa lo que no puede copiar en vez de cortarse. En el celular, los botones Limpiar y Pagar de la Agenda quedaron juntos.
 - 2026-12-28: La salida del martes 29 quedó ensayada contra producción sin dejar nada escrito: las 75 migraciones, los permisos, la configuración que se copia de la base de prueba y la liquidación de apertura corren sin errores en 3 segundos. Está listo el paso que copia razones sociales, el Banco Santander (sin saldo), los medios de Fudo y los proveedores de Fudo; no copia pagos, cheques, cobros ni lo que se cargó de prueba en la reunión. El instructivo está en docs/salida-2026-12/README.md.
 - 2026-12-28: Los gastos que vienen de Fudo ya pueden tener proveedor: en Clasificar Fudo hay una pestaña Proveedores donde cada nombre de Fudo se vincula una sola vez. Con eso se pueden pagar juntas varias facturas del mismo proveedor, que fue lo que falló con Montecarlo en la reunión con Ceci del 23-12. Está en la rama qa; siete proveedores ya quedaron vinculados (79 gastos) y ningún total cambió.
 - 2026-12-28: Cuando vencían los accesos a Fudo (duran un día), la primera actualización de gastos fallaba en 3 de las 8 sucursales, porque Fudo da solo 5 accesos cada 20 segundos. Ahora se piden de a uno y se espera el turno siguiente. Además, el aviso «No se pudo actualizar» se apaga apenas la sucursal responde, en Gastos y en Agenda de pagos. Está en la rama qa.

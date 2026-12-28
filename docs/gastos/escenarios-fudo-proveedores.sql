@@ -56,7 +56,7 @@ begin
     count(*) = 1 and max(impagos) = 2, max(impagos)::text from gastos_fudo_proveedores_lista() where etiqueta = 'qa sin vincular' and proveedor_id is null;
   v_txt := pg_temp.falla(format('select pagos_registrar(%L, %L)',
     jsonb_build_object('fecha', current_date, 'forma', 'Transferencia', 'cuenta_id', v_cuenta, 'importe', 700),
-    jsonb_build_array(jsonb_build_object('gasto_id', v_c, 'importe', 300), jsonb_build_object('gasto_id', v_d, 'importe', 400))));
+    jsonb_build_array(jsonb_build_object('gasto_id', v_c, 'monto', 300), jsonb_build_object('gasto_id', v_d, 'monto', 400))));
   insert into _r (caso, ok, detalle) values ('08 Dos sin proveedor siguen sin poder pagarse juntos', v_txt like '%mismo proveedor%', v_txt);
   v_n := gastos_fudo_proveedor_guardar('QA sin vincular', v_meso);
   insert into _r (caso, ok, detalle) select '09 Vincular completa los que ya estaban', v_n = 2 and count(*) = 2, v_n::text
@@ -73,7 +73,7 @@ begin
   -- El caso de la reunión.
   v_txt := pg_temp.falla(format('select pagos_registrar(%L, %L)',
     jsonb_build_object('fecha', current_date, 'forma', 'Transferencia', 'cuenta_id', v_cuenta, 'importe', 300),
-    jsonb_build_array(jsonb_build_object('gasto_id', v_a, 'importe', 100), jsonb_build_object('gasto_id', v_b, 'importe', 200))));
+    jsonb_build_array(jsonb_build_object('gasto_id', v_a, 'monto', 100), jsonb_build_object('gasto_id', v_b, 'monto', 200))));
   insert into _r (caso, ok, detalle) select '13 Dos facturas de Montecarlo se pagan juntas', v_txt is null and count(*) = 2 and count(distinct a.pago_id) = 1, v_txt
     from gastos_pagos a join pagos p on p.id = a.pago_id where a.gasto_id in (v_a, v_b) and p.anulado_en is null and p.proveedor_id = v_mont;
   perform gastos_fudo_proveedor_guardar('Montecarlo', v_meso);

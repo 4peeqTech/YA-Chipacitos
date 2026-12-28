@@ -97,7 +97,7 @@ export function CampoProveedor({
           </button>
         </div>
       )}
-      {alta && !sinProveedor && (
+      {alta && !sinProveedor && !disabled && (
         <div className="space-y-3 rounded-xl border border-border bg-surface2 p-3">
           <ChipGroup opciones={[{ value: 'proveedor' as const, label: 'Proveedor' }, { value: 'nomina' as const, label: 'Empleado (nómina)' }]}
             value={tipo} onChange={setTipo} />

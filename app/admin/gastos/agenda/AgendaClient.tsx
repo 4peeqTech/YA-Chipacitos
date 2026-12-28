@@ -211,7 +211,7 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
       {elegidas.length > 0 && (
         <div className="fixed inset-x-0 bottom-[57px] z-30 border-t border-border bg-surface px-4 py-3 shadow-lg lg:bottom-0 lg:left-60 lg:group-data-[menu=angosto]/menu:left-16">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3">
-            <div className="min-w-0 flex-1 basis-56 text-sm">
+            <div className="min-w-0 basis-full text-sm sm:flex-1 sm:basis-56">
               <p className="font-semibold text-text">
                 {elegidas.length} {elegidas.length === 1 ? 'elegido' : 'elegidos'} · {formatearMonedaExacta(totalAPagar(itemsSel))}
               </p>
@@ -222,13 +222,16 @@ export default function AgendaClient({ filas, error, hoy, cuentas, formas, fudo,
                   : elegidas[0].proveedor}
               </p>
             </div>
-            <button type="button" onClick={() => setSel(new Set())} className="presionable min-h-11 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2">
-              Limpiar
-            </button>
-            <button type="button" onClick={pagarElegidos} disabled={!provSel || soloNc}
-              className="presionable min-h-11 rounded-xl bg-accent px-5 text-sm font-semibold text-black hover:opacity-90 disabled:opacity-40">
-              Pagar
-            </button>
+            {/* En el celular, los dos botones van juntos debajo del total. */}
+            <div className="flex w-full gap-3 sm:w-auto">
+              <button type="button" onClick={() => setSel(new Set())} className="presionable min-h-11 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2">
+                Limpiar
+              </button>
+              <button type="button" onClick={pagarElegidos} disabled={!provSel || soloNc}
+                className="presionable min-h-11 flex-1 rounded-xl bg-accent px-5 text-sm font-semibold text-black hover:opacity-90 disabled:opacity-40 sm:flex-none">
+                Pagar
+              </button>
+            </div>
           </div>
         </div>
       )}
