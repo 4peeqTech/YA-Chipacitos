@@ -10,7 +10,7 @@ import { useRevisarPantalla } from './useRevisarPantalla'
 export interface SinConfirmar {
   aviso: string | null
   revisando: boolean
-  llamar: <T>(accion: Promise<T>) => Promise<T | null>
+  llamar: <T extends { ok: boolean }>(accion: Promise<T>) => Promise<T | null>
   revisarYCerrar: () => void
   /** Si actualizar tarda: cierra ya, sin esperar ni preguntar. La pantalla se sigue actualizando atrás. */
   cerrarYa: () => void
@@ -31,6 +31,8 @@ export function useSinConfirmar(que: string, alRevisar: () => void, guardando: b
   const montado = useRef(false)
   // Hubo un corte y todavía no se trajeron los datos de nuevo.
   const corte = useRef(false)
+  // El último intento se guardó bien: ya no hay nada que revisar.
+  const guardado = useRef(false)
   const cerrando = useRef(false)
 
   // Lo último de cada render, para usarlo al desmontar y al terminar de actualizar.
@@ -44,6 +46,8 @@ export function useSinConfirmar(que: string, alRevisar: () => void, guardando: b
       montado.current = false
       if (!corte.current) return
       corte.current = false
+      // Se reintentó y salió bien: se actualiza sin el aviso, porque el intento cortado también pudo guardarse y tiene que verse.
+      if (guardado.current) { if (navigator.onLine) ultimo.current.revisar(); return }
       if (ultimo.current.revisar()) ultimo.current.toast.error('Actualizando la pantalla. Fijate si ya figura antes de repetirlo.')
     }
   }, [])
@@ -55,10 +59,13 @@ export function useSinConfirmar(que: string, alRevisar: () => void, guardando: b
     ultimo.current.alRevisar()
   }, [revisando])
 
-  async function llamar<T>(accion: Promise<T>): Promise<T | null> {
+  async function llamar<T extends { ok: boolean }>(accion: Promise<T>): Promise<T | null> {
     setAviso(null)
+    guardado.current = false
     try {
-      return await accion
+      const r = await accion
+      guardado.current = r.ok
+      return r
     } catch (e) {
       unstable_rethrow(e)
       const texto = sinConfirmar(e, que)
