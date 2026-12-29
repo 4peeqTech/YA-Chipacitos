@@ -1,0 +1,139 @@
+-- Escenarios: en Fudo corrigen el importe de un pago que ya se trajo.
+-- Se corre con docs/gastos/correr-fudo-pago-corregido.sh, que arma la transacción (se descarta al final).
+-- Usa un local, cajas y meses (2019) inventados: no toca filas reales.
+create temp table _r (n serial, caso text, ok boolean, detalle text);
+create temp table _esc (n serial, caso text, gasto text, pasos text[], espera jsonb);
+
+-- Con saldo inicial: sin él, una caja no muestra movimientos.
+insert into cajas (nombre, saldo_inicial, saldo_inicial_fecha) values ('ZZ Caja 1', 0, '2019-01-01'), ('ZZ Caja 2', 0, '2019-01-01');
+insert into locales_config (sucursal, activo, tiene_fudo, caja_default) values ('ZZ LOCAL', false, true, 'ZZ Caja 1');
+
+create function pg_temp.pg(p_id text, p_monto numeric, p_fecha text default '2019-02-11', p_forma text default 'Efectivo') returns jsonb
+language sql as $$ select jsonb_build_object('id', p_id, 'fecha', p_fecha, 'monto', p_monto, 'forma', p_forma) $$;
+create function pg_temp.it(p_id text, p_monto numeric, p_pagos jsonb, p_fecha text default '2019-02-10') returns jsonb
+language sql as $$
+  select jsonb_build_object('fudo_id', p_id, 'fecha', p_fecha, 'monto', p_monto, 'descripcion', 'zz ' || p_id,
+    'categoria', 'ZZ Categoria', 'proveedor', 'Prov ' || p_id, 'estado', case when p_pagos = '[]' then 'UNPAID' else 'PAID' end,
+    'cancelado', false, 'vencimiento', null, 'forma', 'Cta. Cte.', 'pagos', p_pagos) $$;
+-- A impago, B pagado, C con dos pagos parciales. p_b y p_c reemplazan a B y a C.
+create function pg_temp.base(p_b jsonb default null, p_c jsonb default null, p_a jsonb default null) returns jsonb language sql as $$
+  select jsonb_build_array(
+    coalesce(p_a, pg_temp.it('A', 1000, '[]')),
+    coalesce(p_b, pg_temp.it('B', 500, jsonb_build_array(pg_temp.pg('pB', 500)))),
+    coalesce(p_c, pg_temp.it('C', 900, jsonb_build_array(pg_temp.pg('pC1', 300), pg_temp.pg('pC2', 200, '2019-03-02'))))) $$;
+-- B con otro gasto, otro pago u otra fecha de pago.
+create function pg_temp.b(p_gasto numeric, p_pago numeric, p_fecha text default '2019-02-11', p_id text default 'pB', p_forma text default 'Efectivo') returns jsonb
+language sql as $$ select pg_temp.base(pg_temp.it('B', p_gasto, jsonb_build_array(pg_temp.pg(p_id, p_pago, p_fecha, p_forma)))) $$;
+create function pg_temp.c(p_uno numeric, p_dos numeric) returns jsonb
+language sql as $$ select pg_temp.base(null, pg_temp.it('C', 900, jsonb_build_array(pg_temp.pg('pC1', p_uno), pg_temp.pg('pC2', p_dos, '2019-03-02')))) $$;
+create function pg_temp.a(p_pago numeric) returns jsonb
+language sql as $$ select pg_temp.base(null, null, pg_temp.it('A', 1000, jsonb_build_array(pg_temp.pg('pA', p_pago)))) $$;
+create function pg_temp.gid(p text) returns uuid language sql as $$ select id from gastos where local = 'ZZ LOCAL' and fudo_id = p $$;
+create function pg_temp.mes(p text, p_estado text) returns void language sql as $$
+  insert into periodos (periodo, estado) values (p, p_estado) on conflict (periodo) do update set estado = excluded.estado $$;
+create function pg_temp.app() returns void language sql as $$
+  select set_config('request.jwt.claim.sub', '37794588-426a-4699-85df-889b6b828e07', true),
+         set_config('request.jwt.claims', '{"sub":"37794588-426a-4699-85df-889b6b828e07","role":"authenticated"}', true); $$;
+create function pg_temp.cron() returns void language sql as $$
+  select set_config('request.jwt.claim.sub', '', true), set_config('request.jwt.claims', '{"role":"service_role"}', true); $$;
+
+-- Cómo quedó un gasto, con lo que se ve en la deuda y en la caja.
+create function pg_temp.foto(p text, p_desde bigint) returns jsonb language sql as $$
+  select jsonb_build_object('monto', g.monto, 'estado', g.estado, 'revisar', g.fudo_revisar, 'espera', g.fudo_espera is not null,
+    'saldo', (select v.saldo from v_gastos_todos v where v.id = g.id),
+    'caja', (select coalesce(sum(m.importe), 0) from v_cuentas_movimientos m join gastos_pagos a on a.pago_id = m.documento_id where a.gasto_id = g.id),
+    'pagos', (select coalesce(jsonb_agg(jsonb_build_array(p.importe, a.monto, p.fecha) order by p.fudo_payment_id, p.fecha), '[]')
+              from gastos_pagos a join pagos p on p.id = a.pago_id where a.gasto_id = g.id and p.anulado_en is null),
+    'anulados', (select count(*) from gastos_pagos a join pagos p on p.id = a.pago_id where a.gasto_id = g.id and p.anulado_en is not null),
+    'historial', (select coalesce(jsonb_agg(jsonb_build_array(h.tabla, h.antes, h.despues) order by h.id), '[]') from historial_cambios h
+                  where h.id > p_desde and h.accion = 'edicion' and (h.antes ? 'importe' or h.antes ? 'monto')
+                    and h.registro_id::text in (select x::text from gastos_pagos a, unnest(array[a.id, a.pago_id]) x where a.gasto_id = g.id)))
+  from gastos g where g.local = 'ZZ LOCAL' and g.fudo_id = p $$;
+
+-- Corre los pasos y devuelve la foto; lo escrito se descarta. «sync <lista>» es una sincronización.
+-- «salteados» son los gastos que la última corrida no repasó.
+create function pg_temp.correr(p_gasto text, p_pasos text[]) returns jsonb language plpgsql as $$
+declare v_paso text; v_out jsonb; v_desde bigint; v_salteados int;
+begin
+  begin
+    select coalesce(max(id), 0) into v_desde from historial_cambios;
+    perform pg_temp.cron();
+    foreach v_paso in array p_pasos loop
+      if v_paso like 'sync%' then
+        perform set_config('app.sin_historial', 'on', true);
+        update gastos set fudo_sincronizado_en = '2000-01-01' where local = 'ZZ LOCAL';
+        perform set_config('app.sin_historial', '', true);
+        execute format('select gastos_fudo_aplicar(%L, (%s), true, %L)', 'ZZ LOCAL', substr(v_paso, 6), 'script');
+      else
+        execute v_paso;
+      end if;
+    end loop;
+    select count(*) into v_salteados from gastos where local = 'ZZ LOCAL' and fudo_sincronizado_en = '2000-01-01';
+    perform pg_temp.app(); -- las vistas de deuda y caja piden un usuario
+    v_out := pg_temp.foto(p_gasto, v_desde) || jsonb_build_object('salteados', v_salteados);
+    raise exception using errcode = 'ZZ999';
+  exception when sqlstate 'ZZ999' then null;
+    when others then v_out := jsonb_build_object('error', sqlerrm, 'paso', v_paso);
+  end;
+  return v_out;
+end $$;
+
+insert into _esc (caso, gasto, pasos, espera) values
+-- Mes abierto
+('baja solo el importe del pago', 'B', array['sync pg_temp.base()', 'sync pg_temp.b(500, 450)'],
+  '{"monto":500,"estado":"Parcial","saldo":50,"caja":-450,"pagos":[[450,450,"2019-02-11"]],"anulados":0,"espera":false,"salteados":2}'),
+('suben el gasto y el pago', 'B', array['sync pg_temp.base()', 'sync pg_temp.b(650, 650)'],
+  '{"monto":650,"estado":"Pagado","saldo":0,"caja":-650,"pagos":[[650,650,"2019-02-11"]],"anulados":0,"salteados":2}'),
+('bajan el gasto y el pago', 'B', array['sync pg_temp.base()', 'sync pg_temp.b(400, 400)'],
+  '{"monto":400,"estado":"Pagado","saldo":0,"caja":-400,"pagos":[[400,400,"2019-02-11"]],"revisar":false}'),
+-- (entra con la forma «Fudo», que no mueve la caja)
+('pagado sin detalle: sube el pago que arma el sistema', 'B', array[$$sync pg_temp.b(500, 500, '2019-02-11', 'gasto-B', 'Fudo')$$, $$sync pg_temp.b(600, 600, '2019-02-11', 'gasto-B', 'Fudo')$$],
+  '{"monto":600,"estado":"Pagado","saldo":0,"caja":0,"pagos":[[600,600,"2019-02-11"]],"anulados":0}'),
+('de dos pagos corrigen uno y completa el gasto', 'C', array['sync pg_temp.base()', 'sync pg_temp.c(700, 200)'],
+  '{"estado":"Pagado","saldo":0,"caja":-900,"pagos":[[700,700,"2019-02-11"],[200,200,"2019-03-02"]],"salteados":2}'),
+('importe y fecha a la vez', 'B', array['sync pg_temp.base()', $$sync pg_temp.b(500, 450, '2019-02-20')$$],
+  '{"estado":"Parcial","caja":-450,"pagos":[[450,450,"2019-02-20"]],"anulados":0}'),
+('importe con centavos', 'B', array['sync pg_temp.base()', 'sync pg_temp.b(500, 450.55)', 'sync pg_temp.b(500, 450.55)'],
+  '{"saldo":49.45,"pagos":[[450.55,450.55,"2019-02-11"]],"salteados":3}'),
+('la corrida siguiente ya no lo repasa, y el historial guarda un solo cambio', 'B', array['sync pg_temp.base()', 'sync pg_temp.b(500, 450)', 'sync pg_temp.b(500, 450)'],
+  '{"salteados":3,"historial":[["pagos",{"importe":500},{"importe":450}],["gastos_pagos",{"monto":500},{"monto":450}]]}'),
+('lo corrigen y lo vuelven atrás', 'B', array['sync pg_temp.base()', 'sync pg_temp.b(500, 450)', 'sync pg_temp.base()'],
+  '{"estado":"Pagado","saldo":0,"pagos":[[500,500,"2019-02-11"]],"historial":[["pagos",{"importe":500},{"importe":450}],["gastos_pagos",{"monto":500},{"monto":450}],["pagos",{"importe":450},{"importe":500}],["gastos_pagos",{"monto":450},{"monto":500}]]}'),
+('un pago anulado a mano y vuelto a traer: se corrige solo el vigente', 'B', array['sync pg_temp.base()', $$update pagos set anulado_en = now(), anulado_motivo = 'zz' where fudo_payment_id = 'pB'$$, 'sync pg_temp.base()', 'sync pg_temp.b(500, 450)'],
+  '{"pagos":[[450,450,"2019-02-11"]],"anulados":1,"historial":[["pagos",{"importe":500},{"importe":450}],["gastos_pagos",{"monto":500},{"monto":450}]]}'),
+('el pago se había pasado a otra cuenta: se corrige ahí', 'B', array['sync pg_temp.base()', $$update pagos set cuenta_id = _cuenta_por_nombre('ZZ Caja 2') where fudo_payment_id = 'pB'$$, 'sync pg_temp.b(500, 450)', $$do $x$ begin if not exists (select 1 from pagos p join cajas c on c.id = p.cuenta_id where p.fudo_payment_id = 'pB' and c.nombre = 'ZZ Caja 2') then raise exception 'cambió de cuenta'; end if; end $x$ $$],
+  '{"caja":-450,"pagos":[[450,450,"2019-02-11"]]}'),
+-- Mes cerrado
+('mes cerrado: no se toca y queda en espera, también si se repite', 'B', array['sync pg_temp.base()', $$select pg_temp.mes('2019-02', 'cerrado')$$, 'sync pg_temp.b(500, 450)', 'sync pg_temp.b(500, 450)'],
+  '{"estado":"Pagado","saldo":0,"caja":-500,"pagos":[[500,500,"2019-02-11"]],"espera":true,"historial":[]}'),
+('mes cerrado: al reabrir se corrige y deja de esperar', 'B', array['sync pg_temp.base()', $$select pg_temp.mes('2019-02', 'cerrado')$$, 'sync pg_temp.b(500, 450)', $$select pg_temp.mes('2019-02', 'abierto')$$, 'sync pg_temp.b(500, 450)'],
+  '{"estado":"Parcial","saldo":50,"caja":-450,"pagos":[[450,450,"2019-02-11"]],"espera":false}'),
+('mes cerrado: en Fudo lo vuelven atrás y deja de esperar', 'B', array['sync pg_temp.base()', $$select pg_temp.mes('2019-02', 'cerrado')$$, 'sync pg_temp.b(500, 450)', $$do $x$ begin if not exists (select 1 from gastos where id = pg_temp.gid('B') and fudo_espera is not null) then raise exception 'no quedó en espera'; end if; end $x$ $$, 'sync pg_temp.base()'],
+  '{"estado":"Pagado","pagos":[[500,500,"2019-02-11"]],"espera":false,"historial":[]}'),
+('gasto de un mes cerrado pagado en uno abierto: se corrige', 'C', array['sync pg_temp.base()', $$select pg_temp.mes('2019-02', 'cerrado')$$, 'sync pg_temp.c(300, 250)'],
+  '{"estado":"Parcial","saldo":350,"pagos":[[300,300,"2019-02-11"],[250,250,"2019-03-02"]],"espera":false}'),
+('gasto de un mes abierto con el pago en uno cerrado: queda en espera', 'B', array[$$sync pg_temp.base(pg_temp.it('B', 500, jsonb_build_array(pg_temp.pg('pB', 500, '2019-01-30'))))$$, $$select pg_temp.mes('2019-01', 'cerrado')$$, $$sync pg_temp.base(pg_temp.it('B', 500, jsonb_build_array(pg_temp.pg('pB', 450, '2019-01-30'))))$$],
+  '{"estado":"Pagado","pagos":[[500,500,"2019-01-30"]],"espera":true}'),
+('importe y fecha a un mes cerrado: el importe entra y la fecha espera', 'B', array[$$sync pg_temp.b(500, 500, '2019-03-05')$$, $$select pg_temp.mes('2019-02', 'cerrado')$$, $$sync pg_temp.b(500, 450, '2019-02-20')$$],
+  '{"estado":"Parcial","pagos":[[450,450,"2019-03-05"]],"espera":true}'),
+-- Controles: hoy ya andan así y tienen que seguir igual
+('control: sin cambios se saltean los 3', 'B', array['sync pg_temp.base()', 'sync pg_temp.base()'], '{"salteados":3,"historial":[],"pagos":[[500,500,"2019-02-11"]]}'),
+('control: cambia solo la forma de pago, se saltea', 'B', array['sync pg_temp.base()', $$sync pg_temp.b(500, 500, '2019-02-11', 'pB', 'Tarjeta')$$], '{"salteados":3,"historial":[]}'),
+('control: cambia solo la fecha del pago', 'B', array['sync pg_temp.base()', $$sync pg_temp.b(500, 500, '2019-02-20')$$], '{"estado":"Pagado","pagos":[[500,500,"2019-02-20"]],"anulados":0,"historial":[]}'),
+('control: borran el pago y cargan otro', 'B', array['sync pg_temp.base()', $$sync pg_temp.b(500, 450, '2019-02-11', 'pX')$$], '{"estado":"Parcial","pagos":[[450,450,"2019-02-11"]],"anulados":1,"historial":[]}'),
+('control: pagado en la app, Fudo no toca el pago', 'A', array['sync pg_temp.base()', 'select pg_temp.app()', $$select gastos_registrar_pago(pg_temp.gid('A'), '2019-02-15', 'Efectivo', 'ZZ Caja 1')$$, 'select pg_temp.cron()', 'sync pg_temp.a(1000)', 'sync pg_temp.a(800)'],
+  '{"estado":"Pagado","pagos":[[1000,1000,"2019-02-15"]],"revisar":false,"espera":false,"historial":[]}'),
+('control: con un pago de Fudo y otro de la app, no se corrige', 'C', array['sync pg_temp.base()', 'select pg_temp.app()', $$select gastos_registrar_pago(pg_temp.gid('C'), '2019-02-15', 'Efectivo', 'ZZ Caja 1', null, 400)$$, 'select pg_temp.cron()', 'sync pg_temp.c(350, 200)'],
+  '{"estado":"Pagado","saldo":0,"espera":false,"historial":[]}');
+
+do $$
+declare e record; f jsonb; v_dif text;
+begin
+  for e in select * from _esc order by n loop
+    f := pg_temp.correr(e.gasto, e.pasos);
+    select string_agg(k || ' ' || coalesce(f->>k, 'null') || ' (va ' || (e.espera->>k) || ')', ' · ') into v_dif
+      from jsonb_object_keys(e.espera) k where f->k is distinct from e.espera->k;
+    insert into _r (caso, ok, detalle) values (e.caso, not f ? 'error' and v_dif is null,
+      coalesce('error: ' || (f->>'error') || ' en ' || (f->>'paso'), v_dif, ''));
+  end loop;
+end $$;
