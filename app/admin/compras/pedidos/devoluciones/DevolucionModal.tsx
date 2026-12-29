@@ -13,6 +13,7 @@ import EmptyState from '@/components/ui/EmptyState'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { Field, controlClass } from '@/components/ui/Field'
 import { useConfirmar, useToast } from '@/components/ui/ProveedorUI'
+import { AvisoSinConfirmar, useSinConfirmar } from '@/components/ui/SinConfirmar'
 import { formatearMonedaExacta } from '@/lib/formato'
 import { hoyISO } from '@/lib/fechas'
 import { codigoPedido } from '@/lib/compras/codigos'
@@ -157,6 +158,7 @@ function Formulario({
   const confirmar = useConfirmar()
   const toast = useToast()
   const [isPending, startTransition] = useTransition()
+  const corte = useSinConfirmar('la devolución quedó registrada', onListo, isPending)
 
   const motivosVisibles = useMemo(
     () => ctx.motivos.filter(m => m.activo && (puedeFacturar || m.devuelve_mercaderia)),
@@ -257,7 +259,7 @@ function Formulario({
   const ncSupera = !!nc && nc.totales.total > tope + 0.005
   const ncInvalida = hayNc && (!nc || nc.incompleta || !ncNumero.trim() || !ncFecha || ncSupera)
   const faltaRepone = efecto === 'mercaderia' && repone == null
-  const puedeRegistrar = !!motivo && elegidos.length > 0 && erroresFilas.length === 0 && !faltaRepone && !ncInvalida && !isPending
+  const puedeRegistrar = !!motivo && elegidos.length > 0 && erroresFilas.length === 0 && !faltaRepone && !ncInvalida && !isPending && !corte.revisando
 
   // --- Impacto
   const impactoStock = efecto === 'mercaderia'
@@ -326,7 +328,7 @@ function Formulario({
       onConfirmar: () => {
         onPendiente(true)
         startTransition(async () => {
-          const r = await registrarDevolucion({
+          const r = await corte.llamar(registrarDevolucion({
             pedidoId: ctx.pedido.id,
             motivoId: motivo.id,
             repone: efecto === 'mercaderia' ? !!repone : false,
@@ -342,8 +344,9 @@ function Formulario({
               lineas: nc.lineas.map((l, i) => ({ indice: i, precioUnitario: efecto === 'precio' ? 1 : l.precioUnitario, alicuotaIva: l.alicuotaIva })),
             } : null,
             diferenciaId: diferencia?.id ?? null,
-          })
+          }))
           onPendiente(false)
+          if (!r) return
           if (!r.ok) { toast.error(r.error); return }
           const extra = r.data.notaCredito ? textoToastGasto(r.data.notaCredito.gasto, r.data.notaCredito.monto_despues) : null
           toast.success(`${r.data.codigo} registrada${r.data.notaCredito ? ' · nota de crédito cargada' : ''}${extra ? ` · ${extra}` : ''}`)
@@ -570,8 +573,9 @@ function Formulario({
             ))}
           </ul>
         )}
+        <AvisoSinConfirmar estado={corte} className="mb-3" />
         <div className="grid grid-cols-[auto_1fr] gap-2 sm:flex sm:items-center sm:justify-end">
-          <button type="button" onClick={onCancelar} disabled={isPending} className={botonSecundario}>Cancelar</button>
+          <button type="button" onClick={corte.aviso ? corte.revisarYCerrar : onCancelar} disabled={isPending || corte.revisando} className={botonSecundario}>{corte.aviso ? 'Cerrar y revisar' : 'Cancelar'}</button>
           <button type="button" onClick={registrar} disabled={!puedeRegistrar} className={botonPrimario}>
             {isPending ? <Loader2 size={16} className="animate-spin" /> : <Undo2 size={16} />}
             Registrar devolución

@@ -6,6 +6,7 @@ import SelectBuscador, { type OpcionSelect } from '@/components/ui/SelectBuscado
 import InputNumero from '@/components/ui/InputNumero'
 import { Field, controlClass } from '@/components/ui/Field'
 import { useConfirmar, useToast } from '@/components/ui/ProveedorUI'
+import { AvisoSinConfirmar, useSinConfirmar } from '@/components/ui/SinConfirmar'
 import { formatearFecha } from '@/lib/formato'
 import LinkEntidad from '@/components/ui/LinkEntidad'
 import { codigoPedido, codigoRemito } from '@/lib/compras/codigos'
@@ -322,6 +323,8 @@ export default function RemitoForm({
     }
   }
 
+  const corte = useSinConfirmar('el remito quedó guardado', onListo, isPending)
+
   function guardar() {
     if (!pedido) { toast.error('Elegí el pedido al que corresponde el remito.'); return }
     if (problema) { setIntentoGuardar(true); toast.error(mensajeProblema()); return }
@@ -332,7 +335,8 @@ export default function RemitoForm({
     }
 
     const ejecutar = () => startTransition(async () => {
-      const r = await guardarRemito({ remitoId: remito?.id ?? null, pedidoId: pedido.id, fecha: estado.fecha, numero: estado.numero, lineas: envio })
+      const r = await corte.llamar(guardarRemito({ remitoId: remito?.id ?? null, pedidoId: pedido.id, fecha: estado.fecha, numero: estado.numero, lineas: envio }))
+      if (!r) return
       if (!r.ok) { toast.error(r.error); return }
       toast.success(!r.data.cambios ? 'Sin cambios' : remito ? `Remito ${r.data.codigo} actualizado` : `Remito ${r.data.codigo} guardado`)
       onListo()
@@ -629,6 +633,7 @@ export default function RemitoForm({
         </>
       )}
 
+      <AvisoSinConfirmar estado={corte} />
       <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:items-center">
         {remito && (
           <button
@@ -641,10 +646,10 @@ export default function RemitoForm({
           </button>
         )}
         <div className="flex flex-col-reverse gap-2 sm:ml-auto sm:flex-row">
-          <button type="button" onClick={onCancelar} disabled={isPending} className={botonSecundario}>
-            Cancelar
+          <button type="button" onClick={corte.aviso ? corte.revisarYCerrar : onCancelar} disabled={isPending || corte.revisando} className={botonSecundario}>
+            {corte.aviso ? 'Cerrar y revisar' : 'Cancelar'}
           </button>
-          <button type="button" onClick={guardar} disabled={isPending || !pedido} className={botonPrimario}>
+          <button type="button" onClick={guardar} disabled={isPending || corte.revisando || !pedido} className={botonPrimario}>
             {isPending && <Loader2 size={16} className="animate-spin" />}
             {remito ? 'Guardar cambios' : 'Guardar remito'}
           </button>

@@ -207,12 +207,14 @@ export default function PedidosClient({
     siNoHayCambios(cerrarModalYa)
   }
 
+  function cerrarEditorYa() {
+    setEditorConCambios(false)
+    if (creando) cerrarModalYa()
+    else setVista('detalle')
+  }
+
   function cancelarEditor() {
-    siNoHayCambios(() => {
-      setEditorConCambios(false)
-      if (creando) cerrarModalYa()
-      else setVista('detalle')
-    })
+    siNoHayCambios(cerrarEditorYa)
   }
 
   const alCambiarEditor = useCallback((hay: boolean) => setEditorConCambios(hay), [])
@@ -501,6 +503,7 @@ export default function PedidosClient({
             pedidosAbiertos={activos}
             onGuardado={alGuardar}
             onCancelar={cancelarEditor}
+            onRevisado={cerrarEditorYa}
             onCambios={alCambiarEditor}
             onVerPedido={id => siNoHayCambios(() => abrir(id))}
           />
@@ -532,6 +535,7 @@ export default function PedidosClient({
             pedidosAbiertos={activos}
             onGuardado={alGuardar}
             onCancelar={cancelarEditor}
+            onRevisado={cerrarEditorYa}
             onCambios={alCambiarEditor}
             onVerPedido={id => siNoHayCambios(() => abrir(id))}
           />

@@ -7,6 +7,7 @@ import InputNumero from '@/components/ui/InputNumero'
 import SelectBuscador, { type OpcionSelect } from '@/components/ui/SelectBuscador'
 import EstadoBadge from '@/components/ui/EstadoBadge'
 import { useToast } from '@/components/ui/ProveedorUI'
+import { AvisoSinConfirmar, useSinConfirmar } from '@/components/ui/SinConfirmar'
 import { formatearMoneda } from '@/lib/formato'
 import { guardarPedido } from './acciones'
 import { conUnidad, type PedidoVista } from './modelo'
@@ -49,6 +50,7 @@ export default function PedidoEditor({
   pedidosAbiertos,
   onGuardado,
   onCancelar,
+  onRevisado,
   onCambios,
   onVerPedido,
 }: {
@@ -61,6 +63,8 @@ export default function PedidoEditor({
   pedidosAbiertos: PedidoVista[]
   onGuardado: (r: { id: string; numero: number; cambios: boolean; nuevo: boolean; yaEnviado: boolean }) => void
   onCancelar: () => void
+  /** Después de un corte de internet, con la lista ya actualizada: cierra sin preguntar por los cambios. */
+  onRevisado: () => void
   onCambios: (hay: boolean) => void
   onVerPedido: (id: string) => void
 }) {
@@ -164,6 +168,8 @@ export default function PedidoEditor({
 
   const invalidas = lineas.filter(l => !l.descripcion.trim() || !l.cantidad || l.cantidad <= 0)
 
+  const corte = useSinConfirmar('el pedido quedó guardado', onRevisado, isPending)
+
   function guardar() {
     setIntentoGuardar(true)
     if (!proveedorId) { toast.error('Elegí un proveedor.'); return }
@@ -171,7 +177,7 @@ export default function PedidoEditor({
     if (invalidas.length) { toast.error('Hay líneas sin descripción o sin cantidad. Completalas o quitalas.'); return }
 
     startTransition(async () => {
-      const r = await guardarPedido({
+      const r = await corte.llamar(guardarPedido({
         pedidoId: pedido?.fila.id ?? null,
         proveedorId,
         localFacturacionId: pedido ? pedido.fila.local_facturacion_id : (proveedor?.local_facturacion_id ?? null),
@@ -182,7 +188,8 @@ export default function PedidoEditor({
           unidad: l.unidad || null,
           cantidad: l.cantidad ?? 0,
         })),
-      })
+      }))
+      if (!r) return
       if (!r.ok) { toast.error(r.error); return }
       onGuardado({
         ...r.data,
@@ -347,19 +354,20 @@ export default function PedidoEditor({
         </section>
       )}
 
+      <AvisoSinConfirmar estado={corte} />
       <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <button
           type="button"
-          onClick={onCancelar}
-          disabled={isPending}
+          onClick={corte.aviso ? corte.revisarYCerrar : onCancelar}
+          disabled={isPending || corte.revisando}
           className="presionable min-h-11 rounded-xl border border-border px-5 text-sm font-semibold text-muted hover:text-text disabled:opacity-50"
         >
-          Cancelar
+          {corte.aviso ? 'Cerrar y revisar' : 'Cancelar'}
         </button>
         <button
           type="button"
           onClick={guardar}
-          disabled={isPending || (!pedido && !proveedorId)}
+          disabled={isPending || corte.revisando || (!pedido && !proveedorId)}
           className="presionable min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-black hover:opacity-90 disabled:opacity-50"
         >
           {isPending && <Loader2 size={16} className="animate-spin" />}
