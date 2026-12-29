@@ -12,6 +12,8 @@ export interface SinConfirmar {
   revisando: boolean
   llamar: <T>(accion: Promise<T>) => Promise<T | null>
   revisarYCerrar: () => void
+  /** Si actualizar tarda: cierra ya, sin esperar ni preguntar. La pantalla se sigue actualizando atrás. */
+  cerrarYa: () => void
 }
 
 /**
@@ -74,35 +76,49 @@ export function useSinConfirmar(que: string, alRevisar: () => void, guardando: b
 
   function revisarYCerrar() {
     // Sin conexión avisa y la ventana sigue abierta: no se pierde lo cargado.
-    if (!revisar()) return
+    if (!revisar('Seguís sin conexión. Cuando vuelva, tocá «Cerrar y revisar» para ver si quedó guardado.')) return
     corte.current = false
     cerrando.current = true
   }
 
-  return { aviso: guardando ? null : aviso, revisando, llamar, revisarYCerrar }
+  function cerrarYa() {
+    cerrando.current = false
+    alRevisar()
+  }
+
+  return { aviso: guardando ? null : aviso, revisando, llamar, revisarYCerrar, cerrarYa }
 }
 
 // Se corre hasta los botones, que van justo abajo: el aviso pide tocar uno y tienen que verse los dos.
 const mostrar = (e: HTMLElement | null) => (e?.nextElementSibling ?? e)?.scrollIntoView({ block: 'nearest' })
 
-// Los botones quedan apagados mientras actualiza: si tarda, se dice cómo salir.
-function Actualizando({ className }: { className: string }) {
+// Los botones quedan apagados mientras actualiza: si tarda, se ofrece salir acá mismo (en el celular la X queda fuera de la vista).
+function Actualizando({ cerrar, className }: { cerrar: () => void; className: string }) {
   const [demora, setDemora] = useState(false)
+  const caja = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const t = setTimeout(() => setDemora(true), 20_000)
     return () => clearTimeout(t)
   }, [])
+  useEffect(() => { if (demora) mostrar(caja.current) }, [demora])
   return (
-    <div role="status" className={`space-y-1 text-sm ${className}`}>
-      <p className="flex items-center gap-2 font-semibold text-text"><Puntos /> Actualizando para ver si ya figura</p>
-      {demora && <p className="text-muted">Está tardando más de lo normal. Podés cerrar con la X, pero no lo repitas sin fijarte antes si ya figura.</p>}
+    <div ref={caja} className={`space-y-3 text-sm ${className}`}>
+      <div role="status" className="space-y-1">
+        <p className="flex items-center gap-2 font-semibold text-text"><Puntos /> Actualizando para ver si ya figura</p>
+        {demora && <p className="text-muted">Está tardando más de lo normal. Podés cerrar la ventana, pero no lo repitas sin fijarte antes si ya figura.</p>}
+      </div>
+      {demora && (
+        <button type="button" onClick={cerrar} className="presionable min-h-11 w-full rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2 sm:w-auto">
+          Cerrar
+        </button>
+      )}
     </div>
   )
 }
 
 /** El aviso, arriba de los botones. */
 export function AvisoSinConfirmar({ estado, className = '' }: { estado: SinConfirmar; className?: string }) {
-  if (estado.revisando) return <Actualizando className={className} />
+  if (estado.revisando) return <Actualizando cerrar={estado.cerrarYa} className={className} />
   if (!estado.aviso) return null
   return <p ref={mostrar} role="alert" className={`rounded-xl border border-warning bg-warning-bg px-4 py-3 text-sm font-medium text-warning ${className}`}>{estado.aviso}</p>
 }

@@ -133,7 +133,7 @@ function Cuerpo({ onClose, cuentas, hoy, origenSugerido }: Props) {
 
         <AvisoSinConfirmar estado={corte} />
         <div className="flex gap-2">
-          <button type="button" onClick={corte.aviso ? corte.revisarYCerrar : cerrar} disabled={corte.revisando} className="presionable min-h-11 flex-1 rounded-xl border border-border text-sm font-semibold text-text hover:bg-surface2">
+          <button type="button" onClick={corte.aviso ? corte.revisarYCerrar : cerrar} disabled={corte.revisando} className="presionable min-h-11 flex-1 rounded-xl border border-border text-sm font-semibold text-text hover:bg-surface2 disabled:opacity-40">
             {corte.aviso ? 'Cerrar y revisar' : 'Cancelar'}
           </button>
           <button type="button" onClick={guardar} disabled={pendiente || corte.revisando} className="presionable min-h-11 flex-1 rounded-xl bg-accent text-sm font-bold text-black hover:opacity-90 disabled:opacity-40">
