@@ -9748,6 +9748,7 @@ export type Database = {
         }
         Returns: string
       }
+      gastos_espera_meses: { Args: { p_id: string }; Returns: string[] }
       gastos_espera_resolver: {
         Args: { p_id: string; p_periodo: string }
         Returns: Json

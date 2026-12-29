@@ -37,6 +37,19 @@ create function pg_temp.app() returns void language sql as $$
 create function pg_temp.cron() returns void language sql as $$
   select set_config('request.jwt.claim.sub', '', true), set_config('request.jwt.claims', '{"role":"service_role"}', true); $$;
 
+-- Los meses cerrados que nombra el aviso, y los cambios en espera que cuenta «Cerrar mes» en cada mes de 2019.
+-- (con «--previa» y «--antes» la función del aviso todavía no existe: da null)
+create function pg_temp.meses(p_id uuid) returns jsonb language plpgsql as $$
+declare v jsonb;
+begin
+  if to_regprocedure('public.gastos_espera_meses(uuid)') is not null then
+    execute 'select to_jsonb(gastos_espera_meses($1))' into v using p_id;
+  end if;
+  return v;
+end $$;
+create function pg_temp.conteo() returns jsonb language sql as $$
+  select coalesce(jsonb_object_agg(periodo, cambios_fudo), '{}') from periodos_listar() where periodo like '2019-%' and cambios_fudo > 0 $$;
+
 -- Cómo quedó un gasto, con lo que se ve en la deuda y en la caja.
 create function pg_temp.foto(p text, p_desde bigint) returns jsonb language sql as $$
   select jsonb_build_object('monto', g.monto, 'estado', g.estado, 'revisar', g.fudo_revisar, 'espera', g.fudo_espera is not null,
@@ -52,7 +65,7 @@ create function pg_temp.foto(p text, p_desde bigint) returns jsonb language sql 
 
 -- Corre los pasos y devuelve la foto; lo escrito se descarta. «sync <lista>» es una sincronización.
 -- «salteados» son los gastos que la última corrida no repasó.
-create function pg_temp.correr(p_gasto text, p_pasos text[]) returns jsonb language plpgsql as $$
+create function pg_temp.correr(p_gasto text, p_pasos text[], p_conteo boolean) returns jsonb language plpgsql as $$
 declare v_paso text; v_out jsonb; v_desde bigint; v_salteados int;
 begin
   begin
@@ -70,7 +83,8 @@ begin
     end loop;
     select count(*) into v_salteados from gastos where local = 'ZZ LOCAL' and fudo_sincronizado_en = '2000-01-01';
     perform pg_temp.app(); -- las vistas de deuda y caja piden un usuario
-    v_out := pg_temp.foto(p_gasto, v_desde) || jsonb_build_object('salteados', v_salteados);
+    v_out := pg_temp.foto(p_gasto, v_desde) || jsonb_build_object('salteados', v_salteados, 'meses', pg_temp.meses(pg_temp.gid(p_gasto)));
+    if p_conteo then v_out := v_out || jsonb_build_object('conteo', pg_temp.conteo()); end if;
     raise exception using errcode = 'ZZ999';
   exception when sqlstate 'ZZ999' then null;
     when others then v_out := jsonb_build_object('error', sqlerrm, 'paso', v_paso);
@@ -126,11 +140,88 @@ insert into _esc (caso, gasto, pasos, espera) values
 ('control: con un pago de Fudo y otro de la app, no se corrige', 'C', array['sync pg_temp.base()', 'select pg_temp.app()', $$select gastos_registrar_pago(pg_temp.gid('C'), '2019-02-15', 'Efectivo', 'ZZ Caja 1', null, 400)$$, 'select pg_temp.cron()', 'sync pg_temp.c(350, 200)'],
   '{"estado":"Pagado","saldo":0,"espera":false,"historial":[]}');
 
+-- Gasto de un mes cerrado pagado en uno abierto, y en Fudo cambian los dos: el pago espera con el gasto
+insert into _esc (caso, gasto, pasos, espera) values
+('gasto cerrado, pago abierto: bajan los dos', 'B', array[$$sync pg_temp.b(500, 500, '2019-03-05')$$, $$select pg_temp.mes('2019-02', 'cerrado')$$, $$sync pg_temp.b(400, 400, '2019-03-05')$$],
+  '{"monto":500,"estado":"Pagado","saldo":0,"caja":-500,"espera":true,"pagos":[[500,500,"2019-03-05"]],"historial":[],"meses":["2019-02"]}'),
+('gasto cerrado, pago abierto: bajan los dos y se reabre', 'B', array[$$sync pg_temp.b(500, 500, '2019-03-05')$$, $$select pg_temp.mes('2019-02', 'cerrado')$$, $$sync pg_temp.b(400, 400, '2019-03-05')$$, $$select pg_temp.mes('2019-02', 'abierto')$$, $$sync pg_temp.b(400, 400, '2019-03-05')$$],
+  '{"monto":400,"estado":"Pagado","saldo":0,"caja":-400,"espera":false,"pagos":[[400,400,"2019-03-05"]],"meses":[]}'),
+('gasto cerrado, pago abierto: suben los dos', 'B', array[$$sync pg_temp.b(500, 500, '2019-03-05')$$, $$select pg_temp.mes('2019-02', 'cerrado')$$, $$sync pg_temp.b(600, 600, '2019-03-05')$$],
+  '{"monto":500,"estado":"Pagado","saldo":0,"caja":-500,"espera":true,"pagos":[[500,500,"2019-03-05"]],"historial":[]}'),
+('gasto cerrado, pago abierto: lo vuelven atrás y deja de esperar', 'B', array[$$sync pg_temp.b(500, 500, '2019-03-05')$$, $$select pg_temp.mes('2019-02', 'cerrado')$$, $$sync pg_temp.b(400, 400, '2019-03-05')$$, $$sync pg_temp.b(500, 500, '2019-03-05')$$, $$sync pg_temp.b(500, 500, '2019-03-05')$$],
+  '{"monto":500,"estado":"Pagado","espera":false,"pagos":[[500,500,"2019-03-05"]],"historial":[],"salteados":3}'),
+('gasto cerrado: el pago que arma el sistema también espera', 'B', array[$$sync pg_temp.b(500, 500, '2019-03-05', 'gasto-B', 'Fudo')$$, $$select pg_temp.mes('2019-02', 'cerrado')$$, $$sync pg_temp.b(400, 400, '2019-03-05', 'gasto-B', 'Fudo')$$],
+  '{"monto":500,"estado":"Pagado","saldo":0,"espera":true,"pagos":[[500,500,"2019-03-05"]]}'),
+('gasto cerrado: borran el pago y cargan otro', 'B', array[$$sync pg_temp.b(500, 500, '2019-03-05')$$, $$select pg_temp.mes('2019-02', 'cerrado')$$, $$sync pg_temp.b(400, 400, '2019-03-06', 'pX')$$],
+  '{"monto":500,"estado":"Pagado","saldo":0,"caja":-500,"espera":true,"pagos":[[500,500,"2019-03-05"]],"anulados":0}'),
+('gasto cerrado: borran el pago, cargan otro y se reabre', 'B', array[$$sync pg_temp.b(500, 500, '2019-03-05')$$, $$select pg_temp.mes('2019-02', 'cerrado')$$, $$sync pg_temp.b(400, 400, '2019-03-06', 'pX')$$, $$select pg_temp.mes('2019-02', 'abierto')$$, $$sync pg_temp.b(400, 400, '2019-03-06', 'pX')$$],
+  '{"monto":400,"estado":"Pagado","saldo":0,"caja":-400,"espera":false,"pagos":[[400,400,"2019-03-06"]],"anulados":1}'),
+('gasto cerrado con dos pagos: corrigen uno y suman otro, esperan todos', 'C', array[$$sync pg_temp.base()$$, $$select pg_temp.mes('2019-02', 'cerrado')$$, $$sync pg_temp.base(null, pg_temp.it('C', 800, jsonb_build_array(pg_temp.pg('pC1', 300), pg_temp.pg('pC2', 100, '2019-03-02'), pg_temp.pg('pC3', 400, '2019-03-09'))))$$],
+  '{"monto":900,"estado":"Parcial","saldo":400,"espera":true,"pagos":[[300,300,"2019-02-11"],[200,200,"2019-03-02"]]}'),
+('control: gasto cerrado que cambia y un pago nuevo en un mes abierto: el pago entra', 'A', array['sync pg_temp.base()', $$select pg_temp.mes('2019-02', 'cerrado')$$, $$sync pg_temp.base(null, null, pg_temp.it('A', 800, jsonb_build_array(pg_temp.pg('pA', 800, '2019-03-05'))))$$],
+  '{"monto":1000,"estado":"Parcial","saldo":200,"caja":-800,"espera":true,"pagos":[[800,800,"2019-03-05"]]}'),
+-- Al revés: gasto de un mes abierto (febrero) con el pago en uno cerrado (enero). El monto espera con el pago
+('gasto abierto, pago cerrado: bajan los dos', 'B', array[$$sync pg_temp.b(500, 500, '2019-01-30')$$, $$select pg_temp.mes('2019-01', 'cerrado')$$, $$sync pg_temp.b(400, 400, '2019-01-30')$$],
+  '{"monto":500,"estado":"Pagado","saldo":0,"caja":-500,"espera":true,"pagos":[[500,500,"2019-01-30"]],"historial":[],"meses":["2019-01"]}'),
+('gasto abierto, pago cerrado: suben los dos', 'B', array[$$sync pg_temp.b(500, 500, '2019-01-30')$$, $$select pg_temp.mes('2019-01', 'cerrado')$$, $$sync pg_temp.b(600, 600, '2019-01-30')$$],
+  '{"monto":500,"estado":"Pagado","saldo":0,"caja":-500,"espera":true,"pagos":[[500,500,"2019-01-30"]]}'),
+('gasto abierto, pago cerrado: bajan los dos y se reabre', 'B', array[$$sync pg_temp.b(500, 500, '2019-01-30')$$, $$select pg_temp.mes('2019-01', 'cerrado')$$, $$sync pg_temp.b(400, 400, '2019-01-30')$$, $$select pg_temp.mes('2019-01', 'abierto')$$, $$sync pg_temp.b(400, 400, '2019-01-30')$$],
+  '{"monto":400,"estado":"Pagado","saldo":0,"caja":-400,"espera":false,"pagos":[[400,400,"2019-01-30"]],"meses":[]}'),
+('gasto abierto, pago cerrado: lo vuelven atrás y deja de esperar', 'B', array[$$sync pg_temp.b(500, 500, '2019-01-30')$$, $$select pg_temp.mes('2019-01', 'cerrado')$$, $$sync pg_temp.b(400, 400, '2019-01-30')$$, $$sync pg_temp.b(500, 500, '2019-01-30')$$, $$sync pg_temp.b(500, 500, '2019-01-30')$$],
+  '{"monto":500,"estado":"Pagado","espera":false,"pagos":[[500,500,"2019-01-30"]],"historial":[],"salteados":3}'),
+('gasto abierto, pago cerrado: borran el pago y cargan otro', 'B', array[$$sync pg_temp.b(500, 500, '2019-01-30')$$, $$select pg_temp.mes('2019-01', 'cerrado')$$, $$sync pg_temp.b(400, 400, '2019-01-31', 'pX')$$],
+  '{"monto":500,"estado":"Pagado","saldo":0,"caja":-500,"espera":true,"pagos":[[500,500,"2019-01-30"]],"anulados":0}'),
+('gasto abierto, pago cerrado: lo demás del gasto se actualiza, y al repetirse no cuenta como cambio', 'B', array[$$sync pg_temp.b(500, 500, '2019-01-30')$$, $$select pg_temp.mes('2019-01', 'cerrado')$$, $$sync pg_temp.base(pg_temp.it('B', 400, jsonb_build_array(pg_temp.pg('pB', 400, '2019-01-30'))) || '{"descripcion":"otra"}')$$, $$sync pg_temp.base(pg_temp.it('B', 400, jsonb_build_array(pg_temp.pg('pB', 400, '2019-01-30'))) || '{"descripcion":"otra"}')$$, $$do $x$ begin if (select fudo_descripcion from gastos where id = pg_temp.gid('B')) <> 'otra' or (select sum((resumen->>'cambiados')::int) from gastos_fudo_sync where local = 'ZZ LOCAL') <> 1 then raise exception 'descripción o cuenta de cambios'; end if; end $x$ $$],
+  '{"monto":500,"espera":true}'),
+('control: gasto abierto, pago cerrado y cambia solo el gasto: se actualiza', 'B', array[$$sync pg_temp.b(500, 500, '2019-01-30')$$, $$select pg_temp.mes('2019-01', 'cerrado')$$, $$sync pg_temp.b(600, 500, '2019-01-30')$$],
+  '{"monto":600,"estado":"Parcial","saldo":100,"espera":false,"pagos":[[500,500,"2019-01-30"]]}'),
+('control: con un pago cerrado de Fudo y otro de la app, el monto se actualiza como siempre', 'C', array[$$sync pg_temp.base(null, pg_temp.it('C', 900, jsonb_build_array(pg_temp.pg('pC1', 300, '2019-01-30'))))$$, 'select pg_temp.app()', $$select gastos_registrar_pago(pg_temp.gid('C'), '2019-02-15', 'Efectivo', 'ZZ Caja 1', null, 200)$$, 'select pg_temp.cron()', $$select pg_temp.mes('2019-01', 'cerrado')$$, $$sync pg_temp.base(null, pg_temp.it('C', 800, jsonb_build_array(pg_temp.pg('pC1', 200, '2019-01-30'))))$$],
+  '{"monto":800,"estado":"Parcial","saldo":300,"espera":false}'),
+-- Borran un pago y cargan otro en su lugar, y uno de los dos es de un mes cerrado: esperan juntos
+('reemplazo: el pago borrado es de un mes cerrado: no se duplica', 'B', array[$$sync pg_temp.b(500, 500, '2019-01-30')$$, $$select pg_temp.mes('2019-01', 'cerrado')$$, $$sync pg_temp.b(500, 500, '2019-01-31', 'pX')$$, $$sync pg_temp.b(500, 500, '2019-01-31', 'pX')$$],
+  '{"estado":"Pagado","saldo":0,"caja":-500,"espera":true,"pagos":[[500,500,"2019-01-30"]],"anulados":0,"meses":["2019-01"]}'),
+('reemplazo: el pago borrado es de un mes cerrado y se reabre', 'B', array[$$sync pg_temp.b(500, 500, '2019-01-30')$$, $$select pg_temp.mes('2019-01', 'cerrado')$$, $$sync pg_temp.b(500, 500, '2019-01-31', 'pX')$$, $$select pg_temp.mes('2019-01', 'abierto')$$, $$sync pg_temp.b(500, 500, '2019-01-31', 'pX')$$],
+  '{"estado":"Pagado","saldo":0,"caja":-500,"espera":false,"pagos":[[500,500,"2019-01-31"]],"anulados":1,"meses":[]}'),
+('reemplazo: gasto y pago borrado en un mes cerrado, el nuevo en uno abierto', 'B', array['sync pg_temp.base()', $$select pg_temp.mes('2019-02', 'cerrado')$$, $$sync pg_temp.b(500, 500, '2019-03-05', 'pX')$$],
+  '{"estado":"Pagado","caja":-500,"espera":true,"pagos":[[500,500,"2019-02-11"]],"anulados":0,"meses":["2019-02"]}'),
+('reemplazo: el nuevo es de un mes cerrado: el que estaba no se anula', 'B', array[$$sync pg_temp.b(500, 500, '2019-03-05')$$, $$select pg_temp.mes('2019-02', 'cerrado')$$, $$sync pg_temp.b(500, 500, '2019-02-20', 'pX')$$],
+  '{"estado":"Pagado","saldo":0,"caja":-500,"espera":true,"pagos":[[500,500,"2019-03-05"]],"anulados":0,"meses":["2019-02"]}'),
+('reemplazo: gasto abierto que cambia, y el pago nuevo es de un mes cerrado', 'B', array[$$sync pg_temp.b(500, 500, '2019-04-05')$$, $$select pg_temp.mes('2019-03', 'cerrado')$$, $$sync pg_temp.b(400, 400, '2019-03-20', 'pX')$$],
+  '{"monto":500,"estado":"Pagado","saldo":0,"caja":-500,"espera":true,"pagos":[[500,500,"2019-04-05"]],"anulados":0,"meses":["2019-03"]}'),
+('reemplazo: gasto abierto que cambia, el pago nuevo es de un mes cerrado y se reabre', 'B', array[$$sync pg_temp.b(500, 500, '2019-04-05')$$, $$select pg_temp.mes('2019-03', 'cerrado')$$, $$sync pg_temp.b(400, 400, '2019-03-20', 'pX')$$, $$select pg_temp.mes('2019-03', 'abierto')$$, $$sync pg_temp.b(400, 400, '2019-03-20', 'pX')$$],
+  '{"monto":400,"estado":"Pagado","saldo":0,"caja":-400,"espera":false,"pagos":[[400,400,"2019-03-20"]],"anulados":1}'),
+('reemplazo: de dos pagos borran el del mes cerrado; el otro se corrige igual', 'C', array['sync pg_temp.base()', $$select pg_temp.mes('2019-02', 'cerrado')$$, $$sync pg_temp.base(null, pg_temp.it('C', 900, jsonb_build_array(pg_temp.pg('pC9', 300, '2019-03-08'), pg_temp.pg('pC2', 250, '2019-03-02'))))$$],
+  '{"estado":"Parcial","saldo":350,"espera":true,"pagos":[[300,300,"2019-02-11"],[250,250,"2019-03-02"]],"anulados":0}'),
+('control: se suma un pago y los que estaban siguen: entra aunque haya uno de un mes cerrado', 'C', array['sync pg_temp.base()', $$select pg_temp.mes('2019-02', 'cerrado')$$, $$sync pg_temp.base(null, pg_temp.it('C', 900, jsonb_build_array(pg_temp.pg('pC1', 300), pg_temp.pg('pC2', 200, '2019-03-02'), pg_temp.pg('pC3', 400, '2019-03-09'))))$$],
+  '{"estado":"Pagado","saldo":0,"espera":false,"pagos":[[300,300,"2019-02-11"],[200,200,"2019-03-02"],[400,400,"2019-03-09"]]}'),
+-- Qué mes nombra el aviso y en cuál lo cuenta «Cerrar mes»
+('aviso: gasto abierto con el pago en uno cerrado: nombra el del pago', 'B', array[$$sync pg_temp.b(500, 500, '2019-01-30')$$, $$select pg_temp.mes('2019-01', 'cerrado')$$, $$select pg_temp.mes('2019-02', 'abierto')$$, $$sync pg_temp.b(500, 450, '2019-01-30')$$],
+  '{"espera":true,"meses":["2019-01"],"conteo":{"2019-01":1}}'),
+('aviso: el pago de un mes cerrado ya no figura: nombra el del pago', 'B', array[$$sync pg_temp.b(500, 500, '2019-01-30')$$, $$select pg_temp.mes('2019-01', 'cerrado')$$, $$select pg_temp.mes('2019-02', 'abierto')$$, $$sync pg_temp.base(pg_temp.it('B', 500, '[]'))$$],
+  '{"espera":true,"meses":["2019-01"],"conteo":{"2019-01":1}}'),
+('aviso: mueven el pago a un mes cerrado: nombra el de la fecha nueva', 'B', array[$$sync pg_temp.b(500, 500, '2019-03-05')$$, $$select pg_temp.mes('2019-02', 'cerrado')$$, $$sync pg_temp.b(500, 500, '2019-02-20')$$],
+  '{"espera":true,"meses":["2019-02"]}'),
+('aviso: gasto y pago en dos meses cerrados: nombra los dos', 'B', array[$$sync pg_temp.b(500, 500, '2019-03-05')$$, $$select pg_temp.mes('2019-02', 'cerrado')$$, $$select pg_temp.mes('2019-03', 'cerrado')$$, $$sync pg_temp.b(400, 400, '2019-03-05')$$],
+  '{"monto":500,"espera":true,"meses":["2019-02","2019-03"],"conteo":{"2019-02":1,"2019-03":1}}'),
+('aviso: de los dos reabren solo el del gasto: queda el del pago', 'B', array[$$sync pg_temp.b(500, 500, '2019-03-05')$$, $$select pg_temp.mes('2019-02', 'cerrado')$$, $$select pg_temp.mes('2019-03', 'cerrado')$$, $$sync pg_temp.b(400, 400, '2019-03-05')$$, $$select pg_temp.mes('2019-02', 'abierto')$$, $$sync pg_temp.b(400, 400, '2019-03-05')$$],
+  '{"monto":500,"estado":"Pagado","saldo":0,"espera":true,"pagos":[[500,500,"2019-03-05"]],"meses":["2019-03"],"conteo":{"2019-02":1,"2019-03":1}}'),
+('aviso: recién reabierto: ya no nombra ninguno, y se cuenta hasta que Fudo actualice', 'B', array[$$sync pg_temp.b(500, 500, '2019-01-30')$$, $$select pg_temp.mes('2019-01', 'cerrado')$$, $$sync pg_temp.b(500, 450, '2019-01-30')$$, $$select pg_temp.mes('2019-01', 'abierto')$$],
+  '{"espera":true,"meses":[],"conteo":{"2019-01":1}}'),
+('aviso: cambia solo el gasto: nombra el del gasto', 'B', array['sync pg_temp.base()', $$select pg_temp.mes('2019-02', 'cerrado')$$, 'sync pg_temp.b(600, 500)'],
+  '{"espera":true,"meses":["2019-02"],"conteo":{"2019-02":1}}'),
+('aviso: mueven el gasto a un mes cerrado: nombra el de la fecha nueva', 'B', array['sync pg_temp.base()', $$select pg_temp.mes('2019-01', 'cerrado')$$, $$sync pg_temp.base(pg_temp.it('B', 500, jsonb_build_array(pg_temp.pg('pB', 500)), '2019-01-20'))$$],
+  '{"espera":true,"meses":["2019-01"]}'),
+('aviso: lo cancelan en Fudo: nombra el del gasto, no el del pago', 'B', array[$$sync pg_temp.b(500, 500, '2019-03-05')$$, $$select pg_temp.mes('2019-02', 'cerrado')$$, $$select pg_temp.mes('2019-03', 'cerrado')$$, $$sync pg_temp.base(pg_temp.it('B', 500, '[]') || '{"cancelado":true}')$$],
+  '{"espera":true,"estado":"Pagado","meses":["2019-02"]}'),
+('aviso: el gasto ya no figura en Fudo: nombra el del gasto', 'B', array['sync pg_temp.base()', $$select pg_temp.mes('2019-02', 'cerrado')$$, $$sync jsonb_build_array(pg_temp.it('A', 1000, '[]'))$$],
+  '{"espera":true,"estado":"Pagado","meses":["2019-02"]}'),
+('aviso: sin nada en espera no nombra ninguno', 'B', array['sync pg_temp.base()', $$select pg_temp.mes('2019-02', 'cerrado')$$], '{"espera":false,"meses":[],"conteo":{}}');
+
 do $$
 declare e record; f jsonb; v_dif text;
 begin
   for e in select * from _esc order by n loop
-    f := pg_temp.correr(e.gasto, e.pasos);
+    f := pg_temp.correr(e.gasto, e.pasos, e.espera ? 'conteo');
     select string_agg(k || ' ' || coalesce(f->>k, 'null') || ' (va ' || (e.espera->>k) || ')', ' · ') into v_dif
       from jsonb_object_keys(e.espera) k where f->k is distinct from e.espera->k;
     insert into _r (caso, ok, detalle) values (e.caso, not f ? 'error' and v_dif is null,

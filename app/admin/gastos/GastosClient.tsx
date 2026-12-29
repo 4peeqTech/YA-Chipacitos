@@ -488,7 +488,7 @@ export default function GastosClient({
           <span className="min-w-48 flex-1">
             {resumen.esperaCount > 0 && <>{plural(resumen.esperaCount, 'gasto de Fudo', 'gastos de Fudo')} de un mes cerrado {resumen.esperaCount === 1 ? 'espera' : 'esperan'} que elijas a qué mes {resumen.esperaCount === 1 ? 'va: no suma' : 'van: no suman'} hasta entonces.</>}
             {resumen.esperaCount > 0 && resumen.cambiosEsperaCount > 0 && ' '}
-            {resumen.cambiosEsperaCount > 0 && <>{plural(resumen.cambiosEsperaCount, 'cambio de Fudo', 'cambios de Fudo')} a gastos de un mes cerrado sin aplicar: se {resumen.cambiosEsperaCount === 1 ? 'aplica' : 'aplican'} al reabrir el mes.</>}
+            {resumen.cambiosEsperaCount > 0 && <>{plural(resumen.cambiosEsperaCount, 'cambio de Fudo', 'cambios de Fudo')} sin aplicar por un mes cerrado: se {resumen.cambiosEsperaCount === 1 ? 'aplica' : 'aplican'} al reabrirlo.</>}
           </span>
           <button type="button" onClick={() => ir({ estado: 'espera' })} className="presionable inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4">
             Ver cuáles

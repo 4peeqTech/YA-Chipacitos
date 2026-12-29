@@ -96,10 +96,11 @@ export interface GastoVista {
   anulado: { en: string; motivo: string | null; por: string | null } | null
   /**
    * G9. 'gasto': de Fudo, de un mes cerrado; no suma hasta que se elige el mes.
-   * 'cambio': Fudo trajo un cambio para un gasto de un mes cerrado; se aplica al reabrirlo.
-   * mesFudo: el mes de la fecha que manda Fudo; mesGasto: el período del gasto.
+   * mesFudo: el mes de la fecha que manda Fudo.
+   * 'cambio': Fudo trajo un cambio que toca un mes cerrado (el del gasto o el de un pago); se aplica
+   * al reabrirlo. Qué meses son lo dice la base (gastos_espera_meses).
    */
-  espera: { tipo: 'gasto' | 'cambio'; mesFudo: string; mesGasto: string } | null
+  espera: { tipo: 'gasto'; mesFudo: string } | { tipo: 'cambio' } | null
 }
 
 /**
@@ -255,10 +256,8 @@ export function armarGastos(filas: GastoFila[], pedidoDeFactura: Record<string, 
       vencimientos: Array.isArray(g.vencimientos) ? (g.vencimientos as { nro: number; fecha: string | null; importe: number }[]) : [],
       anulado: g.anulado_en ? { en: g.anulado_en, motivo: g.anulado_motivo, por: g.anulado_por_nombre } : null,
       espera: g.en_espera && g.estado !== 'Anulado'
-        ? { tipo: 'gasto', mesFudo: (g.fecha ?? '').slice(0, 7), mesGasto: (g.periodo || g.fecha || '').slice(0, 7) }
-        : g.fudo_espera != null
-          ? { tipo: 'cambio', mesFudo: fechaDeFudo(g.fudo_espera).slice(0, 7) || (g.fecha ?? '').slice(0, 7), mesGasto: (g.periodo || g.fecha || '').slice(0, 7) }
-          : null,
+        ? { tipo: 'gasto', mesFudo: (g.fecha ?? '').slice(0, 7) }
+        : g.fudo_espera != null ? { tipo: 'cambio' } : null,
     })
   }
   return res.sort((a, b) => b.fecha.localeCompare(a.fecha))
@@ -415,12 +414,6 @@ export function leerResumen(j: unknown): ResumenGastos {
     esperaCount: n('espera_count'),
     cambiosEsperaCount: n('cambios_espera_count'),
   }
-}
-
-/** La fecha del ítem de Fudo guardado en fudo_espera ('' si no tiene). */
-function fechaDeFudo(j: unknown): string {
-  const f = j && typeof j === 'object' && !Array.isArray(j) ? (j as Record<string, unknown>).fecha : null
-  return typeof f === 'string' ? f : ''
 }
 
 function redondear(n: number): number {
