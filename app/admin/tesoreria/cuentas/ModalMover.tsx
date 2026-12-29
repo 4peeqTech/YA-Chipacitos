@@ -8,6 +8,7 @@ import CampoImporte from '@/components/ui/CampoImporte'
 import { ChipGroup } from '@/components/ui/Chip'
 import { Field, controlClass } from '@/components/ui/Field'
 import { useToast } from '@/components/ui/ProveedorUI'
+import { AvisoSinConfirmar, useSinConfirmar } from '@/components/ui/SinConfirmar'
 import { formatearMonedaExacta } from '@/lib/formato'
 import { TIPOS_MOVIMIENTO, validarMovimiento, type TipoMovimiento } from '@/lib/gastos/formas'
 import { registrarMovimiento } from '../acciones'
@@ -70,12 +71,14 @@ function Cuerpo({ onClose, cuentas, hoy, origenSugerido }: Props) {
   const error = validarMovimiento({ tipo, origen: o, destino: d, importe })
 
   const cerrar = onClose
+  const corte = useSinConfirmar('la transferencia quedó registrada', onClose, pendiente)
 
   function guardar() {
     setIntento(true)
     if (error || !o || !d || importe == null) return
     startTransition(async () => {
-      const r = await registrarMovimiento({ fecha, origen: o.id, destino: d.id, importe, tipo, motivo: motivo.trim() || null })
+      const r = await corte.llamar(registrarMovimiento({ fecha, origen: o.id, destino: d.id, importe, tipo, motivo: motivo.trim() || null }))
+      if (!r) return
       if (!r.ok) { toast.error(r.error); return }
       toast.success(`Listo: ${formatearMonedaExacta(importe)} de ${o.nombre} a ${d.nombre}`)
       cerrar()
@@ -128,11 +131,12 @@ function Cuerpo({ onClose, cuentas, hoy, origenSugerido }: Props) {
         )}
         <AvisoSinSaldoInicial cuentas={[...salen, ...entran]} />
 
+        <AvisoSinConfirmar estado={corte} />
         <div className="flex gap-2">
-          <button type="button" onClick={cerrar} className="presionable min-h-11 flex-1 rounded-xl border border-border text-sm font-semibold text-text hover:bg-surface2">
-            Cancelar
+          <button type="button" onClick={corte.aviso ? corte.revisarYCerrar : cerrar} disabled={corte.revisando} className="presionable min-h-11 flex-1 rounded-xl border border-border text-sm font-semibold text-text hover:bg-surface2">
+            {corte.aviso ? 'Cerrar y revisar' : 'Cancelar'}
           </button>
-          <button type="button" onClick={guardar} disabled={pendiente} className="presionable min-h-11 flex-1 rounded-xl bg-accent text-sm font-bold text-black hover:opacity-90 disabled:opacity-40">
+          <button type="button" onClick={guardar} disabled={pendiente || corte.revisando} className="presionable min-h-11 flex-1 rounded-xl bg-accent text-sm font-bold text-black hover:opacity-90 disabled:opacity-40">
             {pendiente ? 'Guardando…' : 'Guardar'}
           </button>
         </div>

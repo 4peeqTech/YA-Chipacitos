@@ -11,6 +11,7 @@ export const local: SeccionManual = {
   resumen: 'Pedidos al mayorista, seguimiento, mensajes y recepción de lo que llega.',
   actualizado: '2026-12-20',
   novedades: [
+    { fecha: '2026-12-28', texto: 'Si se **corta internet** al cargar un gasto, la ventana queda abierta con lo que cargaste. El gasto pudo haber quedado guardado: antes de repetirlo, tocá **Cerrar y revisar** y fijate si ya figura.' },
     { fecha: '2026-12-20', texto: 'Los locales que no usan Fudo (Goya, Ituzaingó) cargan en **Gastos** lo que pagan con la caja del local, con la foto del ticket.' },
     { fecha: '2026-11-26', texto: 'Si trabajás con **más de una sucursal**, elegí en cuál estás en **Sucursal**, debajo del encabezado: lo que pedís, los pedidos y el carrito son de esa. Con más de un área (por ejemplo Administración y Locales), **Área** te lleva de una a otra.' },
     { fecha: '2026-11-17', texto: 'Cuando sale una **versión nueva** del sistema aparece un cartel arriba. Guardá lo que estés cargando y tocá **Actualizar**.' },

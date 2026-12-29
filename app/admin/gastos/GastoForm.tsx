@@ -7,6 +7,7 @@ import {
   IconAlertTriangle, IconBuildingStore, IconCircleCheck, IconCircleX, IconDeviceFloppy, IconFileText, IconLock,
   IconPaperclip, IconReceipt, IconRepeat, IconTrash, IconWallet, IconX,
 } from '@tabler/icons-react'
+import { unstable_rethrow } from 'next/navigation'
 import Link from 'next/link'
 import LinkEntidad from '@/components/ui/LinkEntidad'
 import DatePicker from '@/components/ui/DatePicker'
@@ -15,6 +16,7 @@ import { ChipGroup } from '@/components/ui/Chip'
 import { Puntos } from '@/components/ui/Cargando'
 import { Field, controlClass } from '@/components/ui/Field'
 import { useConfirmar, useToast } from '@/components/ui/ProveedorUI'
+import { AvisoSinConfirmar, useSinConfirmar } from '@/components/ui/SinConfirmar'
 import { useRevisarPantalla } from '@/components/ui/useRevisarPantalla'
 import { useAcceso } from '@/components/ui/AccesoModulos'
 import { puede } from '@/lib/permisos/acceso'
@@ -568,6 +570,8 @@ export default function GastoForm({
     })
   }
 
+  const corte = useSinConfirmar('el gasto quedó guardado', onListo, isPending)
+
   function guardar(forzar = false) {
     setIntento(true)
     if (problema) { toast.error(problema.mensaje); return }
@@ -577,7 +581,13 @@ export default function GastoForm({
         const d = await posiblesDuplicados({
           proveedorId: form.proveedorId, numero: form.comprobanteNumero.trim() || null, monto: form.monto,
           fecha: form.fecha, excluir: gasto?.id ?? null,
+        }).catch((e: unknown) => {
+          // Todavía no se guardó nada: se puede repetir tranquilo.
+          unstable_rethrow(e)
+          toast.error(mensajeError(e, 'No pudimos guardar el gasto. Probá de nuevo.'))
+          return null
         })
+        if (!d) return
         if (d.ok && d.data.length > 0) { setDuplicados(d.data); return }
       }
       setDuplicados(null)
@@ -591,7 +601,7 @@ export default function GastoForm({
           return
         }
       }
-      const r = await guardarGasto({
+      const r = await corte.llamar(guardarGasto({
         id: gasto?.id ?? null,
         fecha: form.fecha,
         local: form.local,
@@ -618,7 +628,9 @@ export default function GastoForm({
         vencimientos: (form.comprobanteTipo === 'NC' ? [{ fecha: form.fecha, importe: form.monto }] : formValidado.vencimientos)
           .map(v => ({ fecha: v.fecha || null, importe: v.importe ?? 0 })),
         motivo: pideMotivo ? form.motivoCambio.trim() : null,
-      })
+      }))
+      // El comprobante ya subido no se borra: si el gasto quedó guardado, lo está usando.
+      if (!r) return
       if (!r.ok) {
         if (comprobanteUrl) void borrarArchivoGasto(comprobanteUrl)
         toast.error(r.error)
@@ -1034,7 +1046,7 @@ export default function GastoForm({
             ))}
           </ul>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => guardar(true)} disabled={ocupado} className={botonSecundario}>Guardar igual</button>
+            <button type="button" onClick={() => guardar(true)} disabled={ocupado || corte.revisando} className={botonSecundario}>Guardar igual</button>
             <button type="button" onClick={() => setDuplicados(null)} disabled={ocupado} className={botonTexto}>Revisar</button>
           </div>
         </div>
@@ -1080,12 +1092,13 @@ export default function GastoForm({
         )
       )}
 
-      <div className="sticky -bottom-4 -mx-4 -mb-4 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:flex sm:items-center sm:bg-transparent sm:px-0 sm:pb-0">
+      <div className="sticky -bottom-4 -mx-4 -mb-4 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:flex sm:flex-wrap sm:items-center sm:bg-transparent sm:px-0 sm:pb-0">
+        <AvisoSinConfirmar estado={corte} className="mb-3 sm:basis-full" />
         <div className="grid grid-cols-2 gap-2 sm:ml-auto sm:flex">
-          <button type="button" onClick={onCancelar} disabled={ocupado} className={botonSecundario}>
-            {!soloLectura && (esNuevo || conCambios) ? 'Cancelar' : 'Cerrar'}
+          <button type="button" onClick={corte.aviso ? corte.revisarYCerrar : onCancelar} disabled={ocupado || corte.revisando} className={botonSecundario}>
+            {corte.aviso ? 'Cerrar y revisar' : !soloLectura && (esNuevo || conCambios) ? 'Cancelar' : 'Cerrar'}
           </button>
-          {!soloLectura && <button type="button" onClick={() => guardar()} disabled={ocupado || (!esNuevo && !conCambios && !porConfirmar)} className={botonPrimario}>
+          {!soloLectura && <button type="button" onClick={() => guardar()} disabled={ocupado || corte.revisando || (!esNuevo && !conCambios && !porConfirmar)} className={botonPrimario}>
             {ocupado ? <Puntos /> : esNuevo || porConfirmar ? <IconCircleCheck size={16} aria-hidden /> : <IconDeviceFloppy size={16} aria-hidden />}
             {esNuevo ? 'Guardar gasto' : porConfirmar && !conCambios ? 'Confirmar monto' : 'Guardar cambios'}
           </button>}

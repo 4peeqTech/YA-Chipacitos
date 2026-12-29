@@ -11,6 +11,7 @@ import { ChipGroup } from '@/components/ui/Chip'
 import { Puntos } from '@/components/ui/Cargando'
 import { Field, controlClass } from '@/components/ui/Field'
 import { useToast } from '@/components/ui/ProveedorUI'
+import { AvisoSinConfirmar, useSinConfirmar } from '@/components/ui/SinConfirmar'
 import { cuitValido } from '@/lib/cuit'
 import { formatearMonedaExacta } from '@/lib/formato'
 import { TIPOS_CUENTA, cuentasParaForma, type TipoCuenta, type TipoForma } from '@/lib/gastos/formas'
@@ -147,11 +148,13 @@ function Cuerpo({ onClose, catalogos, hoy, clienteInicial, unidadInicial }: Prop
     : !(importe != null && importe > 0) ? 'Poné el importe.'
     : null
 
+  const corte = useSinConfirmar('el cobro quedó registrado', onClose, pendiente)
+
   function guardar() {
     setIntento(true)
     if (error || !cliente) return
     startTransition(async () => {
-      const r = await registrarCobro({
+      const r = await corte.llamar(registrarCobro({
         fecha, clienteId: cliente.id, unidad, forma, cuentaId: conCheques ? null : cuenta!.id, importe: conCheques ? 0 : importe ?? 0,
         concepto: concepto.trim() || null,
         cheques: conCheques ? cheques.map(c => ({
@@ -159,7 +162,8 @@ function Cuerpo({ onClose, catalogos, hoy, clienteInicial, unidadInicial }: Prop
           importe: c.importe ?? 0, fechaEmision: null, fechaCobro: c.fechaCobro,
         })) : [],
         aplicaciones: facturasCliente ? aplicacionesCobro(facturasCliente, elegidas, total).aplicaciones : [],
-      })
+      }))
+      if (!r) return
       if (!r.ok) { toast.error(r.error); return }
       toast.success(conCheques
         ? `Cobro registrado · ${cheques.length === 1 ? '1 cheque' : `${cheques.length} cheques`} a la cartera por ${formatearMonedaExacta(total)}`
@@ -296,10 +300,11 @@ function Cuerpo({ onClose, catalogos, hoy, clienteInicial, unidadInicial }: Prop
 
       {intento && error && <p role="alert" className="text-sm font-medium text-brand-red">{error}</p>}
 
-      <div className="sticky -bottom-4 -mx-4 -mb-4 grid grid-cols-2 gap-2 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:flex sm:justify-end sm:bg-transparent sm:px-0 sm:pb-0">
-        <button type="button" onClick={onClose} disabled={pendiente}
-          className="presionable min-h-11 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2">Cancelar</button>
-        <button type="button" onClick={guardar} disabled={pendiente}
+      <div className="sticky -bottom-4 -mx-4 -mb-4 grid grid-cols-2 gap-2 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:flex sm:flex-wrap sm:justify-end sm:bg-transparent sm:px-0 sm:pb-0">
+        <AvisoSinConfirmar estado={corte} className="col-span-2 sm:basis-full" />
+        <button type="button" onClick={corte.aviso ? corte.revisarYCerrar : onClose} disabled={pendiente || corte.revisando}
+          className="presionable min-h-11 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2">{corte.aviso ? 'Cerrar y revisar' : 'Cancelar'}</button>
+        <button type="button" onClick={guardar} disabled={pendiente || corte.revisando}
           className="presionable min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-black hover:opacity-90 disabled:opacity-50">
           {pendiente ? <Puntos /> : <IconCircleCheck size={16} aria-hidden />} Registrar cobro
         </button>

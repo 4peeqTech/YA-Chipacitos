@@ -18,6 +18,7 @@ import { ChipGroup } from '@/components/ui/Chip'
 import { Puntos } from '@/components/ui/Cargando'
 import { Field, controlClass } from '@/components/ui/Field'
 import { useConfirmar, useToast } from '@/components/ui/ProveedorUI'
+import { AvisoSinConfirmar, useSinConfirmar } from '@/components/ui/SinConfirmar'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
 import type { CuentaPlan } from '@/lib/gastos/plan'
 import {
@@ -92,12 +93,14 @@ function FormRecurrente({
     cambiar({ proveedorId: p?.id ?? '', cuenta: p?.cuenta && (!form.cuenta || form.cuenta === anterior?.cuenta) ? p.cuenta : form.cuenta })
   }
 
+  const corte = useSinConfirmar('el gasto que se repite quedó guardado', onListo, isPending)
+
   function guardar() {
     setIntento(true)
     if (problema) { toast.error(problema.mensaje); return }
     if (esDebito && !cuentaDebito) { toast.error('Elegí de qué cuenta sale el débito automático.'); return }
     startTransition(async () => {
-      const r = await guardarRecurrente({
+      const r = await corte.llamar(guardarRecurrente({
         id: plantilla?.id ?? null,
         nombre: form.nombre,
         local: form.local,
@@ -111,12 +114,14 @@ function FormRecurrente({
         desde: form.desde,
         hasta: form.hasta || null,
         observaciones: form.observaciones || null,
-      })
+      }))
+      if (!r) return
       if (!r.ok) { toast.error(r.error); return }
       const actual = plantilla?.id ? debito.porPlantilla[plantilla.id] ?? null : null
       const nueva = esDebito ? cuentaDebito || null : null
       if (r.data && nueva !== actual) {
-        const d = await cuentaDebitoRecurrente(r.data, nueva)
+        const d = await corte.llamar(cuentaDebitoRecurrente(r.data, nueva))
+        if (!d) return
         if (!d.ok) { toast.error(d.error); return }
       }
       toast.success(esNueva ? 'Listo: se va a cargar solo cada mes' : 'Cambios guardados: valen para los meses que vienen')
@@ -291,6 +296,7 @@ function FormRecurrente({
       {!esNueva && <p className="text-xs text-muted">Los cambios valen para los meses que vienen: los gastos ya cargados no se tocan.</p>}
 
       <div className="sticky -bottom-4 -mx-4 -mb-4 flex flex-wrap items-center gap-2 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:bg-transparent sm:px-0 sm:pb-0">
+        <AvisoSinConfirmar estado={corte} className="basis-full" />
         {plantilla && (
           <>
             <button type="button" onClick={() => pausar(!plantilla.activo)} disabled={isPending} className={botonSecundario}>
@@ -305,8 +311,8 @@ function FormRecurrente({
           </>
         )}
         <div className="ml-auto grid grid-cols-2 gap-2 sm:flex">
-          <button type="button" onClick={onCancelar} disabled={isPending} className={botonSecundario}>Cancelar</button>
-          <button type="button" onClick={guardar} disabled={isPending} className={botonPrimario}>
+          <button type="button" onClick={corte.aviso ? corte.revisarYCerrar : onCancelar} disabled={isPending || corte.revisando} className={botonSecundario}>{corte.aviso ? 'Cerrar y revisar' : 'Cancelar'}</button>
+          <button type="button" onClick={guardar} disabled={isPending || corte.revisando} className={botonPrimario}>
             {isPending ? <Puntos /> : esNueva ? <IconCircleCheck size={16} aria-hidden /> : <IconDeviceFloppy size={16} aria-hidden />}
             {esNueva ? 'Guardar' : 'Guardar cambios'}
           </button>

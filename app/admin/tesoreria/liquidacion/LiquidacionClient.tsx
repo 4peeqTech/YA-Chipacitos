@@ -13,6 +13,7 @@ import CampoImporte from '@/components/ui/CampoImporte'
 import { Field, controlClass } from '@/components/ui/Field'
 import { useAcceso } from '@/components/ui/AccesoModulos'
 import { useToast } from '@/components/ui/ProveedorUI'
+import { AvisoSinConfirmar, useSinConfirmar } from '@/components/ui/SinConfirmar'
 import { puede } from '@/lib/permisos/acceso'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
 import { aPagarElegido, comprasEntre, controlPosberry, previsualizar, sumarDias, textoSemana, transferenciaSugerida, type ControlPosberry } from '@/lib/tesoreria/liquidacion'
@@ -429,11 +430,13 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
     : tr > 0 && (!trOrigen || !trDestino) ? 'Elegí de qué cuenta sale la transferencia y a cuál entra.'
     : null
 
+  const corte = useSinConfirmar('la liquidación quedó registrada', onClose, pendiente)
+
   function guardar() {
     setIntento(true)
     if (error) return
     startTransition(async () => {
-      const r = await registrarLiquidacion({
+      const r = await corte.llamar(registrarLiquidacion({
         local: fila.local, desde, fecha,
         efectivo: ef, efectivoOrigen: ef > 0 ? efOrigen : null, efectivoDestino: ef > 0 ? efDestino : null,
         transferencia: tr, transferenciaOrigen: tr > 0 ? trOrigen : null, transferenciaDestino: tr > 0 ? trDestino : null,
@@ -441,7 +444,8 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
         // Siempre la lista que vio Ceci (no se paga una compra que llegó con el modal abierto). Si la lista
         // vino cortada por el tope de filas de la base (1000) y están todas tildadas, va null: la base paga todas.
         gastos: compras && !(todas && compras.length >= 1000) ? [...elegidas] : null,
-      })
+      }))
+      if (!r) return
       if (!r.ok) { toast.error(r.error); return }
       toast.success(r.data.aFavor > 0.004 ? `${fila.local} liquidado · ${$(r.data.aFavor)} a favor`
         : r.data.queda > 0.004 ? `${fila.local}: quedan ${$(r.data.queda)} por pagar` : `${fila.local} liquidado`)
@@ -589,9 +593,10 @@ function ModalLiquidar({ fila, desde, hoy, cuentas, onClose }: { fila: FilaSeman
       )}
       {intento && error && <p role="alert" className="text-sm font-medium text-brand-red">{error}</p>}
 
+      <AvisoSinConfirmar estado={corte} />
       <div className="flex gap-2">
-        <button type="button" onClick={onClose} className={`${botonSec} flex-1`}>Cancelar</button>
-        <button type="button" onClick={guardar} disabled={pendiente} className={`${botonPrim} flex-1`}>
+        <button type="button" onClick={corte.aviso ? corte.revisarYCerrar : onClose} disabled={corte.revisando} className={`${botonSec} flex-1`}>{corte.aviso ? 'Cerrar y revisar' : 'Cancelar'}</button>
+        <button type="button" onClick={guardar} disabled={pendiente || corte.revisando} className={`${botonPrim} flex-1`}>
           {pendiente ? 'Guardando…' : 'Liquidar'}
         </button>
       </div>

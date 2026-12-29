@@ -10,6 +10,7 @@ import SelectorMes from '@/components/ui/SelectorMes'
 import { ChipGroup } from '@/components/ui/Chip'
 import { Field, controlClass } from '@/components/ui/Field'
 import { useToast } from '@/components/ui/ProveedorUI'
+import { AvisoSinConfirmar, useSinConfirmar } from '@/components/ui/SinConfirmar'
 import { createClient } from '@/lib/supabase/client'
 import { BUCKET_COMPROBANTES } from '@/lib/gastos/comprobante'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
@@ -139,6 +140,8 @@ function FormGasto({ local, hoy, cuentas, onClose }: { local: string; hoy: strin
     : foto && foto.size > MAX_MB * 1024 * 1024 ? `La foto pesa más de ${MAX_MB} MB.`
     : null
 
+  const corte = useSinConfirmar('el gasto quedó cargado', onClose, pendiente)
+
   function guardar() {
     setIntento(true)
     if (error || monto == null) return
@@ -152,12 +155,13 @@ function FormGasto({ local, hoy, cuentas, onClose }: { local: string; hoy: strin
         if (e) { toast.error('No se pudo subir la foto del ticket. Probá de nuevo.'); return }
         ticket = ruta
       }
-      const r = await cargarGastoLocal({
+      const r = await corte.llamar(cargarGastoLocal({
         fecha, monto, detalle: detalle.trim(), proveedor: proveedor.trim() || null, comprobante,
         numero: comprobante === 'ticket' ? numero.trim() || null : null,
         motivoSin: comprobante === 'sin_factura' ? motivoSin.trim() || null : null, ticket,
         cuenta, pagado: pagado === 'si',
-      })
+      }))
+      if (!r) return
       if (!r.ok) { toast.error(r.error); return }
       toast.success(`Gasto de ${$(monto)} cargado`)
       onClose()
@@ -222,9 +226,10 @@ function FormGasto({ local, hoy, cuentas, onClose }: { local: string; hoy: strin
       )}
 
       {intento && error && <p role="alert" className="text-sm font-medium text-brand-red">{error}</p>}
+      <AvisoSinConfirmar estado={corte} />
       <div className="flex gap-2">
-        <button type="button" onClick={onClose} className={`${botonSec} flex-1`}>Cancelar</button>
-        <button type="button" onClick={guardar} disabled={pendiente} className={`${botonPrim} flex-1`}>
+        <button type="button" onClick={corte.aviso ? corte.revisarYCerrar : onClose} disabled={corte.revisando} className={`${botonSec} flex-1`}>{corte.aviso ? 'Cerrar y revisar' : 'Cancelar'}</button>
+        <button type="button" onClick={guardar} disabled={pendiente || corte.revisando} className={`${botonPrim} flex-1`}>
           {pendiente ? 'Guardando…' : 'Guardar'}
         </button>
       </div>
