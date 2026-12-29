@@ -1,19 +1,20 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { Fragment, useEffect, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { IconLock } from '@tabler/icons-react'
 import { controlClass } from '@/components/ui/Field'
 import { useToast } from '@/components/ui/ProveedorUI'
-import { mesPropuesto, mesesParaElegir, nombrePeriodo } from '@/lib/gastos/periodos'
+import { mesPropuesto, mesesEstanCerrados, mesesParaElegir, nombrePeriodo } from '@/lib/gastos/periodos'
 import type { GastoVista } from '@/lib/gastos/modelo'
+import { createClientTipado } from '@/lib/supabase/client'
 import { resolverEspera } from './acciones'
 import { useMesesCerrados } from './AvisoMesCerrado'
 
 /**
  * G9: un gasto de Fudo de un mes cerrado. «Gasto»: no suma hasta que se elige
- * a qué mes va (el suyo, reabriéndolo, o uno abierto). «Cambio»: Fudo cambió un
- * gasto de un mes cerrado; se aplica solo cuando se reabre ese mes.
+ * a qué mes va (el suyo, reabriéndolo, o uno abierto). «Cambio»: Fudo cambió algo
+ * de un mes cerrado (el gasto o un pago); se aplica solo cuando se reabre ese mes.
  */
 export default function EsperaFudo({ gasto, hoy, ocupado, onListo }: {
   gasto: GastoVista
@@ -28,20 +29,7 @@ export default function EsperaFudo({ gasto, hoy, ocupado, onListo }: {
   const [elegido, setElegido] = useState<string | null>(null)
   if (!espera) return null
 
-  if (espera.tipo === 'cambio') {
-    // El mes cerrado puede ser el del gasto o el de la fecha nueva que manda Fudo.
-    const mesCerrado = cerrados.includes(espera.mesGasto) ? espera.mesGasto : espera.mesFudo
-    return (
-      <div role="status" className="space-y-1 rounded-xl border border-warning bg-warning-bg px-4 py-3 text-sm text-warning">
-        <p className="flex items-center gap-2 font-semibold"><IconLock size={16} aria-hidden /> Cambio de Fudo en espera</p>
-        <p>
-          Fudo cambió este gasto (monto, fecha, un pago o lo canceló), pero {nombrePeriodo(mesCerrado)} está cerrado: el gasto sigue como estaba.
-          El cambio se aplica solo en la próxima actualización de Fudo después de{' '}
-          <Link href={`/admin/gastos/meses?mes=${mesCerrado}`} className="font-semibold underline decoration-2 underline-offset-4">reabrir el mes</Link>.
-        </p>
-      </div>
-    )
-  }
+  if (espera.tipo === 'cambio') return <CambioEnEspera key={gasto.id} gastoId={gasto.id} />
 
   const mes = nombrePeriodo(espera.mesFudo)
   const opciones = mesesParaElegir(hoy, espera.mesFudo, cerrados)
@@ -82,6 +70,38 @@ export default function EsperaFudo({ gasto, hoy, ocupado, onListo }: {
         <p className="text-warning">
           {nombrePeriodo(valor).replace(/^./, c => c.toUpperCase())} está cerrado. Para dejarlo en su mes,{' '}
           <Link href={`/admin/gastos/meses?mes=${valor}`} className="font-semibold underline decoration-2 underline-offset-4">reabrilo</Link> y volvé a elegirlo.
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Nombra y enlaza los meses que hay que reabrir: el del gasto, el de un pago o los dos. */
+function CambioEnEspera({ gastoId }: { gastoId: string }) {
+  // null: todavía no se sabe (o no se pudo leer); []: ya se reabrieron.
+  const [meses, setMeses] = useState<string[] | null>(null)
+  useEffect(() => {
+    let vivo = true
+    createClientTipado().rpc('gastos_espera_meses', { p_id: gastoId })
+      .then(({ data }) => { if (vivo) setMeses(data ?? null) }, () => { /* sin conexión: el aviso queda sin nombrar el mes */ })
+    return () => { vivo = false }
+  }, [gastoId])
+
+  const enlace = 'font-semibold underline decoration-2 underline-offset-4'
+  return (
+    <div role="status" className="space-y-1 rounded-xl border border-warning bg-warning-bg px-4 py-3 text-sm text-warning">
+      <p className="flex items-center gap-2 font-semibold"><IconLock size={16} aria-hidden /> Cambio de Fudo en espera</p>
+      {meses?.length === 0 ? (
+        <p>Fudo cambió este gasto (monto, fecha, un pago o lo canceló). El mes ya está abierto: el cambio se aplica solo en la próxima actualización de Fudo.</p>
+      ) : (
+        <p>
+          Fudo cambió este gasto (monto, fecha, un pago o lo canceló), pero {mesesEstanCerrados(meses)} y el cambio está en espera.
+          Se aplica solo en la próxima actualización de Fudo después de reabrir{' '}
+          {meses
+            ? new Intl.ListFormat('es').formatToParts(meses).map((p, i) => p.type === 'element'
+              ? <Link key={i} href={`/admin/gastos/meses?mes=${p.value}`} className={enlace}>{nombrePeriodo(p.value)}</Link>
+              : <Fragment key={i}>{p.value}</Fragment>)
+            : <Link href="/admin/gastos/meses" className={enlace}>el mes</Link>}.
         </p>
       )}
     </div>

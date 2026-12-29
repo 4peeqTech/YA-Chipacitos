@@ -26,6 +26,12 @@ export function avisoMesCerrado(fechaOPeriodo: string | null | undefined, cerrad
   return `${capitalizar(nombrePeriodo(periodo))} está cerrado: no se va a poder guardar. Para cambiar algo de ese mes hay que reabrirlo (lo pide quien cierra los meses, en Gastos › Cerrar mes).`
 }
 
+/** «octubre 2026 está cerrado», con los meses que frenan un cambio de Fudo; null si no se sabe cuáles son. */
+export function mesesEstanCerrados(meses: readonly string[] | null): string {
+  if (!meses) return 'toca un mes que está cerrado'
+  return `${new Intl.ListFormat('es').format(meses.map(nombrePeriodo))} ${meses.length === 1 ? 'está cerrado' : 'están cerrados'}`
+}
+
 /**
  * Los meses a los que puede ir un gasto de Fudo en espera: el suyo (aunque
  * esté cerrado, para mostrarlo) y los abiertos posteriores hasta el actual, del
