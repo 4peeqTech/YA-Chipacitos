@@ -303,7 +303,7 @@ function Cuerpo({ onClose, catalogos, hoy, clienteInicial, unidadInicial }: Prop
       <div className="sticky -bottom-4 -mx-4 -mb-4 grid grid-cols-2 gap-2 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:flex sm:flex-wrap sm:justify-end sm:bg-transparent sm:px-0 sm:pb-0">
         <AvisoSinConfirmar estado={corte} className="col-span-2 sm:basis-full" />
         <button type="button" onClick={corte.aviso ? corte.revisarYCerrar : onClose} disabled={pendiente || corte.revisando}
-          className="presionable min-h-11 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2">{corte.aviso ? 'Cerrar y revisar' : 'Cancelar'}</button>
+          className="presionable min-h-11 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-surface2 disabled:opacity-50">{corte.aviso ? 'Cerrar y revisar' : 'Cancelar'}</button>
         <button type="button" onClick={guardar} disabled={pendiente || corte.revisando}
           className="presionable min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-black hover:opacity-90 disabled:opacity-50">
           {pendiente ? <Puntos /> : <IconCircleCheck size={16} aria-hidden />} Registrar cobro
