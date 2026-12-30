@@ -9,7 +9,7 @@ export const admin: SeccionManual = {
   roles: ['admin'],
   modulos: [],
   resumen: 'Gastos, ventas y conciliación, catálogo, usuarios, parámetros y tareas.',
-  actualizado: '2026-12-23',
+  actualizado: '2026-12-29',
   pendiente: 'Esta sección viene del manual anterior. Se revisa módulo por módulo en próximas entregas; Compras y Fábrica tienen sus propias secciones.',
   novedades: [
     { fecha: '2026-12-29', texto: 'Si en Fudo **corrigen el importe de un pago** que ya se trajo, acá también se corrige. Si toca un **mes cerrado**, el gasto y sus pagos quedan como estaban y se corrigen juntos al reabrirlo: el aviso **Cambio de Fudo en espera** te dice qué mes reabrir.' },

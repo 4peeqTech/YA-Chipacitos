@@ -220,7 +220,7 @@ export default function GastosClient({
   // Links a pantallas que el rol puede no tener (QA 16-12): sin la pantalla, no se muestran.
   const veRecurrentes = !!acceso && (acceso.esAdmin || puedePantalla(acceso, 'gastos_recurrentes'))
   const veClasificar = !!acceso && (acceso.esAdmin || puedePantalla(acceso, 'gastos_clasificar'))
-  const { actualizando, actualizar, alDiaEn, respondieron } = useActualizarFudo(fudo.activo && puedeCargar, toast)
+  const { actualizando, actualizar, alDiaEn, respondieron } = useActualizarFudo(fudo.activo && puedeCargar, toast, resumen.esperaCount + resumen.cambiosEsperaCount)
 
   // Todo sale de las props: los filtros cambian la URL y las acciones llaman a
   // refresh(); en los dos casos el servidor vuelve a armar la página.
@@ -488,7 +488,7 @@ export default function GastosClient({
           <span className="min-w-48 flex-1">
             {resumen.esperaCount > 0 && <>{plural(resumen.esperaCount, 'gasto de Fudo', 'gastos de Fudo')} de un mes cerrado {resumen.esperaCount === 1 ? 'espera' : 'esperan'} que elijas a qué mes {resumen.esperaCount === 1 ? 'va: no suma' : 'van: no suman'} hasta entonces.</>}
             {resumen.esperaCount > 0 && resumen.cambiosEsperaCount > 0 && ' '}
-            {resumen.cambiosEsperaCount > 0 && <>{plural(resumen.cambiosEsperaCount, 'cambio de Fudo', 'cambios de Fudo')} sin aplicar por un mes cerrado: se {resumen.cambiosEsperaCount === 1 ? 'aplica' : 'aplican'} al reabrirlo.</>}
+            {resumen.cambiosEsperaCount > 0 && <>{plural(resumen.cambiosEsperaCount, 'cambio de Fudo', 'cambios de Fudo')} sin aplicar por un mes cerrado: se {resumen.cambiosEsperaCount === 1 ? 'aplica' : 'aplican'} en la próxima actualización con el mes abierto.</>}
           </span>
           <button type="button" onClick={() => ir({ estado: 'espera' })} className="presionable inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4">
             Ver cuáles

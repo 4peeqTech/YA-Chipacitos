@@ -9,7 +9,7 @@ Sale `qa` entera a `main`: roles y permisos, Supervisión v2, Gastos v2 y Tesore
 
 | Qué | Resultado |
 |---|---|
-| Migraciones de `qa` que faltan en prod | 75 (el 21-12 eran 63); la última es `20261228120000` (proveedores de Fudo, R1). **Después de este ensayo entraron `20261230120000` (gastos que se repiten, R4), `20261231120000` (pagos corregidos en Fudo) y `20261231130000` (cambios de Fudo que tocan un mes cerrado): son 78 y hay que repetir el ensayo.** `config.sql` ya copia esos gastos con la forma nueva |
+| Migraciones de `qa` que faltan en prod | 75 (el 21-12 eran 63); la última es `20261228120000` (proveedores de Fudo, R1). **Después de este ensayo entraron `20261230120000` (gastos que se repiten, R4), `20261231120000` (pagos corregidos en Fudo), `20261231130000` (cambios de Fudo que tocan un mes cerrado) y `20261231140000` (historial que se repetía): son 79 y hay que repetir el ensayo.** `config.sql` ya copia esos gastos con la forma nueva |
 | `qa` → `main` | Merge limpio; el resultado es igual a `qa` |
 | Migraciones + permisos + configuración de QA (T11) + apertura en una transacción | Sin errores. **3,0 s en la base**, 7 s en total. Después del rollback prod quedó igual (126 migraciones, mismos gastos y proveedores, Ceci Admin) |
 | Lo que dejó antes del rollback | 201 migraciones; Ceci → `administracion_tesoreria`; Marcos sigue Admin; Ricardo con Tesorería en lectura y Reabrir meses; Goya e Ituzaingó con «Cargar los gastos en efectivo de su local»; Martín con la cuenta corriente de clientes; 8 locales con Fudo |
