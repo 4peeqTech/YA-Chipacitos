@@ -99,7 +99,7 @@ const botonChico = 'presionable inline-flex min-h-11 items-center gap-1 rounded-
 
 export default function PlanCuentasClient({ plan, error, edicion }: { plan: CuentaPlan[]; error: boolean; edicion: Edicion | null }) {
   const [q, setQ] = useState('')
-  const [vista, setVista] = useState<Vista>('todo')
+  const [vistaElegida, setVista] = useState<Vista>('todo')
   const [pestana, setPestana] = useState('cuentas')
   const [editando, setEditando] = useState<CuentaPlan | null>(null)
   // null = cerrado; en null = sin categoría elegida.
@@ -111,6 +111,8 @@ export default function PlanCuentasClient({ plan, error, edicion }: { plan: Cuen
   // Las compras a la fábrica las maneja el sistema: ahí no se agregan cuentas.
   const internas = useMemo(() => new Set(plan.filter(c => c.usoGastos === 'compra_interna').map(c => c.padre)), [plan])
   const hayApagadas = plan.some(c => !c.activa)
+  // Al encender la última apagada, el filtro desaparece.
+  const vista = vistaElegida === 'apagadas' && !hayApagadas ? 'todo' : vistaElegida
   const vistas = hayApagadas ? [...VISTAS, { value: 'apagadas' as const, label: 'Apagadas' }] : VISTAS
 
   const visibles = useMemo(
@@ -206,7 +208,7 @@ export default function PlanCuentasClient({ plan, error, edicion }: { plan: Cuen
               <h2 id={`tipo-${tipo.codigo}`} className="text-sm font-semibold uppercase tracking-wide text-text">
                 <span className="font-mono text-muted">{tipo.codigo}</span> {tipo.nombre}
               </h2>
-              <span className="text-xs text-muted">{cuenta.get(tipo.codigo)} cuentas</span>
+              <span className="text-xs text-muted">{cuenta.get(tipo.codigo) === 1 ? '1 cuenta' : `${cuenta.get(tipo.codigo)} cuentas`}</span>
             </div>
             <Descripcion c={tipo} className="text-sm text-muted" />
             <div className="space-y-2">

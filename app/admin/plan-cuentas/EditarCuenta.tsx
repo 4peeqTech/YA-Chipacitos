@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState, useTransition } from 'react'
+import { startTransition, useEffect, useMemo, useState, useTransition } from 'react'
 import { IconArrowsMove, IconPower, IconTrash } from '@tabler/icons-react'
 import Modal from '@/components/ui/Modal'
 import { Field } from '@/components/ui/Field'
@@ -57,6 +57,7 @@ export default function EditarCuenta({ cuenta, plan, lineas, nombreDe, onCerrar 
   const fija = cuenta.delSistema || uso?.fija === true
   const cargado = uso ? textoCargado(uso) : ''
   const sigue = uso ? textoSigue(uso) : ''
+  const laUsan = uso && uso.reglas + uso.repite + uso.proveedores === 1 ? 'La usa' : 'La usan'
   const conHijos = plan.some(c => c.padre === cuenta.codigo)
   const sinUso = uso != null && !fija && !cargado && !sigue && !conHijos
   const cambioLinea = cuenta.imputable && (locales !== (cuenta.tableroLocales ?? '') || fabrica !== (cuenta.tableroFabrica ?? ''))
@@ -66,8 +67,8 @@ export default function EditarCuenta({ cuenta, plan, lineas, nombreDe, onCerrar 
     iniciar(async () => {
       const r = await accion()
       if (!r.ok) { toast.error(r.error); return }
-      toast.success(listo)
-      onCerrar()
+      // En la misma transición que la lista: se cierra cuando el cambio ya se ve.
+      startTransition(() => { toast.success(listo); onCerrar() })
     })
   }
 
@@ -121,7 +122,7 @@ export default function EditarCuenta({ cuenta, plan, lineas, nombreDe, onCerrar 
                     {cuenta.imputable && (
                       <p className="text-sm text-muted">
                         {!cargado && !sigue ? (fija ? 'Todavía no tiene nada cargado.' : 'Todavía no se usó: se puede mover o borrar.')
-                          : <>{cargado && <>Tiene {cargado}. </>}{sigue && <>La usan {sigue}. </>}{!fija && 'Como ya se usó, no se mueve ni se borra.'}</>}
+                          : <>{cargado && <>Tiene {cargado}. </>}{sigue && <>{laUsan} {sigue}. </>}{!fija && 'Como ya se usó, no se mueve ni se borra.'}</>}
                       </p>
                     )}
                     {!cuenta.imputable && !fija && conHijos && cuenta.nivel === 3 && <p className="text-sm text-muted">Tiene cuentas adentro: para borrarla, primero movelas o borralas.</p>}
@@ -154,7 +155,7 @@ export default function EditarCuenta({ cuenta, plan, lineas, nombreDe, onCerrar 
             </p>
             {sigue && (
               <>
-                <Aviso>La usan {sigue}. Elegí a qué cuenta pasan: lo que entre desde ahora va a esa.</Aviso>
+                <Aviso>{laUsan} {sigue}. Elegí a qué cuenta pasan: lo que entre desde ahora va a esa.</Aviso>
                 <Field label="Pasan a" obligatorio>
                   <CampoCuenta cuentas={destinos} value={pasaA} onChange={setPasaA} disabled={pendiente} />
                 </Field>

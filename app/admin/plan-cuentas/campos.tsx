@@ -27,7 +27,7 @@ export function CamposTexto({ nombre, incluye, onNombre, onIncluye, disabled }: 
         <textarea aria-label="Qué entra acá" value={incluye} onChange={e => onIncluye(e.target.value)} maxLength={500} rows={3} disabled={disabled}
           placeholder="Por ejemplo: boletas de luz de los locales" className={controlClass} />
       </Field>
-      <p className="-mt-2 text-xs text-muted">Lo ve quien carga un gasto, para saber si va en esta cuenta.</p>
+      <p className="-mt-2 text-xs text-muted">Lo ve quien carga un gasto, para saber si va acá.</p>
     </>
   )
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useTransition } from 'react'
+import { startTransition, useMemo, useTransition } from 'react'
 import { SegmentedControl } from '@/components/ui/Chip'
 import { useConfirmar, useToast } from '@/components/ui/ProveedorUI'
 import type { CuentaPlan } from '@/lib/gastos/plan'
@@ -42,7 +42,7 @@ export default function LineasResumen({ lineas, plan }: { lineas: LineaResumen[]
       onConfirmar: () => iniciar(async () => {
         const r = await guardarLinea(tablero, l.agrupacion, a)
         if (!r.ok) { toast.error(r.error); return }
-        toast.success(`Listo: «${nombre}» ahora es ${a === 'fuera' ? 'una línea que queda afuera' : `gasto ${a}`}`)
+        startTransition(() => { toast.success(`Listo: «${nombre}» ahora es ${a === 'fuera' ? 'una línea que queda afuera' : `gasto ${a}`}`) })
       }),
     })
   }

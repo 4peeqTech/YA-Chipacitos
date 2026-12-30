@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { startTransition, useState, useTransition } from 'react'
 import Modal from '@/components/ui/Modal'
 import { ChipGroup } from '@/components/ui/Chip'
 import { Field } from '@/components/ui/Field'
@@ -51,8 +51,7 @@ export default function AgregarCuenta({ plan, lineas, en, onCerrar }: {
         ...(que === 'cuenta' ? { tablero_locales: locales, tablero_fabrica: fabrica, se_elige: preguntaSiSeElige && seElige === 'si' } : {}),
       })
       if (!r.ok) { toast.error(r.error); return }
-      toast.success(`Listo: se agregó «${nombre.trim()}» con el número ${r.data}`)
-      onCerrar()
+      startTransition(() => { toast.success(`Listo: se agregó «${nombre.trim()}» con el número ${r.data}`); onCerrar() })
     })
   }
 

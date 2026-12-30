@@ -1,6 +1,6 @@
 'use client'
 
-import { useTransition } from 'react'
+import { startTransition, useTransition } from 'react'
 import { IconArrowBackUp } from '@tabler/icons-react'
 import { useConfirmar, useToast } from '@/components/ui/ProveedorUI'
 import { formatearFechaHora } from '@/lib/formato'
@@ -25,8 +25,7 @@ export default function HistorialPlan({ cambios, nombreDe, onDeshecho }: {
       onConfirmar: () => iniciar(async () => {
         const r = await deshacerCambio(c.id)
         if (!r.ok) { toast.error(r.error); return }
-        toast.success('Listo: volvió a quedar como antes')
-        onDeshecho?.()
+        startTransition(() => { toast.success('Listo: volvió a quedar como antes'); onDeshecho?.() })
       }),
     })
   }
