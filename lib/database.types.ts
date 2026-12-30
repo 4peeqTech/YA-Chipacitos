@@ -5967,8 +5967,10 @@ export type Database = {
       }
       plan_cuentas: {
         Row: {
+          activa: boolean
           categoria_gasto: string | null
           codigo: string
+          del_sistema: boolean
           imputable: boolean
           incluye: string | null
           incluye_propuesto: boolean
@@ -5983,8 +5985,10 @@ export type Database = {
           uso_gastos: string | null
         }
         Insert: {
+          activa?: boolean
           categoria_gasto?: string | null
           codigo: string
+          del_sistema?: boolean
           imputable: boolean
           incluye?: string | null
           incluye_propuesto?: boolean
@@ -5999,8 +6003,10 @@ export type Database = {
           uso_gastos?: string | null
         }
         Update: {
+          activa?: boolean
           categoria_gasto?: string | null
           codigo?: string
+          del_sistema?: boolean
           imputable?: boolean
           incluye?: string | null
           incluye_propuesto?: boolean
@@ -10196,6 +10202,32 @@ export type Database = {
         Returns: boolean
       }
       personas_con_alguno: { Args: { p_claves: string[] }; Returns: string[] }
+      plan_cuenta_apagar: { Args: { p_codigo: string; p_pasa_a?: string }; Returns: undefined }
+      plan_cuenta_borrar: { Args: { p_codigo: string }; Returns: undefined }
+      plan_cuenta_encender: { Args: { p_codigo: string }; Returns: undefined }
+      plan_cuenta_guardar: {
+        // null = agregar
+        Args: { p_codigo: string | null; p_datos: Json }
+        Returns: string
+      }
+      plan_cuenta_mover: { Args: { p_codigo: string; p_padre: string }; Returns: string }
+      plan_cuenta_uso: { Args: { p_codigo: string }; Returns: Json }
+      plan_cuentas_cambios: {
+        Args: { p_codigo?: string; p_limite?: number }
+        Returns: {
+          accion: string
+          antes: Json | null
+          despues: Json | null
+          en: string
+          id: number
+          nombre: string | null
+          persona: string | null
+          registro: string
+          se_deshace: boolean
+          tabla: string
+        }[]
+      }
+      plan_cuentas_deshacer: { Args: { p_cambio: number }; Returns: undefined }
       posberry_clientes_aplicar: { Args: { p_filas: Json }; Returns: Json }
       posberry_conexion_desconectar: {
         Args: { p_id: string }
@@ -10338,6 +10370,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      tablero_comportamiento_guardar: {
+        Args: { p_agrupacion: string; p_comportamiento: string; p_tablero: string }
+        Returns: undefined
       }
       tarjeta_cuotas_pendientes: {
         Args: { p_cuenta: string }

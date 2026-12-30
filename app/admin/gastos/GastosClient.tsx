@@ -126,7 +126,7 @@ function opcionesCuenta(cuentas: CuentaPlan[]): OpcionSelect[] {
     ...cuentas.map(c => ({
       value: c.codigo,
       label: c.nombre,
-      detalle: c.codigo,
+      detalle: c.activa ? c.codigo : `${c.codigo} · apagada`,
       grupo: `Cuentas · ${c.rubroGasto ?? 'otras'}`,
     })),
   ]

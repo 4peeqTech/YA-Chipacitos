@@ -81,10 +81,6 @@ drop trigger if exists tablero_comportamiento_historial on public.tablero_compor
 create trigger tablero_comportamiento_historial after insert or update or delete on public.tablero_comportamiento
   for each row execute function public._plan_cuentas_historial();
 
-drop policy if exists plan_cuentas_historial_lee on public.historial_cambios;
-create policy plan_cuentas_historial_lee on public.historial_cambios for select to authenticated
-  using (tabla in ('plan_cuentas', 'tablero_comportamiento') and (select _plan_cuentas_editar()));
-
 -- El tablero se cambia solo con tablero_comportamiento_guardar().
 drop policy if exists tablero_comportamiento_cambia on public.tablero_comportamiento;
 revoke insert, update, delete, truncate on public.tablero_comportamiento from anon, authenticated;
@@ -365,6 +361,59 @@ end $$;
 
 -- ---------------------------------------------------------------------------- 8. deshacer
 
+-- Solo se deshace el último cambio de cada cuenta o línea. Si se movió, sigue siendo la misma cuenta con otro número.
+create or replace function public._plan_cambio_es_ultimo(p_id bigint, p_tabla text, p_registro text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select not exists (select 1 from historial_cambios x where x.tabla = p_tabla and x.id > p_id
+                     and (x.registro_id = p_registro or x.antes->>'codigo' = p_registro));
+$$;
+
+-- Cómo se llama hoy la cuenta de un cambio (o cómo se llamaba al borrarla), aunque después haya cambiado de número.
+create or replace function public._plan_cambio_nombre(p_id bigint, p_registro text)
+returns text language plpgsql stable security definer set search_path = public as $$
+declare
+  v_id  bigint := p_id;
+  v_cod text := p_registro;
+  h     historial_cambios;
+begin
+  loop
+    select * into h from historial_cambios x
+      where x.tabla = 'plan_cuentas' and x.id > v_id
+        and ((x.accion = 'edicion' and x.antes->>'codigo' = v_cod) or (x.accion = 'baja' and x.registro_id = v_cod))
+      order by x.id limit 1;
+    exit when not found;
+    if h.accion = 'baja' then return h.antes->>'nombre'; end if;
+    v_id := h.id;
+    v_cod := h.registro_id;
+  end loop;
+  return (select nombre from plan_cuentas where codigo = v_cod);
+end $$;
+
+-- El historial, de todo el plan o de una cuenta (también con los números que tuvo antes), con el nombre de quien hizo cada
+-- cambio: quien edita sin ser Admin no puede leer los perfiles de los demás.
+create or replace function public.plan_cuentas_cambios(p_codigo text default null, p_limite int default 100)
+returns table (id bigint, tabla text, registro text, accion text, antes jsonb, despues jsonb, en timestamptz, persona text, nombre text, se_deshace boolean)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not _plan_cuentas_editar() then raise exception 'No tenés permiso para editar el plan de cuentas.'; end if;
+  return query
+  with recursive codigos(c) as (
+    select p_codigo where p_codigo is not null
+    union select h.antes->>'codigo' from historial_cambios h join codigos on h.registro_id = c
+      where h.tabla = 'plan_cuentas' and h.accion = 'edicion' and h.antes ? 'codigo'
+  )
+  select h.id, h.tabla, h.registro_id, h.accion, h.antes, h.despues, h.en, pr.nombre,
+         case when h.tabla = 'plan_cuentas' then coalesce(_plan_cambio_nombre(h.id, h.registro_id), h.antes->>'nombre')
+              else substr(h.registro_id, strpos(h.registro_id, '|') + 1) end,
+         (h.tabla = 'plan_cuentas' or h.accion = 'edicion') and _plan_cambio_es_ultimo(h.id, h.tabla, h.registro_id)
+  from historial_cambios h
+  left join profiles pr on pr.id = h.usuario
+  where h.tabla in ('plan_cuentas', 'tablero_comportamiento')
+    and (p_codigo is null or (h.tabla = 'plan_cuentas' and h.registro_id in (select c from codigos)))
+  order by h.id desc
+  limit least(greatest(coalesce(p_limite, 100), 1), 500);
+end $$;
+
 -- Vuelve atrás el último cambio de una cuenta o de una línea, con las mismas reglas. Queda como un cambio más.
 create or replace function public.plan_cuentas_deshacer(p_cambio bigint)
 returns void language plpgsql security definer set search_path = public as $$
@@ -377,8 +426,7 @@ begin
   perform _plan_cuenta_tomar(null);
   select * into h from historial_cambios where id = p_cambio and tabla in ('plan_cuentas', 'tablero_comportamiento');
   if not found then raise exception 'Ese cambio ya no está en el historial.'; end if;
-  if exists (select 1 from historial_cambios x where x.tabla = h.tabla and x.id > h.id
-             and (x.registro_id = h.registro_id or x.antes->>'codigo' = h.registro_id)) then
+  if not _plan_cambio_es_ultimo(h.id, h.tabla, h.registro_id) then
     raise exception 'Después de ese cambio hubo otro. Deshacé primero el último.';
   end if;
   a := h.antes;
@@ -431,11 +479,13 @@ declare f text;
 begin
   foreach f in array array['_plan_cuentas_historial()', '_plan_cuentas_acomodar()', '_plan_cuentas_codigo_nuevo(text)', '_plan_cuenta_uso(text)',
     '_plan_cuenta_tomar(text)', '_plan_cuenta_exigir_sin_uso(plan_cuentas, text)', '_plan_cuenta_nombre(text, text, text)',
-    '_plan_cuenta_linea(text, text)', '_plan_cuenta_uso_gastos(text, boolean)', '_plan_cuenta_grupo(text, int)'] loop
+    '_plan_cuenta_linea(text, text)', '_plan_cuenta_uso_gastos(text, boolean)', '_plan_cuenta_grupo(text, int)',
+    '_plan_cambio_es_ultimo(bigint, text, text)', '_plan_cambio_nombre(bigint, text)'] loop
     execute format('revoke execute on function public.%s from public, anon, authenticated', f);
   end loop;
   foreach f in array array['plan_cuenta_uso(text)', 'plan_cuenta_guardar(text, jsonb)', 'plan_cuenta_apagar(text, text)', 'plan_cuenta_encender(text)',
-    'plan_cuenta_mover(text, text)', 'plan_cuenta_borrar(text)', 'tablero_comportamiento_guardar(text, text, text)', 'plan_cuentas_deshacer(bigint)'] loop
+    'plan_cuenta_mover(text, text)', 'plan_cuenta_borrar(text)', 'tablero_comportamiento_guardar(text, text, text)', 'plan_cuentas_deshacer(bigint)',
+    'plan_cuentas_cambios(text, int)'] loop
     execute format('revoke execute on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;

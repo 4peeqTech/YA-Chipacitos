@@ -13,6 +13,8 @@
 //   Solo se crean los que necesita un vínculo de Fudo o que tienen cuenta o plazo cargados.
 // - No copia: gastos cargados a mano, pagos, movimientos, cheques, cobros, liquidaciones ni saldos iniciales
 //   (los carga Ceci ese día), ni lo que se cargó de prueba en la reunión del 23-12 (NO_COPIAR).
+// - El plan de cuentas y las líneas del Resumen sí se corrigen: queda lo que se editó en QA, salvo lo que una persona
+//   ya cambió en producción.
 import fs from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 
@@ -37,7 +39,7 @@ async function leer(tabla, columnas, orden, filtrar = q => q) {
   }
 }
 
-const [proveedores, razones, cajas, locales, medios, formas, equivalencias, vinculos, gastos, recurrentes, clientes, plan, tablero] = await Promise.all([
+const [proveedores, razones, cajas, locales, medios, formas, equivalencias, vinculos, gastos, recurrentes, clientes, plan, tablero, apagadas] = await Promise.all([
   leer('proveedores', 'id, nombre, cuit, cuenta, plazo_dias, plazos_cuotas, tipo, estado', 'id'),
   leer('razones_sociales', 'id, nombre, cuit, condicion_iva', 'id', q => q.eq('activo', true)),
   leer('cajas', 'id, nombre, tipo, unidad, razon_social_id, banco, alias_cbu, dia_cierre', 'id', q => q.eq('activo', true)),
@@ -51,6 +53,7 @@ const [proveedores, razones, cajas, locales, medios, formas, equivalencias, vinc
   leer('clientes', 'posberry_id, nombre, local', 'id', q => q.not('local', 'is', null).not('posberry_id', 'is', null)),
   leer('plan_cuentas', '*', 'codigo'),
   leer('tablero_comportamiento', '*', 'agrupacion'),
+  leer('historial_cambios', 'registro_id, despues', 'id', q => q.eq('tabla', 'plan_cuentas').eq('despues->>activa', 'false').not('despues->pasa_a', 'is', null)),
 ])
 if (!proveedores.length || !cajas.length || !gastos.length) { console.error('QA vino vacía: no se arma nada.'); process.exit(1) }
 
@@ -80,6 +83,8 @@ const datos = {
   clientes,
   plan,
   tablero,
+  // A qué cuenta pasó lo que usaba cada una al apagarla en QA: en producción pasa a la misma. Vale la última vez.
+  pasa_a: Object.fromEntries(apagadas.map(h => [h.registro_id, h.despues.pasa_a.cuenta])),
 }
 const json = JSON.stringify(datos)
 if (json.includes('$datos$')) { console.error('Los datos de QA no se pueden armar en SQL.'); process.exit(1) }

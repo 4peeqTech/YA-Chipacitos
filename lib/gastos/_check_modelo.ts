@@ -37,7 +37,7 @@ const g = (id: string) => gastos.find(x => x.id === id)!
 
 const cta = (codigo: string, nombre: string, padre: string, nivel = 4, incluye: string | null = null): CuentaPlan => ({
   codigo, nombre, nivel, padre, imputable: nivel === 4, tipo: 'Resultado · Costo y gasto', rubroGasto: 'Gastos de funcionamiento',
-  categoriaGasto: 'Servicios', incluye, incluyePropuesto: false, tableroFabrica: null, tableroLocales: null, usoGastos: nivel === 4 ? 'gasto' : null,
+  categoriaGasto: 'Servicios', incluye, incluyePropuesto: false, tableroFabrica: null, tableroLocales: null, activa: true, delSistema: false, usoGastos: nivel === 4 ? 'gasto' : null,
 })
 const plan = [
   cta('5', 'COSTOS Y GASTOS', '', 1), cta('5.3', 'Gastos de funcionamiento', '5', 2, 'Lo que cuesta tener abierto.'),

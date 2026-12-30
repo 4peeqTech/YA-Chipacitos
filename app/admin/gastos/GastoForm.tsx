@@ -40,7 +40,7 @@ import { CampoPeriodo, CampoProveedor, SeccionComprobante, SeccionReparto, Secci
 import EstadoGasto from './EstadoGasto'
 import { MAX_MB_ARCHIVO, TIPOS_ARCHIVO, abrirArchivoGasto, borrarArchivoGasto, subirArchivoGasto } from './archivos'
 import RegistrarPago from './RegistrarPago'
-import { cuentasParaForma } from '@/lib/gastos/formas'
+import { cuentasParaForma, opcionesForma } from '@/lib/gastos/formas'
 import { comprobanteCorto, faltaReflejar, type CuentaPago, type FormaPago, type TotalesPago } from '@/lib/gastos/pagos'
 import CampoCuenta from './CampoCuenta'
 import HistorialCambios from '@/components/ui/HistorialCambios'
@@ -928,7 +928,7 @@ export default function GastoForm({
         </Field>
       ) : esSoloIva ? null : (
         <Field label="Forma de pago prevista" obligatorio>
-          <ChipGroup opciones={formasPago.map(f => ({ value: f, label: f }))} value={form.formaPago} onChange={formaPago => cambiar({ formaPago })} />
+          <ChipGroup opciones={opcionesForma(formasPago, gasto?.formaPago)} value={form.formaPago} onChange={formaPago => cambiar({ formaPago })} />
         </Field>
       )}
 

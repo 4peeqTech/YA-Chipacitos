@@ -71,6 +71,7 @@ export const ACCIONES = {
   anularGastos: 'gastos.anular',
   cerrarMesGastos: 'gastos.cerrar_mes',
   reabrirMesGastos: 'gastos.reabrir_mes',
+  editarPlanCuentas: 'plan_cuentas.editar',
   verTesoreria: 'tesoreria.ver',
   gestionarTesoreria: 'tesoreria.gestionar',
   verCuentaCorrienteClientes: 'clientes.ver_cc',
@@ -117,6 +118,11 @@ const LISTA_ACCIONES: PermisoCatalogo[] = [
   {
     clave: ACCIONES.reabrirMesGastos, tipo: 'accion', area: 'administracion', nombre: 'Reabrir meses',
     ayuda: 'Reabre un mes cerrado y responde los pedidos para reabrirlo. Es del dueño.', reservada: true,
+  },
+  {
+    clave: ACCIONES.editarPlanCuentas, tipo: 'accion', area: 'administracion', nombre: 'Editar el plan de cuentas',
+    ayuda: 'Agregar, cambiar, apagar y borrar cuentas, y elegir qué suma en el Resumen por local. Es del dueño.',
+    pantalla: 'pantalla:plan_cuentas', reservada: true,
   },
   {
     clave: ACCIONES.verTesoreria, tipo: 'accion', area: 'administracion', nombre: 'Ver cuentas, saldos, cheques y cobros',

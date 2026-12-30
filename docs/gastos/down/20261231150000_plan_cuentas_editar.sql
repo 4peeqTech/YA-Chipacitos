@@ -276,7 +276,7 @@ drop function if exists public.plan_cuentas_deshacer(bigint), public.tablero_com
 drop trigger if exists plan_cuentas_historial on public.plan_cuentas;
 drop trigger if exists tablero_comportamiento_historial on public.tablero_comportamiento;
 drop function if exists public._plan_cuentas_historial();
-drop policy if exists plan_cuentas_historial_lee on public.historial_cambios;
+drop function if exists public.plan_cuentas_cambios(text, int), public._plan_cambio_es_ultimo(bigint, text, text), public._plan_cambio_nombre(bigint, text);
 drop function if exists public._plan_cuentas_editar();
 
 grant insert, update, delete, truncate on public.tablero_comportamiento to anon, authenticated;

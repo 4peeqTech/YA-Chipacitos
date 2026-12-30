@@ -120,8 +120,12 @@ select pg_temp.caso('Las que nunca van al resultado no cambian', $q$select table
 
 -- Historial
 set local role authenticated;
-select pg_temp.ver('Quien edita ve el historial con su nombre', (select count(*) > 0 and bool_and(usuario = '00000000-0000-4000-8000-0000000000e1') from historial_cambios where tabla = 'plan_cuentas'));
+select pg_temp.ver('Quien edita ve el historial, con quién y qué cuenta', (select count(*) > 0 and bool_and(persona = 'QA plan edita' and nombre is not null) from plan_cuentas_cambios()));
+select pg_temp.ver('Se deshace uno solo por cuenta', (select count(*) = 1 from plan_cuentas_cambios('5.3.01.02') where se_deshace));
 reset role;
+select pg_temp.ver('El de una cuenta que se movió trae también lo de antes', (select count(*) filter (where accion = 'alta') = 2 and count(*) filter (where antes ? 'codigo' and accion = 'edicion') = 2 from plan_cuentas_cambios((select codigo from _n))));
+select pg_temp.soy('e2');
+select pg_temp.caso('Un Admin sin el permiso no ve el historial', $q$select * from plan_cuentas_cambios()$q$, 'No tenés permiso');
 
 select case when ok then 'OK' else 'FALLA' end as r, n, caso, detalle from _r where not ok
 union all select 'TOTAL', count(*)::int, count(*) filter (where ok) || ' bien', count(*) filter (where not ok) || ' mal' from _r;

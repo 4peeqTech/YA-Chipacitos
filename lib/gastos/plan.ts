@@ -1,5 +1,5 @@
-// Plan de cuentas (fijo, lo define Nico): tipos, árbol y búsqueda.
-// Lo usan Gastos › Plan de cuentas y el selector de cuenta de los gastos.
+// Plan de cuentas: tipos, árbol y búsqueda. Se edita en Gastos › Plan de cuentas (lib/gastos/planEditar.ts).
+// Lo usan esa pantalla y el selector de cuenta de los gastos.
 
 import type { Database } from '@/lib/database.types'
 
@@ -38,10 +38,14 @@ export interface CuentaPlan {
   tableroFabrica: string | null
   tableroLocales: string | null
   usoGastos: UsoGastos | null
+  /** false = apagada: no se ofrece más. Lo que ya la usa queda igual, y se sigue mostrando y filtrando. */
+  activa: boolean
+  /** La usa el código por su cuenta: solo se le cambia el nombre y la descripción. */
+  delSistema: boolean
 }
 
 export const COLUMNAS_PLAN =
-  'codigo, nombre, nivel, padre, imputable, tipo, rubro_gasto, categoria_gasto, incluye, incluye_propuesto, tablero_fabrica, tablero_locales, uso_gastos, orden'
+  'codigo, nombre, nivel, padre, imputable, tipo, rubro_gasto, categoria_gasto, incluye, incluye_propuesto, tablero_fabrica, tablero_locales, uso_gastos, activa, del_sistema, orden'
 
 export function armarPlan(filas: Omit<Fila, 'orden'>[]): CuentaPlan[] {
   return filas.map(f => ({
@@ -58,6 +62,8 @@ export function armarPlan(filas: Omit<Fila, 'orden'>[]): CuentaPlan[] {
     tableroFabrica: f.tablero_fabrica,
     tableroLocales: f.tablero_locales,
     usoGastos: usoGastosDe(f.uso_gastos),
+    activa: f.activa,
+    delSistema: f.del_sistema,
   }))
 }
 
@@ -73,6 +79,11 @@ export const sinAcentos = (s: string) => s.normalize('NFD').replace(/\p{Diacriti
 /** Cuentas imputables que se eligen en Gastos, en el orden del plan. */
 export function cuentasDeGastos(plan: CuentaPlan[]): CuentaPlan[] {
   return plan.filter(c => c.imputable && c.usoGastos != null)
+}
+
+/** Las que se ofrecen al elegir: las encendidas y, aunque esté apagada, la que ya estaba elegida. */
+export function cuentasParaElegir(cuentas: CuentaPlan[], ...elegidas: (string | null | undefined)[]): CuentaPlan[] {
+  return cuentas.filter(c => c.activa || elegidas.includes(c.codigo))
 }
 
 /** Les suma a las cuentas imputables qué significan su rubro y su categoría (sus ancestros en el plan). */

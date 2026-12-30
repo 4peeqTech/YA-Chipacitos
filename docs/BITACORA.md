@@ -10,6 +10,7 @@ El repositorio es público: acá no van importes, clientes, proveedores ni datos
 
 - 2026-12-30: En producción, el plan de cuentas lo edita por ahora solo Ricardo, con un permiso propio que un Admin no recibe por ser Admin. También puede cambiar si una línea del Resumen por local es variable, fija o queda afuera. Una cuenta que ya se usó no se borra ni se mueve: se apaga (decisión de Santiago).
 - 2026-12-30: La base también rechaza una forma de pago apagada cuando se elige. Lo ya cargado, los gastos que se repiten y la liquidación semanal siguen igual (decisión de Santiago).
+- 2026-12-30: La salida copia a producción lo que se edite del plan de cuentas y de las líneas del Resumen en la base de prueba. Si una persona ya cambió lo mismo en producción, no lo pisa y lo avisa.
 - 2026-12-30: Una forma de pago que ya se usó no se borra: se apaga. Lo cargado queda igual y las pantallas no la ofrecen más. Así sale «Mixto» a producción (aprobado por Santiago).
 - 2026-12-30: El gasto «Mixto» de producción se corrige con Ceci en la próxima reunión, y la salida no la espera para eso. El sistema no puede saber cuánto se pagó con cada forma: un gasto pagado de dos formas se carga como dos pagos, cada uno con su importe (decisión de Santiago).
 - 2026-12-30: La pantalla para que Ricardo edite el plan de cuentas se hace antes de la salida (confirmado por Santiago).
