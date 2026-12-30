@@ -15,13 +15,12 @@
 
 Antes de la salida, en orden:
 
-- [ ] Terminar la pantalla para que Ricardo edite el plan de cuentas (en curso, rama
-      `bloque2/plan-cuentas-editable`). La base y la pantalla están programadas y pasan las pruebas en
-      una base local, pero la pantalla todavía no se abrió con un usuario. Faltan el manual, aplicar
-      los cambios en la base de prueba (con OK de Santiago), mirarla con cada perfil y subirla a `qa`.
-      Suma dos cambios de base: hay que repetir el ensayo de la salida.
-- [ ] Que la base también rechace una forma de pago apagada (decidido el 30-12). Programado y probado
-      en una base local, en un cambio de base separado. Sale junto con la pantalla del plan de cuentas.
+- [ ] Prueba completa (QA) de la pantalla para que Ricardo edite el plan de cuentas. Está en `qa` desde
+      el 30-12, con su sección en la ayuda. Ya se recorrieron todas las acciones con usuarios de
+      prueba; falta la prueba aparte y que Santiago la mire. En la base de prueba la editan Ricardo y
+      Santiago; en producción, solo Ricardo.
+- [ ] Repetir el ensayo de la salida contra producción. Se sumaron dos cambios de base: el plan de
+      cuentas que se edita, y el rechazo de las formas de pago apagadas. Ahora son 81.
 - [ ] Nico habla con Ceci: si ya entendió el sistema y si está lista para usarlo.
 - [ ] OK de Nico después de su prueba, y hasta qué día está todo liquidado en el Excel (propuesta:
       domingo 27-12). Ver si ya tiene usuario en la base de prueba: el 23-12 no tenía.

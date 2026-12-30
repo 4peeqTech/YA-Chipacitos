@@ -23,7 +23,7 @@ Sale `qa` entera a `main`: roles y permisos, Supervisión v2, Gastos v2 y Tesore
 
 ## Repetir el ensayo: plan de cuentas editable y formas apagadas
 
-Después del ensayo del 30-12 se escribieron `20261231150000` (plan de cuentas editable) y `20261231160000` (formas apagadas): cuando entren en `qa` son 81. `config.sql` ahora copia lo que se editó del plan y de las líneas del Resumen en QA. No pisa lo que una persona ya cambió en producción: lo avisa con «OJO». Pruebas en una base local: `docs/gastos/escenarios-plan-salida.sql`.
+Después del ensayo del 30-12 se escribieron `20261231150000` (plan de cuentas editable) y `20261231160000` (formas apagadas), ya aplicadas en la base de prueba: ahora son 81. `config.sql` ahora copia lo que se editó del plan y de las líneas del Resumen en QA. No pisa lo que una persona ya cambió en producción: lo avisa con «OJO». Pruebas en una base local: `docs/gastos/escenarios-plan-salida.sql`. `config-qa-a-prod.mjs` ya se corrió contra la base de prueba con las columnas nuevas; falta correr lo que genera contra producción, en el ensayo.
 
 ## Ensayo del 28-12 (contra producción, con rollback)
 
