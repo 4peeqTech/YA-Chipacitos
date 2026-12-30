@@ -8,6 +8,7 @@ El repositorio es público: acá no van importes, clientes, proveedores ni datos
 
 ## Decisiones que siguen valiendo
 
+- 2026-12-30: Todos los aportes de socios se registran en «Capital y aportes». Si se crea otra cuenta en Capital y resultados, no aparece en «Registrar un ingreso» (decisión de Santiago).
 - 2026-12-30: En producción, el plan de cuentas lo edita por ahora solo Ricardo, con un permiso propio que un Admin no recibe por ser Admin. También puede cambiar si una línea del Resumen por local es variable, fija o queda afuera. Una cuenta que ya se usó no se borra ni se mueve: se apaga (decisión de Santiago).
 - 2026-12-30: La base también rechaza una forma de pago apagada cuando se elige. Lo ya cargado, los gastos que se repiten y la liquidación semanal siguen igual (decisión de Santiago).
 - 2026-12-30: La salida copia a producción lo que se edite del plan de cuentas y de las líneas del Resumen en la base de prueba. Si una persona ya cambió lo mismo en producción, no lo pisa y lo avisa.

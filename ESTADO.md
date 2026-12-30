@@ -15,10 +15,9 @@
 
 Antes de la salida, en orden:
 
-- [ ] Terminar la prueba de la pantalla para que Ricardo edite el plan de cuentas. La prueba completa
-      del 30-12 no encontró nada que frene la salida, y lo que encontró ya está corregido en `qa`. Falta
-      volver a probar solo eso y que Santiago la mire. En la base de prueba la editan Ricardo y
-      Santiago; en producción, solo Ricardo.
+- [ ] Santiago mira en `qa` la pantalla para que Ricardo edite el plan de cuentas. Está probada y
+      corregida desde el 30-12. En la base de prueba la editan Ricardo y Santiago; en producción, solo
+      Ricardo. Si alguien cambia el plan antes de la salida, hay que repetir el ensayo.
 - [ ] Nico habla con Ceci: si ya entendió el sistema y si está lista para usarlo.
 - [ ] OK de Nico después de su prueba, y hasta qué día está todo liquidado en el Excel (propuesta:
       domingo 27-12). Ver si ya tiene usuario en la base de prueba: el 23-12 no tenía.
