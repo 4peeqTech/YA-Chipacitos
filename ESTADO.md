@@ -15,10 +15,11 @@
 
 Antes de la salida, en orden:
 
-- [ ] Hacer la pantalla para que Ricardo edite el plan de cuentas. Hoy la pantalla solo lo muestra y
-      los cambios se hacen directo en la base. Si suma un cambio en la base, hay que repetir el ensayo.
-- [ ] Decidir si la base también rechaza una forma de pago apagada (Santiago). Hoy las pantallas no la
-      muestran, pero la base la acepta si llega desde una página que quedó abierta de antes.
+- [ ] Terminar la pantalla para que Ricardo edite el plan de cuentas (en curso, rama
+      `bloque2/plan-cuentas-editable`). La parte de la base está programada y probada en una base
+      local; faltan la pantalla y el manual. Suma dos cambios de base: hay que repetir el ensayo.
+- [ ] Que la base también rechace una forma de pago apagada (decidido el 30-12). Sale junto con la
+      pantalla del plan de cuentas, en un cambio de base separado. Sin empezar.
 - [ ] Nico habla con Ceci: si ya entendió el sistema y si está lista para usarlo.
 - [ ] OK de Nico después de su prueba, y hasta qué día está todo liquidado en el Excel (propuesta:
       domingo 27-12). Ver si ya tiene usuario en la base de prueba: el 23-12 no tenía.
