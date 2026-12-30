@@ -115,25 +115,26 @@ export function validarMovimiento(m: {
 export const TIPOS_PLAN_INGRESO = ['Patrimonial · Pasivo', 'Patrimonio neto'] as const
 
 /**
- * Las cuentas de esos tipos que son plata que entra: Capital y aportes y todo lo que
- * cuelga de Préstamos (2.4.01). El resto (Retiros del socio, Sueldos a pagar…) no se ofrece.
+ * Las cuentas de esos tipos que son plata que entra: Capital y aportes y las de Deudas financieras (2.4),
+ * en cualquiera de sus categorías. El resto (Retiros del socio, Sueldos a pagar…) no se ofrece.
+ * El mismo criterio está en la base: _plan_cuenta_es_ingreso (20261231170000).
  */
 export function esCuentaDeIngreso(codigo: string): boolean {
-  return codigo === '3.2.01.01' || codigo.startsWith('2.4.01.')
+  return codigo === '3.2.01.01' || /^2\.4\.\d+\.\d+$/.test(codigo)
 }
 
 /** Los mismos rechazos que ingresos_registrar (salvo fechas), para avisar antes de guardar. */
 export function validarIngreso(m: {
   destino: CuentaMov | null
-  cuentaPlan: { nombre: string; tipo: string | null; imputable: boolean } | null
+  cuentaPlan: { codigo: string; nombre: string } | null
   importe: number | null
 }): string | null {
   const { destino: d, cuentaPlan: pc, importe } = m
   if (!d) return 'Elegí en qué cuenta entra la plata.'
   if (importe == null || !(importe > 0)) return 'El importe tiene que ser mayor que cero.'
   if (!pc) return 'Elegí de dónde viene la plata (la cuenta del plan).'
-  if (!pc.imputable || !(TIPOS_PLAN_INGRESO as readonly (string | null)[]).includes(pc.tipo)) {
-    return `Un ingreso va a una cuenta de Pasivo o de Patrimonio neto (por ejemplo, Capital y aportes o Préstamos), no a ${pc.nombre}.`
+  if (!esCuentaDeIngreso(pc.codigo)) {
+    return `Un ingreso es un aporte o un préstamo: elegí Capital y aportes o una cuenta de Deudas financieras, no ${pc.nombre}.`
   }
   if (d.saldo_inicial == null) return `Cargá el saldo inicial de ${d.nombre} en Parámetros › Cuentas.`
   if (d.tipo === 'tarjeta') return 'A una tarjeta no entra un ingreso: elegí un banco, una caja o Mercado Pago.'

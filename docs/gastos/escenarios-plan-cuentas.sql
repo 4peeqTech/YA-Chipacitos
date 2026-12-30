@@ -49,6 +49,7 @@ select pg_temp.caso('Agrega una cuenta', $q$select plan_cuenta_guardar(null, '{"
 select pg_temp.ver('Toma número, tipo, rubro y uso del grupo', (select nombre = 'QA cable' and nivel = 4 and imputable and activa and uso_gastos = 'gasto' and rubro_gasto = 'Gastos de funcionamiento'
   and categoria_gasto = 'Servicios' and tipo = 'Resultado · Costo y gasto' from plan_cuentas where codigo = '5.3.01.' || lpad(((select max(right(codigo, 2)::int) from _antes where codigo like '5.3.01.%') + 1)::text, 2, '0')));
 create temp table _n as select codigo from plan_cuentas where nombre = 'QA cable';
+grant select on _n to authenticated;
 select pg_temp.ver('Queda ordenada en su grupo', (select max(p.orden) = (select orden from plan_cuentas where codigo = (select codigo from _n)) from plan_cuentas p where p.codigo like '5.3.01.%') and (select count(distinct orden) = count(*) from plan_cuentas));
 select pg_temp.ver('No cambió nada de las demás', not exists (select 1 from _antes a join plan_cuentas p using (codigo) where (a.nombre, a.rubro_gasto, a.categoria_gasto, a.tablero_locales, a.tablero_fabrica, a.uso_gastos)
   is distinct from (p.nombre, p.rubro_gasto, p.categoria_gasto, p.tablero_locales, p.tablero_fabrica, p.uso_gastos)));
@@ -121,7 +122,7 @@ select pg_temp.caso('Las que nunca van al resultado no cambian', $q$select table
 -- Historial
 set local role authenticated;
 select pg_temp.ver('Quien edita ve el historial, con quién y qué cuenta', (select count(*) > 0 and bool_and(persona = 'QA plan edita' and nombre is not null) from plan_cuentas_cambios()));
-select pg_temp.ver('Se deshace uno solo por cuenta', (select count(*) = 1 from plan_cuentas_cambios('5.3.01.02') where se_deshace));
+select pg_temp.ver('Se deshace uno solo por cuenta', (select count(*) = 1 from plan_cuentas_cambios((select codigo from _n)) where se_deshace));
 reset role;
 select pg_temp.ver('El de una cuenta que se movió trae también lo de antes', (select count(*) filter (where accion = 'alta') = 2 and count(*) filter (where antes ? 'codigo' and accion = 'edicion') = 2 from plan_cuentas_cambios((select codigo from _n))));
 select pg_temp.soy('e2');

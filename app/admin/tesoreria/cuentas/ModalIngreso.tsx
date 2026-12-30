@@ -49,7 +49,7 @@ function Cuerpo({ onClose, cuentas, plan, hoy, cuentaSugerida }: Props) {
   const d = operables.find(x => x.id === destino) ?? null
   const pc = plan.find(p => p.codigo === cuentaPlan) ?? null
   const anteriorAlInicial = !!d?.saldo_inicial_fecha && fecha < d.saldo_inicial_fecha
-  const error = validarIngreso({ destino: d, cuentaPlan: pc ? { ...pc, imputable: true } : null, importe })
+  const error = validarIngreso({ destino: d, cuentaPlan: pc, importe })
     ?? (anteriorAlInicial ? 'La fecha es anterior al saldo inicial de esa cuenta.' : null)
 
   const corte = useSinConfirmar('el ingreso quedó registrado', onClose, pendiente)

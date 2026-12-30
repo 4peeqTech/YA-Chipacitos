@@ -4,10 +4,11 @@ import { refresh } from 'next/cache'
 import { z } from 'zod'
 import { createClientTipado } from '@/lib/supabase/server'
 import { ok, fallo, type Resultado } from '@/lib/acciones'
-import { leerUso, type CambioPlan, type UsoCuenta } from '@/lib/gastos/planEditar'
+import { leerUso, type CambioPlan, type UsoCuenta, type VistoCuenta } from '@/lib/gastos/planEditar'
 
 // Editar el plan de cuentas. El permiso («Editar el plan de cuentas») y las reglas viven en las funciones
-// de la base. Si rechazan, igual se refresca: la pantalla queda con lo que hay.
+// de la base. Si rechazan, igual se refresca: la pantalla queda con lo que hay. `visto` es cómo estaba la cuenta (o la
+// línea) al abrirla: si otra persona la cambió mientras tanto, la base rechaza en vez de pisarla.
 
 type Cliente = Awaited<ReturnType<typeof createClientTipado>>
 
@@ -24,6 +25,15 @@ const Datos = z.object({
 })
 export type DatosCuenta = z.input<typeof Datos>
 
+// Tal como se leyó, sin recortar: se compara con lo que hay.
+const Visto: z.ZodType<VistoCuenta> = z.object({
+  nombre: z.string(),
+  incluye: z.string().nullable(),
+  tablero_locales: z.string().nullable(),
+  tablero_fabrica: z.string().nullable(),
+  activa: z.boolean(),
+})
+
 async function correr<T>(mensaje: string, hacer: (supabase: Cliente) => PromiseLike<{ data: T; error: unknown }>): Promise<Resultado<T>> {
   try {
     const { data, error } = await hacer(await createClientTipado())
@@ -34,38 +44,39 @@ async function correr<T>(mensaje: string, hacer: (supabase: Cliente) => PromiseL
   }
 }
 
-/** `codigo` null = agregar. Devuelve el número de la cuenta. */
-export async function guardarCuenta(codigo: string | null, datos: DatosCuenta): Promise<Resultado<string | null>> {
+/** `codigo` y `visto` null = agregar. Devuelve el número de la cuenta. */
+export async function guardarCuenta(codigo: string | null, datos: DatosCuenta, visto: VistoCuenta | null): Promise<Resultado<string | null>> {
   const c = Codigo.nullable().safeParse(codigo)
   const d = Datos.safeParse(datos)
-  if (!c.success || !d.success) return fallo(null, 'Revisá los datos: falta algo o el texto es demasiado largo.')
-  return correr('No se pudo guardar.', s => s.rpc('plan_cuenta_guardar', { p_codigo: c.data, p_datos: d.data }))
+  const v = Visto.nullable().safeParse(visto)
+  if (!c.success || !d.success || !v.success || (c.data != null && v.data == null)) return fallo(null, 'Revisá los datos: falta algo o el texto es demasiado largo.')
+  return correr('No se pudo guardar.', s => s.rpc('plan_cuenta_guardar', { p_codigo: c.data, p_datos: d.data, p_visto: v.data ? { ...v.data } : undefined }))
 }
 
-export async function apagarCuenta(codigo: string, pasaA: string | null): Promise<Resultado<unknown>> {
-  if (!Codigo.safeParse(codigo).success || !Codigo.nullable().safeParse(pasaA).success) return fallo(null, 'No se pudo apagar la cuenta.')
-  return correr('No se pudo apagar la cuenta.', s => s.rpc('plan_cuenta_apagar', { p_codigo: codigo, p_pasa_a: pasaA ?? undefined }))
+export async function apagarCuenta(codigo: string, pasaA: string | null, visto: VistoCuenta): Promise<Resultado<unknown>> {
+  if (!Codigo.safeParse(codigo).success || !Codigo.nullable().safeParse(pasaA).success || !Visto.safeParse(visto).success) return fallo(null, 'No se pudo apagar la cuenta.')
+  return correr('No se pudo apagar la cuenta.', s => s.rpc('plan_cuenta_apagar', { p_codigo: codigo, p_pasa_a: pasaA ?? undefined, p_visto: { ...visto } }))
 }
 
-export async function encenderCuenta(codigo: string): Promise<Resultado<unknown>> {
-  if (!Codigo.safeParse(codigo).success) return fallo(null, 'No se pudo encender la cuenta.')
-  return correr('No se pudo encender la cuenta.', s => s.rpc('plan_cuenta_encender', { p_codigo: codigo }))
+export async function encenderCuenta(codigo: string, visto: VistoCuenta): Promise<Resultado<unknown>> {
+  if (!Codigo.safeParse(codigo).success || !Visto.safeParse(visto).success) return fallo(null, 'No se pudo encender la cuenta.')
+  return correr('No se pudo encender la cuenta.', s => s.rpc('plan_cuenta_encender', { p_codigo: codigo, p_visto: { ...visto } }))
 }
 
-export async function moverCuenta(codigo: string, padre: string): Promise<Resultado<string | null>> {
-  if (!Codigo.safeParse(codigo).success || !Codigo.safeParse(padre).success) return fallo(null, 'Elegí a qué categoría va.')
-  return correr('No se pudo mover la cuenta.', s => s.rpc('plan_cuenta_mover', { p_codigo: codigo, p_padre: padre }))
+export async function moverCuenta(codigo: string, padre: string, visto: VistoCuenta): Promise<Resultado<string | null>> {
+  if (!Codigo.safeParse(codigo).success || !Codigo.safeParse(padre).success || !Visto.safeParse(visto).success) return fallo(null, 'Elegí a qué categoría va.')
+  return correr('No se pudo mover la cuenta.', s => s.rpc('plan_cuenta_mover', { p_codigo: codigo, p_padre: padre, p_visto: { ...visto } }))
 }
 
-export async function borrarCuenta(codigo: string): Promise<Resultado<unknown>> {
-  if (!Codigo.safeParse(codigo).success) return fallo(null, 'No se pudo borrar.')
-  return correr('No se pudo borrar.', s => s.rpc('plan_cuenta_borrar', { p_codigo: codigo }))
+export async function borrarCuenta(codigo: string, visto: VistoCuenta): Promise<Resultado<unknown>> {
+  if (!Codigo.safeParse(codigo).success || !Visto.safeParse(visto).success) return fallo(null, 'No se pudo borrar.')
+  return correr('No se pudo borrar.', s => s.rpc('plan_cuenta_borrar', { p_codigo: codigo, p_visto: { ...visto } }))
 }
 
-export async function guardarLinea(tablero: 'locales' | 'fabrica', agrupacion: string, comportamiento: 'variable' | 'fijo' | 'fuera'): Promise<Resultado<unknown>> {
-  const p = z.object({ t: z.enum(['locales', 'fabrica']), a: Linea, c: z.enum(['variable', 'fijo', 'fuera']) }).safeParse({ t: tablero, a: agrupacion, c: comportamiento })
+export async function guardarLinea(tablero: 'locales' | 'fabrica', agrupacion: string, comportamiento: 'variable' | 'fijo' | 'fuera', visto: string): Promise<Resultado<unknown>> {
+  const p = z.object({ t: z.enum(['locales', 'fabrica']), a: Linea, c: z.enum(['variable', 'fijo', 'fuera']), v: z.string().min(1) }).safeParse({ t: tablero, a: agrupacion, c: comportamiento, v: visto })
   if (!p.success) return fallo(null, 'No se pudo cambiar la línea.')
-  return correr('No se pudo cambiar la línea.', s => s.rpc('tablero_comportamiento_guardar', { p_tablero: p.data.t, p_agrupacion: p.data.a, p_comportamiento: p.data.c }))
+  return correr('No se pudo cambiar la línea.', s => s.rpc('tablero_comportamiento_guardar', { p_tablero: p.data.t, p_agrupacion: p.data.a, p_comportamiento: p.data.c, p_visto: p.data.v }))
 }
 
 export async function deshacerCambio(id: number): Promise<Resultado<unknown>> {

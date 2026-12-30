@@ -8,7 +8,7 @@ import { Puntos } from '@/components/ui/Cargando'
 import { useConfirmar, useToast } from '@/components/ui/ProveedorUI'
 import CampoCuenta from '../gastos/CampoCuenta'
 import { conAyudas, rutaDe, type CuentaPlan } from '@/lib/gastos/plan'
-import { textoCargado, textoSigue, type CambioPlan, type LineaResumen, type UsoCuenta } from '@/lib/gastos/planEditar'
+import { textoCargado, textoSigue, vistoDe, type CambioPlan, type LineaResumen, type UsoCuenta } from '@/lib/gastos/planEditar'
 import type { Resultado } from '@/lib/acciones'
 import { apagarCuenta, borrarCuenta, detalleCuenta, encenderCuenta, guardarCuenta, moverCuenta, type DatosCuenta } from './acciones'
 import { Aviso, CampoGrupo, CamposLinea, CamposTexto, botonPrimario, botonSecundario } from './campos'
@@ -52,6 +52,7 @@ export default function EditarCuenta({ cuenta, plan, lineas, nombreDe, onCerrar 
     [plan, cuenta.codigo],
   )
 
+  const visto = vistoDe(cuenta)
   const que = QUE[cuenta.nivel] ?? 'cuenta'
   const uso = detalle?.uso
   const fija = cuenta.delSistema || uso?.fija === true
@@ -78,7 +79,7 @@ export default function EditarCuenta({ cuenta, plan, lineas, nombreDe, onCerrar 
     if (nombre.trim() !== cuenta.nombre) datos.nombre = nombre
     if (incluye.trim() !== (cuenta.incluye ?? '')) datos.incluye = incluye
     if (cambioLinea) { datos.tablero_locales = locales; datos.tablero_fabrica = fabrica }
-    correr(() => guardarCuenta(cuenta.codigo, datos), 'Cambios guardados')
+    correr(() => guardarCuenta(cuenta.codigo, datos, visto), 'Cambios guardados')
   }
 
   function borrar() {
@@ -87,7 +88,7 @@ export default function EditarCuenta({ cuenta, plan, lineas, nombreDe, onCerrar 
       mensaje: 'Nunca se usó, así que no cambia ningún gasto. Se puede deshacer desde el historial.',
       textoConfirmar: 'Borrar',
       peligroso: true,
-      onConfirmar: () => correr(() => borrarCuenta(cuenta.codigo), `Listo: se borró «${cuenta.nombre}»`),
+      onConfirmar: () => correr(() => borrarCuenta(cuenta.codigo, visto), `Listo: se borró «${cuenta.nombre}»`),
     })
   }
 
@@ -130,7 +131,7 @@ export default function EditarCuenta({ cuenta, plan, lineas, nombreDe, onCerrar 
                       {cuenta.imputable && !fija && (cuenta.activa
                         ? <button type="button" disabled={pendiente} onClick={() => setPaso('apagar')} className={botonSecundario}><IconPower size={16} aria-hidden /> Apagar</button>
                         : <button type="button" disabled={pendiente} className={botonSecundario}
-                            onClick={() => correr(() => encenderCuenta(cuenta.codigo), `Listo: «${cuenta.nombre}» se vuelve a ofrecer`)}><IconPower size={16} aria-hidden /> Encender</button>)}
+                            onClick={() => correr(() => encenderCuenta(cuenta.codigo, visto), `Listo: «${cuenta.nombre}» se vuelve a ofrecer`)}><IconPower size={16} aria-hidden /> Encender</button>)}
                       {cuenta.imputable && sinUso && <button type="button" disabled={pendiente} onClick={() => setPaso('mover')} className={botonSecundario}><IconArrowsMove size={16} aria-hidden /> Mover</button>}
                       {cuenta.nivel > 2 && sinUso && <button type="button" disabled={pendiente} onClick={borrar} className={`${botonSecundario} text-brand-red`}><IconTrash size={16} aria-hidden /> Borrar</button>}
                     </div>
@@ -164,7 +165,7 @@ export default function EditarCuenta({ cuenta, plan, lineas, nombreDe, onCerrar 
             <div className="flex flex-wrap justify-end gap-2 pt-2">
               <button type="button" onClick={() => setPaso('editar')} className={botonSecundario}>Volver</button>
               <button type="button" disabled={pendiente || (sigue !== '' && !pasaA)} className={botonPrimario}
-                onClick={() => correr(() => apagarCuenta(cuenta.codigo, sigue ? pasaA : null), `Listo: «${cuenta.nombre}» quedó apagada`)}>
+                onClick={() => correr(() => apagarCuenta(cuenta.codigo, sigue ? pasaA : null, visto), `Listo: «${cuenta.nombre}» quedó apagada`)}>
                 {pendiente ? 'Apagando…' : 'Apagar cuenta'}
               </button>
             </div>
@@ -178,7 +179,7 @@ export default function EditarCuenta({ cuenta, plan, lineas, nombreDe, onCerrar 
             <div className="flex flex-wrap justify-end gap-2 pt-2">
               <button type="button" onClick={() => setPaso('editar')} className={botonSecundario}>Volver</button>
               <button type="button" disabled={pendiente || !padre} className={botonPrimario}
-                onClick={() => correr(() => moverCuenta(cuenta.codigo, padre), `Listo: «${cuenta.nombre}» está en ${nombreDe(padre)}`)}>
+                onClick={() => correr(() => moverCuenta(cuenta.codigo, padre, visto), `Listo: «${cuenta.nombre}» está en ${nombreDe(padre)}`)}>
                 {pendiente ? 'Moviendo…' : 'Mover cuenta'}
               </button>
             </div>

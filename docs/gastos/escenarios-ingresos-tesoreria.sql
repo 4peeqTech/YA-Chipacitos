@@ -56,12 +56,12 @@ begin
   begin
     perform ingresos_registrar(_hoy_ar(), v_b, 100, '5.8.01.01', null);
     insert into _r (caso, ok, detalle) values ('08 Rechaza una cuenta de resultado', false, 'lo aceptó');
-  exception when others then insert into _r (caso, ok, detalle) values ('08 Rechaza una cuenta de resultado', sqlerrm like 'Un ingreso va a una cuenta de Pasivo%', sqlerrm);
+  exception when others then insert into _r (caso, ok, detalle) values ('08 Rechaza una cuenta de resultado', sqlerrm like 'Un ingreso es un aporte o un préstamo%', sqlerrm);
   end;
   begin
     perform ingresos_registrar(_hoy_ar(), v_b, 100, '3.2.01', null);
     insert into _r (caso, ok, detalle) values ('09 Rechaza una cuenta que no es imputable', false, 'lo aceptó');
-  exception when others then insert into _r (caso, ok, detalle) values ('09 Rechaza una cuenta que no es imputable', sqlerrm like 'Un ingreso va a una cuenta de Pasivo%', sqlerrm);
+  exception when others then insert into _r (caso, ok, detalle) values ('09 Rechaza una cuenta que no es imputable', sqlerrm like 'Un ingreso es un aporte o un préstamo%', sqlerrm);
   end;
   begin
     perform ingresos_registrar(_hoy_ar(), v_b, 100, null, null);

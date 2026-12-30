@@ -106,7 +106,7 @@ const Ingreso = z.object({
 export async function registrarIngreso(entrada: z.input<typeof Ingreso>): Promise<Resultado<string>> {
   const p = Ingreso.safeParse(entrada)
   if (!p.success) return fallo(null, 'Revisá los datos del ingreso.')
-  if (!esCuentaDeIngreso(p.data.cuentaPlan)) return fallo(null, 'Un ingreso es un aporte o un préstamo: elegí Capital y aportes o una cuenta de préstamos.')
+  if (!esCuentaDeIngreso(p.data.cuentaPlan)) return fallo(null, 'Un ingreso es un aporte o un préstamo: elegí Capital y aportes o una cuenta de Deudas financieras.')
   const d = p.data
   try {
     const supabase = await createClientTipado()

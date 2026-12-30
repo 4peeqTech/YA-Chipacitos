@@ -40,7 +40,7 @@ export default function LineasResumen({ lineas, plan }: { lineas: LineaResumen[]
       mensaje: <>Cambia el Resumen de {NOMBRE_TABLERO[tablero]} en todos los meses, también en los cerrados. Los gastos no se tocan.</>,
       textoConfirmar: 'Cambiar',
       onConfirmar: () => iniciar(async () => {
-        const r = await guardarLinea(tablero, l.agrupacion, a)
+        const r = await guardarLinea(tablero, l.agrupacion, a, l.comportamiento)
         if (!r.ok) { toast.error(r.error); return }
         startTransition(() => { toast.success(`Listo: «${nombre}» ahora es ${a === 'fuera' ? 'una línea que queda afuera' : `gasto ${a}`}`) })
       }),
