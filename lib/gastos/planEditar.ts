@@ -42,6 +42,13 @@ export function lineaSugerida(plan: CuentaMinima[], padre: string, tablero: Tabl
   return [...veces].sort((a, b) => b[1] - a[1])[0]?.[0] ?? ''
 }
 
+/** Cómo estaba la cuenta al abrirla. La base rechaza el cambio si otra persona la cambió mientras tanto. */
+export interface VistoCuenta { nombre: string; incluye: string | null; tablero_locales: string | null; tablero_fabrica: string | null; activa: boolean }
+
+export function vistoDe(c: { nombre: string; incluye: string | null; tableroLocales: string | null; tableroFabrica: string | null; activa: boolean }): VistoCuenta {
+  return { nombre: c.nombre, incluye: c.incluye, tablero_locales: c.tableroLocales, tablero_fabrica: c.tableroFabrica, activa: c.activa }
+}
+
 /** Qué usa una cuenta (plan_cuenta_uso). */
 export interface UsoCuenta { gastos: number; movimientos: number; reglas: number; repite: number; proveedores: number; fija: boolean }
 

@@ -64,6 +64,10 @@ begin
       insert into config_cambios (que, detalle) values ('OJO: cuenta que en producción se borró o se movió, no se copia', r.codigo || ' ' || r.nombre);
       continue;
     end if;
+    if r.padre is not null and not exists (select 1 from plan_cuentas z where z.codigo = r.padre) then
+      insert into config_cambios (que, detalle) values ('OJO: cuenta nueva en QA sin copiar, en producción no está su categoría', r.codigo || ' ' || r.nombre);
+      continue;
+    end if;
     insert into plan_cuentas select z.* from _plan z where z.codigo = r.codigo;
     update plan_cuentas set activa = true where codigo = r.codigo and not activa;
     insert into config_cambios (que, detalle) values ('Cuenta del plan nueva', r.codigo || ' ' || r.nombre);
@@ -177,9 +181,16 @@ begin
     end if;
   end loop;
 
-  -- 5. Proveedores: los que faltan (quedan «a revisar») y lo vacío de los que están.
+  -- 5. Proveedores: los que faltan (quedan «a revisar») y lo vacío de los que están. Si su cuenta no se copió o está
+  -- apagada en producción, van sin cuenta y se avisa.
   for r in select * from jsonb_to_recordset(d->'proveedores') x(nombre text, cuit text, cuenta text, plazo_dias int, plazos_cuotas int[], tipo text) loop
     p := pg_temp.proveedor_prod(r.nombre, false);
+    if r.cuenta is not null and not _gastos_cuenta_valida(r.cuenta) then
+      if p.n = 0 or exists (select 1 from proveedores z where z.id = p.id and z.cuenta is null) then
+        insert into config_cambios (que, detalle) values ('OJO: proveedor sin su cuenta, en producción no está o está apagada', r.nombre || ' · ' || r.cuenta);
+      end if;
+      r.cuenta := null;
+    end if;
     if p.n = 0 then
       if exists (select 1 from proveedores z where lower(btrim(z.nombre)) = lower(btrim(r.nombre))) then
         insert into config_cambios (que, detalle) values ('OJO: proveedor archivado en producción, no se copia', r.nombre);
@@ -206,6 +217,10 @@ begin
   -- los gastos que ya llegaron. Lo que ya está resuelto en producción no se toca.
   for r in select * from jsonb_to_recordset(d->'equivalencias') x(etiqueta text, texto text, cuenta text) loop
     if not exists (select 1 from gastos_fudo_equivalencias e where e.etiqueta = r.etiqueta) then
+      if not _gastos_cuenta_valida(r.cuenta) then
+        insert into config_cambios (que, detalle) values ('OJO: clasificación de Fudo sin copiar, en producción su cuenta no está o está apagada', r.texto || ' → ' || r.cuenta);
+        continue;
+      end if;
       v_n := gastos_fudo_equivalencia_guardar(r.texto, r.cuenta);
       insert into config_cambios (que, detalle) values ('Clasificación de Fudo', r.texto || ' → ' || r.cuenta || ' (' || v_n || ' gastos)');
     end if;
@@ -234,10 +249,10 @@ begin
     end if;
   end loop;
 
-  -- 7. Gastos de Fudo clasificados a mano en QA, por su número de Fudo. Un mes cerrado no se toca. Una cuenta que ya se
-  -- apagó en producción (al repetir este paso) no se puede poner: se avisa.
+  -- 7. Gastos de Fudo clasificados a mano en QA, por su número de Fudo. Un mes cerrado no se toca. Una cuenta que en
+  -- producción no está o está apagada (también al repetir este paso) no se puede poner: se avisa.
   insert into config_cambios (que, detalle)
-  select 'OJO: gastos de Fudo sin clasificar, en QA su cuenta está apagada', x.cuenta || ': ' || count(*)
+  select 'OJO: gastos de Fudo sin clasificar, en producción su cuenta no está o está apagada', x.cuenta || ': ' || count(*)
     from jsonb_to_recordset(d->'a_mano') x(local text, fudo_id text, cuenta text)
     join gastos g on g.origen = 'fudo' and g.local = x.local and g.fudo_id = x.fudo_id
     where g.cuenta is null and not _gastos_cuenta_valida(x.cuenta) and not _periodo_cerrado(_gasto_periodo(g.periodo, g.fecha)) group by x.cuenta;
@@ -259,6 +274,10 @@ begin
     end if;
     if not exists (select 1 from locales_config l where l.sucursal = r.local) or (r.cuenta_debito is not null and pg_temp.caja_prod(r.cuenta_debito) is null) then
       insert into config_cambios (que, detalle) values ('OJO: gasto que se repite sin copiar, falta su unidad o su cuenta', r.nombre || ' · ' || r.local);
+      continue;
+    end if;
+    if r.cuenta is not null and not _gastos_cuenta_valida(r.cuenta) then
+      insert into config_cambios (que, detalle) values ('OJO: gasto que se repite sin copiar, en producción su cuenta no está o está apagada', r.nombre || ' · ' || r.local || ' · ' || r.cuenta);
       continue;
     end if;
     -- Arranca este mes: con la fecha de QA, producción crearía como deuda los meses que ya pasaron.

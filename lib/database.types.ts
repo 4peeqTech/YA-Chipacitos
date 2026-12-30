@@ -10202,15 +10202,15 @@ export type Database = {
         Returns: boolean
       }
       personas_con_alguno: { Args: { p_claves: string[] }; Returns: string[] }
-      plan_cuenta_apagar: { Args: { p_codigo: string; p_pasa_a?: string }; Returns: undefined }
-      plan_cuenta_borrar: { Args: { p_codigo: string }; Returns: undefined }
-      plan_cuenta_encender: { Args: { p_codigo: string }; Returns: undefined }
+      plan_cuenta_apagar: { Args: { p_codigo: string; p_pasa_a?: string; p_visto?: Json }; Returns: undefined }
+      plan_cuenta_borrar: { Args: { p_codigo: string; p_visto?: Json }; Returns: undefined }
+      plan_cuenta_encender: { Args: { p_codigo: string; p_visto?: Json }; Returns: undefined }
       plan_cuenta_guardar: {
         // null = agregar
-        Args: { p_codigo: string | null; p_datos: Json }
+        Args: { p_codigo: string | null; p_datos: Json; p_visto?: Json }
         Returns: string
       }
-      plan_cuenta_mover: { Args: { p_codigo: string; p_padre: string }; Returns: string }
+      plan_cuenta_mover: { Args: { p_codigo: string; p_padre: string; p_visto?: Json }; Returns: string }
       plan_cuenta_uso: { Args: { p_codigo: string }; Returns: Json }
       plan_cuentas_cambios: {
         Args: { p_codigo?: string; p_limite?: number }
@@ -10372,7 +10372,7 @@ export type Database = {
         }
       }
       tablero_comportamiento_guardar: {
-        Args: { p_agrupacion: string; p_comportamiento: string; p_tablero: string }
+        Args: { p_agrupacion: string; p_comportamiento: string; p_tablero: string; p_visto?: string }
         Returns: undefined
       }
       tarjeta_cuotas_pendientes: {

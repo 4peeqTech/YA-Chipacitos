@@ -49,7 +49,7 @@ export default function AgregarCuenta({ plan, lineas, en, onCerrar }: {
       const r = await guardarCuenta(null, {
         padre, nombre, incluye,
         ...(que === 'cuenta' ? { tablero_locales: locales, tablero_fabrica: fabrica, se_elige: preguntaSiSeElige && seElige === 'si' } : {}),
-      })
+      }, null)
       if (!r.ok) { toast.error(r.error); return }
       startTransition(() => { toast.success(`Listo: se agregó «${nombre.trim()}» con el número ${r.data}`); onCerrar() })
     })
