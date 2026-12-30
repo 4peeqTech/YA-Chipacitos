@@ -5,20 +5,27 @@ Sale `qa` entera a `main`: roles y permisos, Supervisión v2, Gastos v2 y Tesore
 - Prod: `ahlpthzsjipdpcnjbfdk` · `app.yachipacitos.com.ar`. QA: `fafckqysyvtlslfnpzrh` · `qa.yachipacitos.com.ar`.
 - Todo se corre con `scripts/salida-2026-12.sh` desde la raíz del repo, con `export PATH=~/.local/bin:~/.local/node/bin:$PATH`. Los archivos generados quedan en `~/Documents/Dev/Trabajo/4peeq/_salidas/ya-2026-12/` (fuera del repo).
 
-## Ensayo del 30-12 (contra producción, con rollback): FALLÓ, sin corregir
+## Ensayo del 30-12 (contra producción, con rollback): SALIÓ BIEN
 
-- Con las 79 migraciones que faltan. Se cortó en la 33, `20261209180000_gastos_cuentas.sql`: «Hay gastos o pagos con la forma «Mixto»: revisarlos antes de borrarla». La migración borra esa forma de pago porque el 09-12 nadie la usaba en producción.
-- Ahora la usa un gasto real de producción, ya pagado, cargado el 29-12. También la usa el gasto que se repite asociado (`gastos_recurrentes`), con un monto que parece un error de carga. La migración no revisa esa tabla: corregir solo el gasto no alcanza.
-- El repositorio es público: importes, local e identificadores están en la tarea de Traycer del proyecto, en `artifacts/detalle-privado-estado-2026-12-30/index.md`.
-- «Mixto» se sigue pudiendo elegir en producción: pueden aparecer más casos antes de la salida.
-- **Sin probar:** las migraciones 34 a 79 (incluidas las cuatro posteriores al 28-12), los permisos, la configuración de QA y la apertura. Hay que resolver «Mixto» y ensayar de nuevo.
-- Producción quedó igual: se compararon antes y después, en solo lectura, las 126 migraciones, la estructura, funciones, políticas y permisos, el contenido de las 95 tablas de `public` y los numeradores.
+| Qué | Resultado |
+|---|---|
+| Migraciones de `qa` que faltan en prod | 79; la última es `20261231140000` |
+| Migraciones + permisos + configuración de QA (T11) + apertura en una transacción | Sin errores ni líneas «OJO». 1,2 s en la base, 8 s en total. Antes del rollback había 205 migraciones (126 + 79) |
+| Los gastos que ya estaban en producción | Ninguno cambió de importe, forma, estado ni pagado (`gastos_de_antes` en el resultado) |
+| Forma de pago «Mixto» | Queda apagada, con tipo `transferencia`. La usan un gasto, su pago y un gasto que se repite (`forma_mixto` en el resultado) |
+| Producción antes y después, en solo lectura | Igual: las 126 migraciones, la estructura con funciones, políticas y permisos, el contenido de las 95 tablas de `public`, los numeradores y los usuarios |
+
+- **Qué pasó con «Mixto»:** el primer ensayo del día se cortó en la 33, `20261209180000_gastos_cuentas.sql`, que la borraba y cortaba si estaba en uso. Ahora la apaga si la usa algún gasto, pago (también anulado) o gasto que se repite, y la borra si no la usa nadie. No hace falta corregir nada antes de la salida, aunque aparezcan más casos.
+- **Pruebas:** `docs/gastos/correr-g4-mixto.sh`, en una base local: sin uso, con uso, con el pago anulado y con uso solo en un gasto que se repite.
+- **Para corregir el gasto con Ceci** (después de la salida o antes): anular el pago y cargar uno por cada forma. El pago «Mixto» sale de una caja de efectivo y el sistema lo trata como transferencia: no mueve el saldo. Si esa caja arranca con un saldo inicial de una fecha anterior al pago, aparece en los pagos para revisar de Cuentas.
+- **Hueco conocido:** las funciones de la base no miran si una forma está apagada; las pantallas sí. Una página abierta de antes de la salida podría mandar «Mixto».
+- El repositorio es público: importes, local e identificadores están en la tarea de Traycer, en `artifacts/detalle-privado-estado-2026-12-30/index.md`.
 
 ## Ensayo del 28-12 (contra producción, con rollback)
 
 | Qué | Resultado |
 |---|---|
-| Migraciones de `qa` que faltan en prod | 75 (el 21-12 eran 63); la última es `20261228120000` (proveedores de Fudo, R1). **Después de este ensayo entraron `20261230120000` (gastos que se repiten, R4), `20261231120000` (pagos corregidos en Fudo), `20261231130000` (cambios de Fudo que tocan un mes cerrado) y `20261231140000` (historial que se repetía): son 79. El ensayo con las 79 se hizo el 30-12 y falló (arriba).** `config.sql` ya copia esos gastos con la forma nueva |
+| Migraciones de `qa` que faltan en prod | 75 (el 21-12 eran 63); la última es `20261228120000` (proveedores de Fudo, R1). **Después de este ensayo entraron `20261230120000` (gastos que se repiten, R4), `20261231120000` (pagos corregidos en Fudo), `20261231130000` (cambios de Fudo que tocan un mes cerrado) y `20261231140000` (historial que se repetía): son 79. El ensayo con las 79 se hizo el 30-12 (arriba).** `config.sql` ya copia esos gastos con la forma nueva |
 | `qa` → `main` | Merge limpio; el resultado es igual a `qa` |
 | Migraciones + permisos + configuración de QA (T11) + apertura en una transacción | Sin errores. **3,0 s en la base**, 7 s en total. Después del rollback prod quedó igual (126 migraciones, mismos gastos y proveedores, Ceci Admin) |
 | Lo que dejó antes del rollback | 201 migraciones; Ceci → `administracion_tesoreria`; Marcos sigue Admin; Ricardo con Tesorería en lectura y Reabrir meses; Goya e Ituzaingó con «Cargar los gastos en efectivo de su local»; Martín con la cuenta corriente de clientes; 8 locales con Fudo |
@@ -33,7 +40,7 @@ No se pueden ensayar con rollback (escriben por la API, y las tablas son nuevas 
 
 1. **OK de Nico** después de su prueba en QA (semana del 21).
 2. **Nico confirma** que todo lo anterior a la salida ya se liquidó con el Excel, y hasta qué día. Propuesta: **hasta el domingo 27-12**, así la primera liquidación en el sistema es la semana completa del 28-12 al 3-1.
-3. **Ensayo:** el del lunes 28 salió bien; el del 30-12, con 79 migraciones, falló por «Mixto». Hay que resolverlo y repetirlo. Si entra otra migración o se clasifica más en QA, `scripts/salida-2026-12.sh ensayar` otra vez. Tiene que terminar sin errores y sin líneas «OJO».
+3. **Ensayo:** el del 30-12, con 79 migraciones, salió bien. Si entra otra migración o se clasifica más en QA, `scripts/salida-2026-12.sh ensayar` otra vez. Tiene que terminar sin errores y sin líneas «OJO».
 
 ## El día (martes 29, temprano, antes de que abran los locales)
 
