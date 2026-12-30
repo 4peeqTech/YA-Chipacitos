@@ -58,6 +58,8 @@ armar() {
   { echo "-- ENSAYO de la salida de diciembre 2026: corre todo y termina en ROLLBACK. Generado el $(date '+%d-%m-%Y %H:%M')."
     # Con la app en uso: si una tabla está ocupada, el ensayo se corta en vez de dejar gente esperando.
     echo "begin;"; echo "set local lock_timeout = '5s';"; echo "create temp table ensayo_inicio on commit drop as select clock_timestamp() as t;"
+    # Foto de lo ya cargado, para que verificar.sql diga si algún gasto cambió de importe, forma, estado o pagado.
+    echo "create temp table ensayo_antes on commit drop as select g.id, g.monto, g.forma_pago, g.estado, coalesce((select sum(p.monto) from public.gastos_pagos p where p.gasto_id = g.id and p.anulado_en is null), 0) as pagado from public.gastos g;"
     cat "$OUT/migraciones-sin-tx.sql"; echo; echo "-- ===== permisos de la salida ====="; cat "$DOC/permisos.sql"
     echo; echo "-- ===== T11: gastos de Fudo de ejemplo, configuración de QA y un pago de dos facturas ====="
     cat "$DOC/ensayo-fudo.sql"; cat "$OUT/config-cuerpo.sql"; cat "$DOC/ensayo-pago.sql"

@@ -5,7 +5,7 @@
 --   y saldo inicial con fecha. Las actuales pasan a efectivo con la unidad que
 --   dice locales_config.caja_default.
 -- - formas_pago.tipo: qué datos pide la forma y si mueve una cuenta. Se suman
---   «Cta. Cte.» y «Tarj. Débito» (las usa FUDO) y se borra «Mixto».
+--   «Cta. Cte.» y «Tarj. Débito» (las usa FUDO). «Mixto» se borra, o se apaga si está en uso.
 -- - movimientos_cuentas y ajustes_saldo, con RPC. Nada se borra: se anula con motivo.
 -- - v_cuentas_movimientos: una fila por documento que mueve una cuenta, con signo.
 --   El saldo se calcula (cuentas_saldo); no se guarda. G5–G8 la amplían.
@@ -162,10 +162,14 @@ alter table public.formas_pago
     'efectivo', 'transferencia', 'debito_automatico', 'cheque_propio', 'echeq_propio',
     'cheque_terceros', 'tarjeta', 'saldo_a_favor', 'cta_cte'));
 
--- «Mixto» se borra. Solo había un gasto de prueba en dev (18-11, $15.000.000 en
--- YA! FABRICA) pagado así; en prod no hay ninguno (contado el 09-12).
+-- «Mixto» no se ofrece más: un gasto pagado de dos formas se carga como dos pagos.
+-- Si nadie la usa, se borra. Si algo la usa, queda apagada (activo = false) y lo ya
+-- cargado no se toca: sigue como transferencia, por el tipo que tomó arriba. Un pago
+-- anulado también cuenta como uso: la fila queda y necesita el tipo de su forma. Y un
+-- gasto que se repite la copia en el próximo que genera.
 do $$
 declare
+  -- Gasto de prueba que solo existía en la base de prueba (18-11).
   v_gasto uuid := 'a755d00d-32fc-41ae-9c40-b87e79e73704';
 begin
   perform _motivo('G4: se borra la forma de pago «Mixto» (gasto de prueba)');
@@ -175,13 +179,16 @@ begin
     delete from gastos_reparto where gasto_id = v_gasto;
     delete from gastos where id = v_gasto;
   end if;
+  perform _motivo(null);
+
   if exists (select 1 from gastos where forma_pago = 'Mixto')
      or exists (select 1 from gastos_pagos where forma_pago = 'Mixto')
+     or exists (select 1 from gastos_recurrentes where forma_pago = 'Mixto')
      or exists (select 1 from fudo_pagos where forma_pago = 'Mixto') then
-    raise exception 'Hay gastos o pagos con la forma «Mixto»: revisarlos antes de borrarla.';
+    update formas_pago set activo = false where nombre = 'Mixto';
+  else
+    delete from formas_pago where nombre = 'Mixto';
   end if;
-  delete from formas_pago where nombre = 'Mixto';
-  perform _motivo(null);
 end $$;
 
 -- ----------------------------------------------------------------------------

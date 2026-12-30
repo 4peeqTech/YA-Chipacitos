@@ -15,6 +15,13 @@ select
   (select count(*) from public.locales_config where tiene_fudo) as locales_con_fudo,
   (select r::text from apertura_resultado) as apertura,
   (select count(*) from public.gastos) as gastos,
+  -- Lo que ya estaba cargado antes de las migraciones: tiene que decir 0 cambiados.
+  (select count(*) || ' de antes, ' || count(*) filter (where g.id is null or (g.monto, g.forma_pago, g.estado) is distinct from (e.monto, e.forma_pago, e.estado)
+       or e.pagado <> coalesce((select sum(a.monto) from public.gastos_pagos a join public.pagos p on p.id = a.pago_id where a.gasto_id = e.id and p.anulado_en is null), 0)) || ' cambiados'
+     from ensayo_antes e left join public.gastos g on g.id = e.id) as gastos_de_antes,
+  (select coalesce((select 'queda ' || case when activo then 'ACTIVA' else 'apagada' end || ', tipo ' || tipo from public.formas_pago where nombre = 'Mixto'), 'borrada')
+     || '; la usan ' || (select count(*) from public.gastos where forma_pago = 'Mixto') || ' gastos, ' || (select count(*) from public.pagos where forma_pago = 'Mixto') || ' pagos y '
+     || (select count(*) from public.gastos_recurrentes where forma_pago = 'Mixto') || ' que se repiten') as forma_mixto,
   -- T11 y R1, sobre los gastos de ejemplo de ensayo-fudo.sql.
   (select r::text from ensayo_fudo) as fudo_de_ejemplo,
   (select string_agg(g.fudo_proveedor || ' → ' || coalesce(p.nombre, 'sin proveedor'), ' · ' order by g.fudo_id)

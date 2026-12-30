@@ -15,17 +15,18 @@
 
 Antes de la salida, en orden:
 
-- [ ] Resolver el gasto de producción cargado con la forma de pago «Mixto» y el gasto que se repite
-      que la usa. Lo decide Santiago. Después, repetir el ensayo completo contra producción.
 - [ ] Hacer la pantalla para que Ricardo edite el plan de cuentas. Hoy la pantalla solo lo muestra y
-      los cambios se hacen directo en la base. Va antes de repetir el ensayo si cambia la base.
+      los cambios se hacen directo en la base. Si suma un cambio en la base, hay que repetir el ensayo.
+- [ ] Decidir si la base también rechaza una forma de pago apagada (Santiago). Hoy las pantallas no la
+      muestran, pero la base la acepta si llega desde una página que quedó abierta de antes.
 - [ ] Nico habla con Ceci: si ya entendió el sistema y si está lista para usarlo.
 - [ ] OK de Nico después de su prueba, y hasta qué día está todo liquidado en el Excel (propuesta:
       domingo 27-12). Ver si ya tiene usuario en la base de prueba: el 23-12 no tenía.
 - [ ] Reunión con Ceci, sin fecha: a qué cuenta entra la plata de cada local (banco de Goya y
       PedidosYa), un ejemplo de cliente que le paga directo a un proveedor, las diferencias entre lo
       que la fábrica les vendió a los locales y lo que ellos cargaron, y qué es lo que se le factura
-      al cliente «Suc. Fábrica».
+      al cliente «Suc. Fábrica». Corregir ahí mismo, con ella, el gasto «Mixto» (un pago por cada
+      forma, con su importe) y la forma y el monto del gasto que se repite asociado.
 - [ ] Decidir si lo que Ceci cargó en la base de prueba pasa a producción (lo decide Santiago). Hoy
       pasan la configuración y las clasificaciones, no los pagos, cheques ni cobros. Avisarle.
 - [ ] Santiago prueba en su teléfono el aviso de corte de internet y se lo muestra a Ceci.
@@ -62,11 +63,11 @@ Mejoras y arreglos, sin fecha:
 ## Bloqueos
 
 - La salida depende de Nico y de Ceci, y no tiene fecha. Nico quería dejar el Excel el 2-1-2027.
-- El ensayo del 30-12 falló en el cambio 33 de los 79 que faltan en la base de producción, por la
-  forma de pago «Mixto». Producción quedó igual. Del 34 en adelante no se probó.
 
 ## Hecho recientemente
 
+- 2026-12-30: «Mixto» ya no frena la salida: queda apagada y lo cargado con ella no cambia. El ensayo
+  completo contra producción, con los 79 cambios de base que faltan, salió bien y no dejó nada escrito.
 - 2026-12-30: Los cambios de Fudo que esperan por un mes cerrado se avisan al actualizar Gastos.
 - 2026-12-29: Si en Fudo corrigen el importe de un pago, el sistema también lo corrige.
 - 2026-12-29: Si se corta internet al guardar, la ventana queda abierta y avisa que hay que revisar.
