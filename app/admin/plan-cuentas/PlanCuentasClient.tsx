@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { IconChevronRight, IconHistory, IconListTree, IconPlus } from '@tabler/icons-react'
+import AyudaLink from '@/components/ui/AyudaLink'
 import PageHeader from '@/components/ui/PageHeader'
 import SearchInput from '@/components/ui/SearchInput'
 import EmptyState from '@/components/ui/EmptyState'
@@ -150,9 +151,12 @@ export default function PlanCuentasClient({ plan, error, edicion }: { plan: Cuen
         descripcion={edicion
           ? 'Las cuentas con las que se clasifica cada gasto. Tocá una para cambiarla.'
           : 'Las cuentas con las que se clasifica cada gasto y cuándo se usa cada una.'}
-        acciones={edicion && !error && (
-          <button type="button" onClick={() => setAgregando({ en: null })} className={botonPrimario}><IconPlus size={18} aria-hidden /> Agregar cuenta</button>
-        )}
+        acciones={<>
+          <AyudaLink seccion="plan-cuentas" ancla={edicion ? 'cambiar' : undefined} />
+          {edicion && !error && (
+            <button type="button" onClick={() => setAgregando({ en: null })} className={botonPrimario}><IconPlus size={18} aria-hidden /> Agregar cuenta</button>
+          )}
+        </>}
       />
 
       {edicion && !error && (

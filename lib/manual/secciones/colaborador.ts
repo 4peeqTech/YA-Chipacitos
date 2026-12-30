@@ -15,7 +15,7 @@ export const MODULO_AYUDA: Record<string, { titulo: string; desc: string }> = {
   usuarios:          { titulo: 'Usuarios',           desc: 'Alta, edición de roles y reseteo de contraseñas de cuentas.' },
   roles:             { titulo: 'Roles',              desc: 'Roles del sistema y qué módulos tiene habilitados cada uno.' },
   integraciones_ventas: { titulo: 'Ventas Fudo',      desc: 'Ventas y caja de cada local por período, con descarga en CSV.' },
-  plan_cuentas:      { titulo: 'Plan de cuentas',    desc: 'El plan fijo del negocio: qué entra en cada cuenta.' },
+  plan_cuentas:      { titulo: 'Plan de cuentas',    desc: 'Las cuentas con las que se clasifica cada gasto y qué entra en cada una. Las cambia quien tiene el permiso.' },
   proveedores:       { titulo: 'Proveedores',        desc: 'Alta y edición de proveedores: cuenta por defecto, plazo de pago y plazos en cuotas para sus gastos.' },
   clientes:          { titulo: 'Clientes',           desc: 'A quién se le registra un cobro. Los que se dan de alta rápido quedan «a revisar».' },
   cajas:             { titulo: 'Cajas',              desc: 'Administración de cajas disponibles.' },
