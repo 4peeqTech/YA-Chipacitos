@@ -38,7 +38,7 @@ export default async function CuentasPage({
     supabase.from('fudo_cobros_sync').select('id, local, meses_cerrados')
       .not('meses_cerrados', 'is', null).is('aviso_visto_en', null).order('creado_en', { ascending: false }).limit(50),
     // T6: a qué cuentas del plan puede ir un ingreso (aportes, préstamos).
-    supabase.from('plan_cuentas').select('codigo, nombre, tipo').eq('imputable', true)
+    supabase.from('plan_cuentas').select('codigo, nombre, tipo').eq('imputable', true).eq('activa', true)
       .in('tipo', [...TIPOS_PLAN_INGRESO]).order('codigo'),
   ])
   // G7: el último intento de cada local (bien o con error) y el último bueno.

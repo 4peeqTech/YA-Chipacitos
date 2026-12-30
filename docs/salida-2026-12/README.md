@@ -18,8 +18,12 @@ Sale `qa` entera a `main`: roles y permisos, Supervisión v2, Gastos v2 y Tesore
 - **Qué pasó con «Mixto»:** el primer ensayo del día se cortó en la 33, `20261209180000_gastos_cuentas.sql`, que la borraba y cortaba si estaba en uso. Ahora la apaga si la usa algún gasto, pago (también anulado) o gasto que se repite, y la borra si no la usa nadie. No hace falta corregir nada antes de la salida, aunque aparezcan más casos.
 - **Pruebas:** `docs/gastos/correr-g4-mixto.sh`, en una base local: sin uso, con uso, con el pago anulado y con uso solo en un gasto que se repite.
 - **Para corregir el gasto con Ceci** (después de la salida o antes): anular el pago y cargar uno por cada forma. El pago «Mixto» sale de una caja de efectivo y el sistema lo trata como transferencia: no mueve el saldo. Si esa caja arranca con un saldo inicial de una fecha anterior al pago, aparece en los pagos para revisar de Cuentas.
-- **Hueco conocido:** las funciones de la base no miran si una forma está apagada; las pantallas sí. Una página abierta de antes de la salida podría mandar «Mixto».
+- **Formas apagadas:** `20261231160000` hace que la base también las rechace al elegirlas, así que una página abierta de antes de la salida ya no puede mandar «Mixto».
 - El repositorio es público: importes, local e identificadores están en la tarea de Traycer, en `artifacts/detalle-privado-estado-2026-12-30/index.md`.
+
+## Repetir el ensayo: plan de cuentas editable y formas apagadas
+
+Después del ensayo del 30-12 se escribieron `20261231150000` (plan de cuentas editable) y `20261231160000` (formas apagadas), ya aplicadas en la base de prueba: ahora son 81. `config.sql` ahora copia lo que se editó del plan y de las líneas del Resumen en QA. No pisa lo que una persona ya cambió en producción: lo avisa con «OJO». Pruebas en una base local: `docs/gastos/escenarios-plan-salida.sql`. `config-qa-a-prod.mjs` ya se corrió contra la base de prueba con las columnas nuevas; falta correr lo que genera contra producción, en el ensayo.
 
 ## Ensayo del 28-12 (contra producción, con rollback)
 

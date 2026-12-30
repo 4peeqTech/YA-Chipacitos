@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import SelectBuscador, { type OpcionSelect } from '@/components/ui/SelectBuscador'
-import { buscarCuentas, type CuentaPlan } from '@/lib/gastos/plan'
+import { buscarCuentas, cuentasParaElegir, type CuentaPlan } from '@/lib/gastos/plan'
 
 /** Una línea de "qué significa": Rubro · Servicios: lo que entra. */
 function Significado({ titulo, nombre, texto }: { titulo: string; nombre: string | null; texto?: string | null }) {
@@ -19,7 +19,8 @@ function Significado({ titulo, nombre, texto }: { titulo: string; nombre: string
  * La cuenta del plan de un gasto: un buscador (por nombre, código o "qué se
  * incluye") agrupado por rubro, con lo que no es gasto al final. Cada opción
  * dice qué entra en ella; abajo, qué significan el rubro, la categoría y la
- * cuenta elegidos, como guía para clasificar.
+ * cuenta elegidos, como guía para clasificar. Las apagadas no se ofrecen, salvo
+ * la que ya estaba elegida.
  */
 export default function CampoCuenta({
   cuentas,
@@ -48,12 +49,13 @@ export default function CampoCuenta({
   disabled?: boolean
 }) {
   const opciones = useMemo<OpcionSelect[]>(() => {
+    const elegibles = cuentasParaElegir(cuentas, value, actual?.codigo)
     // Primero los gastos; lo que no es gasto (activo, pasivo, socio) al final.
-    const enOrden = [...cuentas.filter(c => c.usoGastos === 'gasto'), ...cuentas.filter(c => c.usoGastos !== 'gasto')]
+    const enOrden = [...elegibles.filter(c => c.usoGastos === 'gasto'), ...elegibles.filter(c => c.usoGastos !== 'gasto')]
     const lista = enOrden.map(c => ({
       value: c.codigo,
       label: c.nombre,
-      detalle: [c.codigo, c.incluye ?? c.categoriaGasto].filter(Boolean).join(' · '),
+      detalle: [c.codigo, !c.activa && 'apagada, ya no se elige', c.incluye ?? c.categoriaGasto].filter(Boolean).join(' · '),
       grupo: c.usoGastos === 'otro_pago' ? `No es gasto · ${c.rubroGasto ?? ''}`
         : c.usoGastos === 'compra_interna' ? 'Compras internas (a la fábrica)'
         : c.usoGastos === 'solo_iva' ? 'Solo crédito fiscal'
@@ -63,7 +65,7 @@ export default function CampoCuenta({
       lista.unshift({ value: actual.codigo, label: actual.nombre, detalle: `${actual.codigo} · ya no se usa en Gastos`, grupo: 'La que tenía' })
     }
     return lista
-  }, [cuentas, actual])
+  }, [cuentas, actual, value])
 
   const porCodigo = useMemo(() => new Map(cuentas.map(c => [c.codigo, c])), [cuentas])
   const filtrar = useMemo(() => {

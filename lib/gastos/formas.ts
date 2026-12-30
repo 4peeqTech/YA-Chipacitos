@@ -139,3 +139,13 @@ export function validarIngreso(m: {
   if (d.tipo === 'tarjeta') return 'A una tarjeta no entra un ingreso: elegí un banco, una caja o Mercado Pago.'
   return null
 }
+
+/**
+ * Las formas que se ofrecen en un gasto. Si el que se edita tiene una que se apagó,
+ * también esa: la base la acepta mientras no se cambie (_forma_pago_exigir_activa).
+ */
+export function opcionesForma(activas: string[], actual?: string | null): { value: string; label: string }[] {
+  const opciones = activas.map(f => ({ value: f, label: f }))
+  if (actual && !activas.includes(actual)) opciones.push({ value: actual, label: `${actual} (la que tenía)` })
+  return opciones
+}

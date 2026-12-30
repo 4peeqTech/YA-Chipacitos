@@ -8,6 +8,9 @@ El repositorio es público: acá no van importes, clientes, proveedores ni datos
 
 ## Decisiones que siguen valiendo
 
+- 2026-12-30: En producción, el plan de cuentas lo edita por ahora solo Ricardo, con un permiso propio que un Admin no recibe por ser Admin. También puede cambiar si una línea del Resumen por local es variable, fija o queda afuera. Una cuenta que ya se usó no se borra ni se mueve: se apaga (decisión de Santiago).
+- 2026-12-30: La base también rechaza una forma de pago apagada cuando se elige. Lo ya cargado, los gastos que se repiten y la liquidación semanal siguen igual (decisión de Santiago).
+- 2026-12-30: La salida copia a producción lo que se edite del plan de cuentas y de las líneas del Resumen en la base de prueba. Si una persona ya cambió lo mismo en producción, no lo pisa y lo avisa.
 - 2026-12-30: Una forma de pago que ya se usó no se borra: se apaga. Lo cargado queda igual y las pantallas no la ofrecen más. Así sale «Mixto» a producción (aprobado por Santiago).
 - 2026-12-30: El gasto «Mixto» de producción se corrige con Ceci en la próxima reunión, y la salida no la espera para eso. El sistema no puede saber cuánto se pagó con cada forma: un gasto pagado de dos formas se carga como dos pagos, cada uno con su importe (decisión de Santiago).
 - 2026-12-30: La pantalla para que Ricardo edite el plan de cuentas se hace antes de la salida (confirmado por Santiago).
@@ -25,6 +28,7 @@ El repositorio es público: acá no van importes, clientes, proveedores ni datos
 
 ## Historial
 
+- 2026-12-30: Plan de cuentas editable y formas de pago apagadas, en `qa`. Los dos cambios de base se ensayaron y se aplicaron en la base de prueba (`20261231150000` y `20261231160000`). La pantalla se recorrió con usuarios de prueba: quien edita, un Admin sin el permiso y Administración y Tesorería. La ayuda del plan de cuentas es una sección aparte, porque Ricardo no ve la de Administración.
 - 2026-12-30: El ensayo completo de la salida contra producción salió bien: los 79 cambios de base que faltan, los permisos, la configuración y la apertura, sin errores ni avisos. Producción se comparó antes y después y quedó igual. Se corrigió el cambio 33, que se cortaba por «Mixto»: ahora la deja apagada si algún gasto, pago o gasto que se repite la usa, y la borra si no la usa nadie. Se probaron esos casos, un pago anulado y la vuelta atrás en una base local. Lo que no se cubrió: la base acepta una forma apagada si una página abierta de antes se la manda.
 - 2026-12-30: El ensayo de la salida contra producción, con los 79 cambios de base que faltan, falló en el 33 por la forma de pago «Mixto», que ahora usa un gasto real. Producción quedó igual. Del 34 en adelante, los permisos, la configuración y la apertura quedaron sin probar. El último ensayo completo sin errores es el del 28-12, con 75.
 - 2026-12-30: Se probó en qa, con dos meses cerrados de verdad, el aviso «Cambio de Fudo en espera» y el conteo de «Cerrar mes», y andan bien; la base de prueba quedó como estaba. Se corrigieron los cuatro detalles que aparecieron: al tocar «Actualizar» en Gastos, el cartel ahora dice cuántos cambios de Fudo quedaron en espera por un mes cerrado (antes decía «todo al día») y la franja amarilla aparece sola; esa franja ya no pide reabrir un mes que está abierto; el historial de un gasto en espera ya no suma líneas repetidas en cada actualización; y el manual muestra la fecha correcta. El cambio de base (20261231140000) está aplicado en la base de prueba, con su vuelta atrás comprobada; producción no se tocó.

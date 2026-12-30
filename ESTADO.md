@@ -15,10 +15,12 @@
 
 Antes de la salida, en orden:
 
-- [ ] Hacer la pantalla para que Ricardo edite el plan de cuentas. Hoy la pantalla solo lo muestra y
-      los cambios se hacen directo en la base. Si suma un cambio en la base, hay que repetir el ensayo.
-- [ ] Decidir si la base también rechaza una forma de pago apagada (Santiago). Hoy las pantallas no la
-      muestran, pero la base la acepta si llega desde una página que quedó abierta de antes.
+- [ ] Prueba completa (QA) de la pantalla para que Ricardo edite el plan de cuentas. Está en `qa` desde
+      el 30-12, con su sección en la ayuda. Ya se recorrieron todas las acciones con usuarios de
+      prueba; falta la prueba aparte y que Santiago la mire. En la base de prueba la editan Ricardo y
+      Santiago; en producción, solo Ricardo.
+- [ ] Repetir el ensayo de la salida contra producción. Se sumaron dos cambios de base: el plan de
+      cuentas que se edita, y el rechazo de las formas de pago apagadas. Ahora son 81.
 - [ ] Nico habla con Ceci: si ya entendió el sistema y si está lista para usarlo.
 - [ ] OK de Nico después de su prueba, y hasta qué día está todo liquidado en el Excel (propuesta:
       domingo 27-12). Ver si ya tiene usuario en la base de prueba: el 23-12 no tenía.

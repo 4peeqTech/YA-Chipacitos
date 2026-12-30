@@ -20,6 +20,7 @@ import { Field, controlClass } from '@/components/ui/Field'
 import { useConfirmar, useToast } from '@/components/ui/ProveedorUI'
 import { AvisoSinConfirmar, useSinConfirmar } from '@/components/ui/SinConfirmar'
 import { formatearFecha, formatearMonedaExacta } from '@/lib/formato'
+import { opcionesForma } from '@/lib/gastos/formas'
 import type { CuentaPlan } from '@/lib/gastos/plan'
 import {
   formRecurrenteInicial, validarRecurrente,
@@ -261,7 +262,7 @@ function FormRecurrente({
       </label>
 
       <Field label="Forma de pago" obligatorio>
-        <ChipGroup opciones={formasPago.map(f => ({ value: f, label: f }))} value={form.formaPago} onChange={formaPago => cambiar({ formaPago })} />
+        <ChipGroup opciones={opcionesForma(formasPago, plantilla?.forma_pago)} value={form.formaPago} onChange={formaPago => cambiar({ formaPago })} />
       </Field>
       {esDebito && (
         <Field label="Cuenta del débito" obligatorio ayuda="En la Agenda de pagos aparece «Débito a confirmar» en cada vencimiento: confirmalo cuando lo veas en el banco.">

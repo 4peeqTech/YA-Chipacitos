@@ -45,10 +45,67 @@ declare
   p   record;
   v_id uuid;
   v_n int;
+  v_a text;
+  v_quien text := current_setting('request.jwt.claims', true);
 begin
   if not public.es_admin() then
     raise exception 'La sesión no quedó como un Admin (¿cambió el nombre o el rol de Marcos Acosta?). No se hizo nada.';
   end if;
+
+  -- 0. Plan de cuentas y líneas del Resumen, como quedaron en QA. Va primero: las reglas de Fudo, los proveedores y los
+  -- gastos que se repiten apuntan a estas cuentas. Lo que una persona ya cambió en producción no se pisa, y estos cambios
+  -- quedan en el historial a nombre de «Sistema» (sin usuario). Las que se apagaron, al final (9b).
+  perform set_config('request.jwt.claims', '', true);
+  create temp table _plan on commit drop as select q.* from jsonb_populate_recordset(null::plan_cuentas, d->'plan') q;
+  create temp table _plan_tocadas on commit drop as
+    select distinct tabla, registro_id from historial_cambios where tabla in ('plan_cuentas', 'tablero_comportamiento') and usuario is not null;
+  for r in select q.* from _plan q where not exists (select 1 from plan_cuentas z where z.codigo = q.codigo) order by q.nivel, q.codigo loop
+    if exists (select 1 from _plan_tocadas t where t.tabla = 'plan_cuentas' and t.registro_id = r.codigo) then
+      insert into config_cambios (que, detalle) values ('OJO: cuenta que en producción se borró o se movió, no se copia', r.codigo || ' ' || r.nombre);
+      continue;
+    end if;
+    insert into plan_cuentas select z.* from _plan z where z.codigo = r.codigo;
+    update plan_cuentas set activa = true where codigo = r.codigo and not activa;
+    insert into config_cambios (que, detalle) values ('Cuenta del plan nueva', r.codigo || ' ' || r.nombre);
+  end loop;
+  for r in select q.*, z.nombre as nombre_prod, exists (select 1 from _plan_tocadas t where t.tabla = 'plan_cuentas' and t.registro_id = q.codigo) as tocada
+             from _plan q join plan_cuentas z on z.codigo = q.codigo
+             where (q.nombre, q.incluye, q.incluye_propuesto, q.tablero_locales, q.tablero_fabrica, q.uso_gastos, q.del_sistema)
+               is distinct from (z.nombre, z.incluye, z.incluye_propuesto, z.tablero_locales, z.tablero_fabrica, z.uso_gastos, z.del_sistema)
+             order by q.codigo loop
+    if r.tocada then
+      insert into config_cambios (que, detalle) values ('OJO: cuenta cambiada en QA y en producción, queda la de producción', r.codigo || ' ' || r.nombre_prod);
+      continue;
+    end if;
+    update plan_cuentas set nombre = r.nombre, incluye = r.incluye, incluye_propuesto = r.incluye_propuesto, tablero_locales = r.tablero_locales,
+      tablero_fabrica = r.tablero_fabrica, uso_gastos = r.uso_gastos, del_sistema = r.del_sistema where codigo = r.codigo;
+    insert into config_cambios (que, detalle) values ('Cuenta del plan cambiada', r.codigo || ' ' || r.nombre_prod || case when r.nombre <> r.nombre_prod then ' → ' || r.nombre else '' end);
+  end loop;
+  -- Las que en QA se borraron o se movieron (cambian de número). Las que agregó una persona en producción quedan.
+  for r in select z.codigo, z.nombre, _plan_cuenta_uso(z.codigo) as u from plan_cuentas z
+             where not exists (select 1 from _plan q where q.codigo = z.codigo)
+               and not exists (select 1 from _plan_tocadas t where t.tabla = 'plan_cuentas' and t.registro_id = z.codigo)
+             order by z.nivel desc, z.codigo loop
+    if (r.u->>'fija')::boolean or (r.u->>'gastos')::int + (r.u->>'movimientos')::int + (r.u->>'reglas')::int + (r.u->>'repite')::int + (r.u->>'proveedores')::int > 0
+       or exists (select 1 from plan_cuentas h where h.padre = r.codigo) then
+      insert into config_cambios (que, detalle) values ('OJO: cuenta que en QA no está y en producción se usa, queda', r.codigo || ' ' || r.nombre);
+    else
+      delete from plan_cuentas where codigo = r.codigo;
+      insert into config_cambios (que, detalle) values ('Cuenta del plan borrada', r.codigo || ' ' || r.nombre);
+    end if;
+  end loop;
+  perform _plan_cuentas_acomodar();
+  for r in select q.*, z.comportamiento as antes, exists (select 1 from _plan_tocadas t where t.tabla = 'tablero_comportamiento' and t.registro_id = q.tablero || '|' || q.agrupacion) as tocada
+             from jsonb_populate_recordset(null::tablero_comportamiento, d->'tablero') q
+             join tablero_comportamiento z using (tablero, agrupacion) where z.comportamiento <> q.comportamiento loop
+    if r.tocada then
+      insert into config_cambios (que, detalle) values ('OJO: línea del Resumen cambiada en QA y en producción, queda la de producción', r.tablero || ' · ' || r.agrupacion);
+      continue;
+    end if;
+    update tablero_comportamiento set comportamiento = r.comportamiento where tablero = r.tablero and agrupacion = r.agrupacion;
+    insert into config_cambios (que, detalle) values ('Línea del Resumen cambiada', r.tablero || ' · ' || r.agrupacion || ': ' || r.antes || ' → ' || r.comportamiento);
+  end loop;
+  perform set_config('request.jwt.claims', v_quien, true);
 
   -- 1. Razones sociales y su asignación a cada unidad.
   for r in select * from jsonb_to_recordset(d->'razones') x(nombre text, cuit text, condicion_iva text) loop
@@ -177,11 +234,17 @@ begin
     end if;
   end loop;
 
-  -- 7. Gastos de Fudo clasificados a mano en QA, por su número de Fudo. Un mes cerrado no se toca.
+  -- 7. Gastos de Fudo clasificados a mano en QA, por su número de Fudo. Un mes cerrado no se toca. Una cuenta que ya se
+  -- apagó en producción (al repetir este paso) no se puede poner: se avisa.
+  insert into config_cambios (que, detalle)
+  select 'OJO: gastos de Fudo sin clasificar, en QA su cuenta está apagada', x.cuenta || ': ' || count(*)
+    from jsonb_to_recordset(d->'a_mano') x(local text, fudo_id text, cuenta text)
+    join gastos g on g.origen = 'fudo' and g.local = x.local and g.fudo_id = x.fudo_id
+    where g.cuenta is null and not _gastos_cuenta_valida(x.cuenta) and not _periodo_cerrado(_gasto_periodo(g.periodo, g.fecha)) group by x.cuenta;
   with x as (select * from jsonb_to_recordset(d->'a_mano') x(local text, fudo_id text, cuenta text))
   update gastos g set cuenta = x.cuenta from x
     where g.origen = 'fudo' and g.local = x.local and g.fudo_id = x.fudo_id and g.cuenta is distinct from x.cuenta
-      and (g.cuenta is null or g.cuenta_automatica) and not _periodo_cerrado(_gasto_periodo(g.periodo, g.fecha));
+      and (g.cuenta is null or g.cuenta_automatica) and _gastos_cuenta_valida(x.cuenta) and not _periodo_cerrado(_gasto_periodo(g.periodo, g.fecha));
   get diagnostics v_n = row_count;
   if v_n > 0 then insert into config_cambios (que, detalle) values ('Gastos de Fudo clasificados a mano', v_n::text); end if;
 
@@ -213,14 +276,36 @@ begin
   get diagnostics v_n = row_count;
   if v_n > 0 then insert into config_cambios (que, detalle) values ('Clientes que son un local', v_n::text); end if;
 
-  -- 10. Plan de cuentas y tablero: los dejan las migraciones. Si algo difiere, se avisa y no se toca.
+  -- 9b. Las cuentas apagadas en QA. Si en producción la usan reglas de Fudo, gastos que se repiten o proveedores, pasan a
+  -- la misma que en QA; sin saber a cuál, queda encendida: una plantilla con una cuenta apagada cortaría a todas.
+  perform set_config('request.jwt.claims', '', true);
+  for r in select q.codigo, q.nombre, _plan_cuenta_uso(q.codigo) as u from _plan q join plan_cuentas z on z.codigo = q.codigo
+             where not q.activa and z.activa and not exists (select 1 from _plan_tocadas t where t.tabla = 'plan_cuentas' and t.registro_id = q.codigo) loop
+    v_a := d->'pasa_a'->>r.codigo;
+    if (r.u->>'reglas')::int + (r.u->>'repite')::int + (r.u->>'proveedores')::int > 0 then
+      if v_a is null or not _gastos_cuenta_valida(v_a) or exists (select 1 from _plan q where q.codigo = v_a and not q.activa) then
+        insert into config_cambios (que, detalle) values ('OJO: cuenta apagada en QA, queda encendida porque en producción se usa', r.codigo || ' ' || r.nombre);
+        continue;
+      end if;
+      update gastos_fudo_equivalencias set cuenta = v_a, updated_at = now() where cuenta = r.codigo;
+      update gastos_recurrentes set cuenta = v_a where cuenta = r.codigo;
+      update proveedores set cuenta = v_a where cuenta = r.codigo;
+    end if;
+    update plan_cuentas set activa = false where codigo = r.codigo;
+    insert into config_cambios (que, detalle) values ('Cuenta del plan apagada', r.codigo || ' ' || r.nombre);
+  end loop;
+  perform set_config('request.jwt.claims', v_quien, true);
+
+  -- 10. Control: el plan y las líneas quedaron como en QA, salvo lo que cambió una persona en producción (ya avisado).
   insert into config_cambios (que, detalle)
-  select 'OJO: cuenta del plan distinta en producción', coalesce(q.x->>'codigo', z.codigo) || ' ' || coalesce(q.x->>'nombre', z.nombre)
-    from jsonb_array_elements(d->'plan') q(x) full join plan_cuentas z on z.codigo = q.x->>'codigo'
-    where q.x is null or z.codigo is null or to_jsonb(z) <> q.x;
+  select 'OJO: cuenta del plan distinta en producción', coalesce(q.codigo, z.codigo) || ' ' || coalesce(q.nombre, z.nombre)
+    from _plan q full join plan_cuentas z on z.codigo = q.codigo
+    where (to_jsonb(z) - '{orden,rubro_gasto,categoria_gasto}'::text[]) is distinct from (to_jsonb(q) - '{orden,rubro_gasto,categoria_gasto}'::text[])
+      and not exists (select 1 from _plan_tocadas t where t.tabla = 'plan_cuentas' and t.registro_id = coalesce(q.codigo, z.codigo))
+      and not exists (select 1 from config_cambios k where k.que like 'OJO: cuenta%' and k.detalle like coalesce(q.codigo, z.codigo) || ' %');
   insert into config_cambios (que, detalle)
-  select 'OJO: comportamiento del tablero distinto en producción', coalesce(q.x->>'agrupacion', z.agrupacion)
-    from jsonb_array_elements(d->'tablero') q(x)
-    full join tablero_comportamiento z on z.tablero = q.x->>'tablero' and z.agrupacion = q.x->>'agrupacion'
-    where q.x is null or z.tablero is null or to_jsonb(z) <> q.x;
+  select 'OJO: línea del Resumen que falta en QA o en producción', coalesce(q.agrupacion, z.agrupacion)
+    from jsonb_populate_recordset(null::tablero_comportamiento, d->'tablero') q
+    full join tablero_comportamiento z on z.tablero = q.tablero and z.agrupacion = q.agrupacion
+    where q.tablero is null or z.tablero is null;
 end $config$;
