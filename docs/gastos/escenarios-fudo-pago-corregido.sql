@@ -58,6 +58,8 @@ create function pg_temp.foto(p text, p_desde bigint) returns jsonb language sql 
     'pagos', (select coalesce(jsonb_agg(jsonb_build_array(p.importe, a.monto, p.fecha) order by p.fudo_payment_id, p.fecha), '[]')
               from gastos_pagos a join pagos p on p.id = a.pago_id where a.gasto_id = g.id and p.anulado_en is null),
     'anulados', (select count(*) from gastos_pagos a join pagos p on p.id = a.pago_id where a.gasto_id = g.id and p.anulado_en is not null),
+    -- cuántas veces se anotó en el historial que algo quedó en espera o dejó de esperar
+    'esperas', (select count(*) from historial_cambios h where h.id > p_desde and h.tabla = 'gastos' and h.registro_id::text = g.id::text and h.accion <> 'alta' and h.despues ? 'fudo_espera'),
     'historial', (select coalesce(jsonb_agg(jsonb_build_array(h.tabla, h.antes, h.despues) order by h.id), '[]') from historial_cambios h
                   where h.id > p_desde and h.accion = 'edicion' and (h.antes ? 'importe' or h.antes ? 'monto')
                     and h.registro_id::text in (select x::text from gastos_pagos a, unnest(array[a.id, a.pago_id]) x where a.gasto_id = g.id)))
@@ -216,6 +218,33 @@ insert into _esc (caso, gasto, pasos, espera) values
 ('aviso: el gasto ya no figura en Fudo: nombra el del gasto', 'B', array['sync pg_temp.base()', $$select pg_temp.mes('2019-02', 'cerrado')$$, $$sync jsonb_build_array(pg_temp.it('A', 1000, '[]'))$$],
   '{"espera":true,"estado":"Pagado","meses":["2019-02"]}'),
 ('aviso: sin nada en espera no nombra ninguno', 'B', array['sync pg_temp.base()', $$select pg_temp.mes('2019-02', 'cerrado')$$], '{"espera":false,"meses":[],"conteo":{}}');
+
+-- El historial: lo que espera se anota una vez, y otra cuando cambia o deja de esperar
+insert into _esc (caso, gasto, pasos, espera) values
+('historial: gasto abierto, pago cerrado: tres veces lo mismo, una línea', 'B', array[$$sync pg_temp.b(500, 500, '2019-01-30')$$, $$select pg_temp.mes('2019-01', 'cerrado')$$, $$sync pg_temp.b(400, 400, '2019-01-30')$$, $$sync pg_temp.b(400, 400, '2019-01-30')$$, $$sync pg_temp.b(400, 400, '2019-01-30')$$, $$do $x$ begin if (select sum((resumen->>'en_espera')::int) from gastos_fudo_sync where local = 'ZZ LOCAL') <> 3 then raise exception 'conteo de en espera'; end if; end $x$ $$],
+  '{"espera":true,"esperas":1,"monto":500}'),
+('historial: gasto cerrado y cambia solo el pago: tres veces lo mismo, una línea', 'B', array['sync pg_temp.base()', $$select pg_temp.mes('2019-02', 'cerrado')$$, 'sync pg_temp.b(500, 450)', 'sync pg_temp.b(500, 450)', 'sync pg_temp.b(500, 450)', $$do $x$ begin if (select sum((resumen->>'en_espera')::int) from gastos_fudo_sync where local = 'ZZ LOCAL') <> 3 then raise exception 'conteo de en espera'; end if; end $x$ $$],
+  '{"espera":true,"esperas":1,"pagos":[[500,500,"2019-02-11"]]}'),
+('historial: control: gasto cerrado que cambia: tres veces lo mismo, una línea', 'B', array['sync pg_temp.base()', $$select pg_temp.mes('2019-02', 'cerrado')$$, 'sync pg_temp.b(600, 500)', 'sync pg_temp.b(600, 500)', 'sync pg_temp.b(600, 500)', $$do $x$ begin if (select sum((resumen->>'en_espera')::int) from gastos_fudo_sync where local = 'ZZ LOCAL') <> 3 then raise exception 'conteo de en espera'; end if; end $x$ $$],
+  '{"espera":true,"esperas":1,"monto":500}'),
+('historial: gasto abierto, pago cerrado: Fudo cambia otra vez, otra línea', 'B', array[$$sync pg_temp.b(500, 500, '2019-01-30')$$, $$select pg_temp.mes('2019-01', 'cerrado')$$, $$sync pg_temp.b(400, 400, '2019-01-30')$$, $$sync pg_temp.b(400, 400, '2019-01-30')$$, $$sync pg_temp.b(300, 300, '2019-01-30')$$, $$sync pg_temp.b(300, 300, '2019-01-30')$$],
+  '{"espera":true,"esperas":2,"monto":500}'),
+('historial: gasto cerrado y cambia solo el pago: Fudo cambia otra vez, otra línea', 'B', array['sync pg_temp.base()', $$select pg_temp.mes('2019-02', 'cerrado')$$, 'sync pg_temp.b(500, 450)', 'sync pg_temp.b(500, 420)', 'sync pg_temp.b(500, 420)'],
+  '{"espera":true,"esperas":2}'),
+('historial: gasto abierto, pago cerrado: se reabre y se limpia', 'B', array[$$sync pg_temp.b(500, 500, '2019-01-30')$$, $$select pg_temp.mes('2019-01', 'cerrado')$$, $$sync pg_temp.b(400, 400, '2019-01-30')$$, $$sync pg_temp.b(400, 400, '2019-01-30')$$, $$select pg_temp.mes('2019-01', 'abierto')$$, $$sync pg_temp.b(400, 400, '2019-01-30')$$, $$sync pg_temp.b(400, 400, '2019-01-30')$$],
+  '{"espera":false,"esperas":2,"monto":400,"salteados":3,"meses":[]}'),
+('historial: gasto abierto, pago cerrado: lo cancelan en Fudo y se limpia', 'B', array[$$sync pg_temp.b(500, 500, '2019-01-30')$$, $$select pg_temp.mes('2019-01', 'cerrado')$$, $$sync pg_temp.b(400, 400, '2019-01-30')$$, $$sync pg_temp.b(400, 400, '2019-01-30')$$, $$do $x$ begin if not exists (select 1 from gastos where id = pg_temp.gid('B') and fudo_espera is not null) then raise exception 'no quedó en espera'; end if; end $x$ $$, $$sync pg_temp.base(pg_temp.it('B', 400, '[]') || '{"cancelado":true}')$$],
+  '{"espera":false,"esperas":2,"estado":"Anulado"}'),
+('historial: gasto abierto, pago cerrado: lo pagan en la app y se limpia', 'C', array[$$sync pg_temp.base(null, pg_temp.it('C', 900, jsonb_build_array(pg_temp.pg('pC1', 300, '2019-01-30'))))$$, $$select pg_temp.mes('2019-01', 'cerrado')$$, $$sync pg_temp.base(null, pg_temp.it('C', 900, jsonb_build_array(pg_temp.pg('pC1', 250, '2019-01-30'))))$$, $$do $x$ begin if not exists (select 1 from gastos where id = pg_temp.gid('C') and fudo_espera is not null) then raise exception 'no quedó en espera'; end if; end $x$ $$, 'select pg_temp.app()', $$select gastos_registrar_pago(pg_temp.gid('C'), '2019-03-15', 'Efectivo', 'ZZ Caja 1', null, 200)$$, 'select pg_temp.cron()', $$sync pg_temp.base(null, pg_temp.it('C', 900, jsonb_build_array(pg_temp.pg('pC1', 250, '2019-01-30'))))$$],
+  '{"espera":false,"esperas":2,"estado":"Parcial","saldo":400}'),
+('historial: gasto cerrado y cambia solo el pago: lo pagan en la app y se limpia', 'C', array['sync pg_temp.base()', $$select pg_temp.mes('2019-02', 'cerrado')$$, 'sync pg_temp.c(250, 200)', $$do $x$ begin if not exists (select 1 from gastos where id = pg_temp.gid('C') and fudo_espera is not null) then raise exception 'no quedó en espera'; end if; end $x$ $$, 'select pg_temp.app()', $$select gastos_registrar_pago(pg_temp.gid('C'), '2019-03-15', 'Efectivo', 'ZZ Caja 1', null, 200)$$, 'select pg_temp.cron()', 'sync pg_temp.c(250, 200)'],
+  '{"espera":false,"esperas":2,"estado":"Parcial","saldo":200}'),
+('historial: gasto cerrado y cambia solo el pago: lo cancelan en Fudo y espera eso', 'B', array['sync pg_temp.base()', $$select pg_temp.mes('2019-02', 'cerrado')$$, 'sync pg_temp.b(500, 450)', $$sync pg_temp.base(pg_temp.it('B', 500, '[]') || '{"cancelado":true}')$$],
+  '{"espera":true,"esperas":2,"estado":"Pagado"}'),
+('historial: gasto cerrado y anulado: lo descancelan, lo vuelven a cancelar y se limpia', 'B', array['sync pg_temp.base()', $$sync pg_temp.base(pg_temp.it('B', 500, '[]') || '{"cancelado":true}')$$, $$select pg_temp.mes('2019-02', 'cerrado')$$, 'sync pg_temp.base()', $$do $x$ begin if not exists (select 1 from gastos where id = pg_temp.gid('B') and fudo_espera is not null) then raise exception 'no quedó en espera'; end if; end $x$ $$, $$sync pg_temp.base(pg_temp.it('B', 500, '[]') || '{"cancelado":true}')$$],
+  '{"espera":false,"esperas":2,"estado":"Anulado"}'),
+('historial: reemplazo que espera: tres veces lo mismo, una línea', 'B', array[$$sync pg_temp.b(500, 500, '2019-01-30')$$, $$select pg_temp.mes('2019-01', 'cerrado')$$, $$sync pg_temp.b(500, 500, '2019-01-31', 'pX')$$, $$sync pg_temp.b(500, 500, '2019-01-31', 'pX')$$, $$sync pg_temp.b(500, 500, '2019-01-31', 'pX')$$, $$do $x$ begin if (select sum((resumen->>'en_espera')::int) from gastos_fudo_sync where local = 'ZZ LOCAL') <> 3 then raise exception 'conteo de en espera'; end if; end $x$ $$],
+  '{"espera":true,"esperas":1,"anulados":0}');
 
 do $$
 declare e record; f jsonb; v_dif text;

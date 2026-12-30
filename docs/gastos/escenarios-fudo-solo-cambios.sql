@@ -53,10 +53,11 @@ create function pg_temp.foto(p_desde bigint) returns jsonb language sql as $$
     'pagos', (select jsonb_agg(f order by f::text) from (
                 select to_jsonb(p) - 'id' - 'created_at' || jsonb_build_object('g', g.fudo_id, 'aplicado', to_jsonb(a) - 'id' - 'gasto_id' - 'pago_id' - 'created_at') f
                 from gastos_pagos a join pagos p on p.id = a.pago_id join gastos g on g.id = a.gasto_id where g.local = 'ZZ LOCAL') x),
+    -- (sin la anotación de lo que espera: desde 20261231140000 no se repite; la cuentan los escenarios de pago corregido)
     'historial', (select jsonb_agg(f order by f::text) from (
-                select jsonb_build_object('t', tabla, 'a', accion, 'm', motivo, 'u', usuario, 'antes', antes - 'id' - 'gasto_id' - 'pago_id',
-                                          'despues', despues - 'id' - 'gasto_id' - 'pago_id') f
-                from historial_cambios where id > p_desde) x),
+                select jsonb_build_object('t', tabla, 'a', accion, 'm', motivo, 'u', usuario, 'antes', antes - 'fudo_espera' - 'id' - 'gasto_id' - 'pago_id',
+                                          'despues', despues - 'fudo_espera' - 'id' - 'gasto_id' - 'pago_id') f
+                from historial_cambios where id > p_desde and (accion <> 'edicion' or despues - 'fudo_espera' <> '{}')) x),
     'sync', (select jsonb_agg(to_jsonb(s) - 'id' - 'creado_en' order by (to_jsonb(s) - 'id' - 'creado_en')::text) from gastos_fudo_sync s where s.local = 'ZZ LOCAL'))
 $$;
 
