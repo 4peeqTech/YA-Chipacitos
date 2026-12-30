@@ -15,12 +15,10 @@
 
 Antes de la salida, en orden:
 
-- [ ] Prueba completa (QA) de la pantalla para que Ricardo edite el plan de cuentas. Está en `qa` desde
-      el 30-12, con su sección en la ayuda. Ya se recorrieron todas las acciones con usuarios de
-      prueba; falta la prueba aparte y que Santiago la mire. En la base de prueba la editan Ricardo y
+- [ ] Terminar la prueba de la pantalla para que Ricardo edite el plan de cuentas. La prueba completa
+      del 30-12 no encontró nada que frene la salida, y lo que encontró ya está corregido en `qa`. Falta
+      volver a probar solo eso y que Santiago la mire. En la base de prueba la editan Ricardo y
       Santiago; en producción, solo Ricardo.
-- [ ] Repetir el ensayo de la salida contra producción. Se sumaron dos cambios de base: el plan de
-      cuentas que se edita, y el rechazo de las formas de pago apagadas. Ahora son 81.
 - [ ] Nico habla con Ceci: si ya entendió el sistema y si está lista para usarlo.
 - [ ] OK de Nico después de su prueba, y hasta qué día está todo liquidado en el Excel (propuesta:
       domingo 27-12). Ver si ya tiene usuario en la base de prueba: el 23-12 no tenía.
@@ -68,6 +66,10 @@ Mejoras y arreglos, sin fecha:
 
 ## Hecho recientemente
 
+- 2026-12-30: El ensayo completo de la salida contra producción se repitió con todo adentro, 82 cambios
+  de base: sin errores ni avisos, y producción quedó igual. Si entra otro cambio, hay que repetirlo.
+- 2026-12-30: Si dos personas cambian la misma cuenta del plan a la vez, a la segunda le avisa y no pisa
+  el cambio de la primera. También se corrigieron otros cuatro detalles que encontró la prueba.
 - 2026-12-30: «Mixto» ya no frena la salida: queda apagada y lo cargado con ella no cambia. El ensayo
   completo contra producción, con los 79 cambios de base que faltan, salió bien y no dejó nada escrito.
 - 2026-12-30: Los cambios de Fudo que esperan por un mes cerrado se avisan al actualizar Gastos.

@@ -5,7 +5,22 @@ Sale `qa` entera a `main`: roles y permisos, Supervisión v2, Gastos v2 y Tesore
 - Prod: `ahlpthzsjipdpcnjbfdk` · `app.yachipacitos.com.ar`. QA: `fafckqysyvtlslfnpzrh` · `qa.yachipacitos.com.ar`.
 - Todo se corre con `scripts/salida-2026-12.sh` desde la raíz del repo, con `export PATH=~/.local/bin:~/.local/node/bin:$PATH`. Los archivos generados quedan en `~/Documents/Dev/Trabajo/4peeq/_salidas/ya-2026-12/` (fuera del repo).
 
-## Ensayo del 30-12 (contra producción, con rollback): SALIÓ BIEN
+## Segundo ensayo del 30-12, con todo (contra producción, con rollback): SALIÓ BIEN
+
+Es el que vale: `qa` en `6bbf888`.
+
+| Qué | Resultado |
+|---|---|
+| Migraciones de `qa` que faltan en prod | 82; la última es `20261231170000` |
+| Migraciones + permisos + configuración de QA (T11) + apertura en una transacción | Sin errores ni líneas «OJO». 1,3 s en la base, 8 s en total. Antes del rollback había 208 migraciones (126 + 82) |
+| Los 6 gastos que ya estaban en producción | Ninguno cambió de importe, forma, estado ni pagado |
+| Plan de cuentas y líneas del Resumen | Quedaron iguales a QA. La copia corrió sin nada que copiar, porque en QA todavía no los cambió nadie: con cambios solo se probó en una base local (`docs/gastos/escenarios-plan-salida.sql`) |
+| Producción antes y después, en solo lectura | Igual: migraciones, estructura con funciones, políticas y permisos, contenido de las tablas de `public`, numeradores y usuarios |
+
+- **Si Ricardo cambia el plan en la base de prueba antes de la salida**, repetir el ensayo: sería la primera vez que esa copia lleva cambios a producción.
+- **Qué copia del plan:** lo que se editó en QA. No pisa lo que una persona ya cambió en producción. Si allá falta la categoría de una cuenta nueva, o la cuenta que usa una regla de Fudo, un proveedor o un gasto que se repite, lo saltea y lo avisa con «OJO».
+
+## Primer ensayo del 30-12, con 79 migraciones
 
 | Qué | Resultado |
 |---|---|
@@ -20,10 +35,6 @@ Sale `qa` entera a `main`: roles y permisos, Supervisión v2, Gastos v2 y Tesore
 - **Para corregir el gasto con Ceci** (después de la salida o antes): anular el pago y cargar uno por cada forma. El pago «Mixto» sale de una caja de efectivo y el sistema lo trata como transferencia: no mueve el saldo. Si esa caja arranca con un saldo inicial de una fecha anterior al pago, aparece en los pagos para revisar de Cuentas.
 - **Formas apagadas:** `20261231160000` hace que la base también las rechace al elegirlas, así que una página abierta de antes de la salida ya no puede mandar «Mixto».
 - El repositorio es público: importes, local e identificadores están en la tarea de Traycer, en `artifacts/detalle-privado-estado-2026-12-30/index.md`.
-
-## Repetir el ensayo: plan de cuentas editable y formas apagadas
-
-Después del ensayo del 30-12 se escribieron `20261231150000` (plan de cuentas editable) y `20261231160000` (formas apagadas), ya aplicadas en la base de prueba: ahora son 81. `config.sql` ahora copia lo que se editó del plan y de las líneas del Resumen en QA. No pisa lo que una persona ya cambió en producción: lo avisa con «OJO». Pruebas en una base local: `docs/gastos/escenarios-plan-salida.sql`. `config-qa-a-prod.mjs` ya se corrió contra la base de prueba con las columnas nuevas; falta correr lo que genera contra producción, en el ensayo.
 
 ## Ensayo del 28-12 (contra producción, con rollback)
 
@@ -44,7 +55,7 @@ No se pueden ensayar con rollback (escriben por la API, y las tablas son nuevas 
 
 1. **OK de Nico** después de su prueba en QA (semana del 21).
 2. **Nico confirma** que todo lo anterior a la salida ya se liquidó con el Excel, y hasta qué día. Propuesta: **hasta el domingo 27-12**, así la primera liquidación en el sistema es la semana completa del 28-12 al 3-1.
-3. **Ensayo:** el del 30-12, con 79 migraciones, salió bien. Si entra otra migración o se clasifica más en QA, `scripts/salida-2026-12.sh ensayar` otra vez. Tiene que terminar sin errores y sin líneas «OJO».
+3. **Ensayo:** el segundo del 30-12, con 82 migraciones, salió bien. Si entra otra migración o se clasifica más en QA, `scripts/salida-2026-12.sh ensayar` otra vez. Tiene que terminar sin errores y sin líneas «OJO».
 
 ## El día (martes 29, temprano, antes de que abran los locales)
 
@@ -100,6 +111,6 @@ scripts/salida-2026-12.sh config                 # tiene que decir «nada: ya es
 
 - **Falla el paso 2:** la transacción se deshace sola; prod queda como estaba. Leer el error, corregir y volver a armar.
 - **Falla el deploy:** en Vercel, volver al deployment anterior de `main` (Promote). Ojo: la base ya está migrada y la Supervisión vieja no anda con las tablas nuevas; lo demás del código viejo sí. Arreglar y redesplegar.
-- **Volver atrás la base:** no hay reversión completa. Hay reversión para buena parte de las 79 migraciones (`docs/roles/down`, `docs/supervision/down`, `docs/gastos/down`, `docs/nomenclador/down`), pero no para todas: faltan las primeras de noviembre (plan de cuentas v1, Supervisión v2, Fudo) y varias del 18 al 22-12. Lo realista es corregir hacia adelante. Para un desastre: restaurar el backup diario de Supabase (~04:00, sin PITR: se pierde lo cargado ese día) o reponer tablas desde el backup JSON del paso 1.
+- **Volver atrás la base:** no hay reversión completa. Hay reversión para buena parte de las 82 migraciones (`docs/roles/down`, `docs/supervision/down`, `docs/gastos/down`, `docs/nomenclador/down`), pero no para todas: faltan las primeras de noviembre (plan de cuentas v1, Supervisión v2, Fudo) y varias del 18 al 22-12. Lo realista es corregir hacia adelante. Para un desastre: restaurar el backup diario de Supabase (~04:00, sin PITR: se pierde lo cargado ese día) o reponer tablas desde el backup JSON del paso 1.
 - **Una conexión no anda:** cargarla a mano en Integraciones › Conexión Fudo / Conexión Posberry, con las claves que tiene Santiago.
 - **La apertura salda de más o de menos:** la pantalla no muestra las de apertura, así que se anulan por SQL, con la misma identidad de Admin que usa `apertura.sql` y antes de cualquier liquidación semanal de ese local (solo se anula la más nueva): `select liquidacion_anular(id, 'Apertura con fecha equivocada') from liquidaciones_locales where apertura and anulado_en is null;` dentro de un `begin … commit` que empiece con el mismo `set_config` de `apertura.sql`. Después, volver a correr el paso 7 con la fecha buena.
