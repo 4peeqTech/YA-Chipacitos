@@ -17,6 +17,8 @@ Antes de la salida, en orden:
 
 - [ ] Resolver el gasto de producción cargado con la forma de pago «Mixto» y el gasto que se repite
       que la usa. Lo decide Santiago. Después, repetir el ensayo completo contra producción.
+- [ ] Hacer la pantalla para que Ricardo edite el plan de cuentas. Hoy la pantalla solo lo muestra y
+      los cambios se hacen directo en la base. Va antes de repetir el ensayo si cambia la base.
 - [ ] Nico habla con Ceci: si ya entendió el sistema y si está lista para usarlo.
 - [ ] OK de Nico después de su prueba, y hasta qué día está todo liquidado en el Excel (propuesta:
       domingo 27-12). Ver si ya tiene usuario en la base de prueba: el 23-12 no tenía.
@@ -53,6 +55,7 @@ Mejoras y arreglos, sin fecha:
 - [ ] Corregir el nombre del rol «Adminitración / Tesorería» en la base de prueba, desde Roles.
 - [ ] Decidir si se hace una copia aparte de las fotos y los PDF: Supabase no los guarda en su copia.
 - [ ] Cargar los insumos del nomenclador con la planilla de Marcos y después el costeo.
+- [ ] Actualizar `ARQUITECTURA.md`: es de agosto y no cubre Tesorería, el nomenclador ni los roles nuevos.
 - [ ] Después de la salida: liquidación semanal completa, listas de precios, stock valorizado en el
       Resumen por local y cuenta corriente de las sucursales.
 

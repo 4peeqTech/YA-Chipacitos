@@ -27,7 +27,7 @@ Leer en este orden, antes de preguntarle algo a Santiago:
 
 - Cliente: YA! Chipacitos, fábrica de chipá y churros con locales propios y venta mayorista (Corrientes). Personas: Ricardo, dueño (Gerencia Directiva); Marcos administra el sistema (rol `admin`); Nico coordina Gastos y Tesorería y da el OK de la salida; Ceci los va a usar (rol Administración y Tesorería; no es la Ceci de 4Peeq).
 - Sistema interno: pedidos entre locales, fábrica y depósito; compras a proveedores (pedido por WhatsApp → remito → factura → stock); producción y conteo semanal de fábrica; gastos; conciliación de ventas Posberry y Fudo; tareas.
-- Producto, usuarios y principios: `PRODUCT.md`. Módulos, rutas, tablas y deuda: `ARQUITECTURA.md`. **Leer el que corresponda antes de tocar un módulo.**
+- Producto, usuarios y principios: `PRODUCT.md`. Módulos, rutas, tablas y deuda: `ARQUITECTURA.md`. **Leer el que corresponda antes de tocar un módulo.** Ojo: `ARQUITECTURA.md` es de agosto de 2026 y no cubre Tesorería, el nomenclador ni el rol de Ceci; para eso, mirar el código, las migraciones y `docs/gastos/`.
 - Entornos y ramas: `qa` (qa.yachipacitos.com.ar, base de prueba) → `main` (producción, app.yachipacitos.com.ar). Ramas de trabajo `bloque2/*` desde `qa`, sin previews en Vercel, en una carpeta temporal `../_wt-ya/<rama>` que se borra al terminar. Los entregables van en `docs/entregas/`.
 - La landing es otro proyecto: `../YA-Landing` (repo `yachipacitoscompras-stack/ya-chipacitos-web`). No mezclarla.
 

@@ -30,7 +30,7 @@ Hecho a medida sobre el circuito real del negocio (conteo semanal de fábrica �
 
 - Los operativos usan la app en el celular, en la fábrica, el depósito o el mostrador, con poco tiempo y a veces con las manos ocupadas.
 - Los pedidos a proveedores salen como mensaje de WhatsApp armado por la app.
-- Cada entrega se presenta a Marcos en una reunión y él la prueba sola en QA (`qa.yachipacitos.com.ar`) siguiendo una guía de prueba.
+- Las entregas de Gastos y Tesorería las prueba Nico; las demás se presentan a Marcos en una reunión y él las prueba en QA (`qa.yachipacitos.com.ar`) siguiendo una guía de prueba.
 - El manual (`/ayuda`) se consulta de dos formas: **en el celular, cuando alguien se traba** ("¿Qué hago si…?", búsqueda), y **en la computadora, para aprender lo nuevo** (novedades de cada entrega).
 
 ## Capabilities and Constraints
@@ -47,7 +47,7 @@ Hecho a medida sobre el circuito real del negocio (conteo semanal de fábrica �
 
 ## Evidence on Hand
 
-- Manual actual en `app/ayuda/AyudaClient.tsx` (secciones por rol).
+- Manual actual en `lib/manual/secciones/` (secciones por rol).
 - Resumen de avances para el cliente: `docs/avances-sistema-ya-chipacitos.md`; roadmap para Marcos: `docs/roadmap-marcos.html`.
 - Capturas del manual: se sacan del entorno de QA (datos de dev), nunca de producción.
 
