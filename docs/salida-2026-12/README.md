@@ -1,6 +1,6 @@
 # Salida a producción de diciembre 2026
 
-Sale `qa` entera a `main`: roles y permisos, Supervisión v2, Gastos v2 y Tesorería, cuenta corriente de clientes, nomenclador conectado a Compras, compras internas, liquidación simple, gastos del local, crédito fiscal e IVA de los locales. Fecha propuesta: **martes 29-12-2026** (reserva miércoles 30; el 31 no se toca producción). Plan: artefacto `plan-salida-produccion` de la épica.
+Sale `qa` entera a `main`: roles y permisos, Supervisión v2, Gastos v2 y Tesorería, cuenta corriente de clientes, nomenclador conectado a Compras, compras internas, liquidación simple, gastos del local, crédito fiscal e IVA de los locales. **Sin fecha** desde el 28-12 (la propuesta era el martes 29-12). Las fechas de los pasos de abajo son de esa propuesta: actualizarlas cuando haya una nueva. Plan: artefacto `plan-salida-produccion` de la épica.
 
 - Prod: `ahlpthzsjipdpcnjbfdk` · `app.yachipacitos.com.ar`. QA: `fafckqysyvtlslfnpzrh` · `qa.yachipacitos.com.ar`.
 - Todo se corre con `scripts/salida-2026-12.sh` desde la raíz del repo, con `export PATH=~/.local/bin:~/.local/node/bin:$PATH`. Los archivos generados quedan en `~/Documents/Dev/Trabajo/4peeq/_salidas/ya-2026-12/` (fuera del repo).
@@ -8,8 +8,8 @@ Sale `qa` entera a `main`: roles y permisos, Supervisión v2, Gastos v2 y Tesore
 ## Ensayo del 30-12 (contra producción, con rollback): FALLÓ, sin corregir
 
 - Con las 79 migraciones que faltan. Se cortó en la 33, `20261209180000_gastos_cuentas.sql`: «Hay gastos o pagos con la forma «Mixto»: revisarlos antes de borrarla». La migración borra esa forma de pago porque el 09-12 nadie la usaba en producción.
-- Ahora la usa un gasto real: alquiler de YA! IRIGOYEN, $1.272.000, del 10-12, pagado, con su pago (`a650e398-c245-4bae-bd77-fd9192e4b850`). Lo cargó Ceci en producción el 29-12.
-- También la usa el gasto que se repite de ese alquiler (`gastos_recurrentes`, `d4bcd0cc-0b68-408b-ad03-17474d84a512`). La migración no revisa esa tabla: corregir solo el gasto no alcanza. Su monto es $1,27, que parece un error de carga.
+- Ahora la usa un gasto real de producción, ya pagado, cargado el 29-12. También la usa el gasto que se repite asociado (`gastos_recurrentes`), con un monto que parece un error de carga. La migración no revisa esa tabla: corregir solo el gasto no alcanza.
+- El repositorio es público: importes, local e identificadores están en la tarea de Traycer del proyecto, en `artifacts/detalle-privado-estado-2026-12-30/index.md`.
 - «Mixto» se sigue pudiendo elegir en producción: pueden aparecer más casos antes de la salida.
 - **Sin probar:** las migraciones 34 a 79 (incluidas las cuatro posteriores al 28-12), los permisos, la configuración de QA y la apertura. Hay que resolver «Mixto» y ensayar de nuevo.
 - Producción quedó igual: se compararon antes y después, en solo lectura, las 126 migraciones, la estructura, funciones, políticas y permisos, el contenido de las 95 tablas de `public` y los numeradores.
@@ -22,8 +22,8 @@ Sale `qa` entera a `main`: roles y permisos, Supervisión v2, Gastos v2 y Tesore
 | `qa` → `main` | Merge limpio; el resultado es igual a `qa` |
 | Migraciones + permisos + configuración de QA (T11) + apertura en una transacción | Sin errores. **3,0 s en la base**, 7 s en total. Después del rollback prod quedó igual (126 migraciones, mismos gastos y proveedores, Ceci Admin) |
 | Lo que dejó antes del rollback | 201 migraciones; Ceci → `administracion_tesoreria`; Marcos sigue Admin; Ricardo con Tesorería en lectura y Reabrir meses; Goya e Ituzaingó con «Cargar los gastos en efectivo de su local»; Martín con la cuenta corriente de clientes; 8 locales con Fudo |
-| Configuración que copió T11 | 5 razones sociales y las 12 unidades que las usan; Banco Santander, sin saldo; 58 medios de Fudo; proveedor MILKAUT; 9 nombres de Fudo vinculados y 3 marcados «no es un proveedor». Plan de cuentas y tablero, iguales a QA. Ningún aviso |
-| Con 10 gastos de Fudo de ejemplo | Cada uno tomó su proveedor de producción; dos de Montecarlo se pagaron juntos; la apertura saldó el del local a la fábrica |
+| Configuración que copió T11 | 5 razones sociales y las 12 unidades que las usan; Banco Santander, sin saldo; 58 medios de Fudo; un proveedor; 9 nombres de Fudo vinculados y 3 marcados «no es un proveedor». Plan de cuentas y tablero, iguales a QA. Ningún aviso |
+| Con 10 gastos de Fudo de ejemplo | Cada uno tomó su proveedor de producción; dos del mismo proveedor se pagaron juntos; la apertura saldó el del local a la fábrica |
 
 Del ensayo del 21-12 siguen valiendo: las claves de Fudo de Vercel (prod y preview) están **todas vencidas**, por eso las conexiones se copian de QA (las 8 de Fudo y las 3 de Posberry andaban ese día); el backup completo de prod son 95 tablas, 50 MB, 6 min.
 

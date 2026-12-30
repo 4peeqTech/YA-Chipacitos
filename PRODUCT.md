@@ -10,7 +10,7 @@ web
 
 ## Users
 
-- **Dueño / administrador (Marcos, rol `admin`)**: controla compras, gastos, fábrica y reportes, sobre todo desde la computadora. Aprende las funciones nuevas en cada entrega y las prueba en el entorno de QA antes de producción.
+- **Administrador (Marcos, rol `admin`)**: controla compras, gastos, fábrica y reportes, sobre todo desde la computadora. Aprende las funciones nuevas en cada entrega y las prueba en el entorno de QA antes de producción.
 - **Operativos no técnicos**, casi siempre en el celular y en medio del trabajo:
   - encargados de **local** (sucursales): piden a fábrica y depósito, confirman recepciones, ven ventas;
   - **depósito**: prepara y despacha pedidos de insumos y packaging;
